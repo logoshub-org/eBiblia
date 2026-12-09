@@ -9,18 +9,14 @@
 #  - Android, after the release exists: the libraries for arm64-v8a and x86_64 and the AARs (tools/build_android.sh),
 #    attached to the same release (the AARs, their Maven folder zipped, the unstripped libraries for crash traces).
 #
-# Run it from the Actions tab (Run workflow) on the default branch, with the version, e.g. 0.1.0. The version must be
-# the ebiblia crate's (crates/ebiblia/Cargo.toml), which the library reports (eb_version): set it there and commit first.
+# The version is the ebiblia crate's (crates/ebiblia/Cargo.toml), which the library also reports (eb_version): it is set
+# there and nowhere else. Set it, commit and push, then run this from the Actions tab (Run workflow) on the default
+# branch, or with `gh workflow run release.yml`.
 # For SwiftPM to download the XCFramework without a login the repository must be public.
 name: Release
 
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: "eBiblia version (for example 0.1.0): the ebiblia crate's"
-        required: true
-        type: string
 
 permissions:
   contents: write
@@ -36,20 +32,22 @@ env:
 jobs:
   release:
     runs-on: macos-15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check the version
-        env:
-          VERSION: ${{ inputs.version }}
+      - name: The version (the ebiblia crate's)
+        id: version
         run: |
-          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "version must look like 0.1.0" >&2; exit 1; }
-          CRATE=$(sed -n 's/^version = "\(.*\)"/\1/p' crates/ebiblia/Cargo.toml | head -1)
-          [ "$CRATE" = "$VERSION" ] || { echo "the ebiblia crate is $CRATE: set its version to $VERSION and commit first" >&2; exit 1; }
+          VERSION=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "ebiblia") | .version')
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "the ebiblia crate's version, '$VERSION', must look like 0.1.0" >&2; exit 1; }
+          echo "eBiblia $VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Refuse a tag that exists
         env:
-          VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$VERSION" >/dev/null 2>&1 || git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
@@ -65,16 +63,12 @@ jobs:
         run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin
 
       - name: Build the XCFramework
-        env:
-          VERSION: ${{ inputs.version }}
         run: tools/build_apple.sh "$VERSION"
 
       - name: The Swift package's tests (macOS, the local build)
         run: EBIBLIA_LOCAL=1 swift test
 
       - name: Write the URL and checksum into Package.swift
-        env:
-          VERSION: ${{ inputs.version }}
         run: |
           CHECKSUM=$(swift package compute-checksum build/apple/CEbiblia.xcframework.zip)
           tools/update_manifest.py --repo "$GITHUB_REPOSITORY" --version "$VERSION" --checksum "$CHECKSUM"
@@ -89,7 +83,6 @@ jobs:
 
       - name: Commit, tag and release
         env:
-          VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
@@ -105,10 +98,12 @@ jobs:
   android:
     needs: release
     runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.version }}
+          ref: ${{ needs.release.outputs.version }}
 
       - uses: actions/setup-java@v4
         with:
@@ -125,13 +120,10 @@ jobs:
         run: rustup target add aarch64-linux-android x86_64-linux-android
 
       - name: Build the libraries and the AARs (arm64-v8a and x86_64)
-        env:
-          VERSION: ${{ inputs.version }}
         run: tools/build_android.sh "$VERSION"
 
       - name: Attach to the release
         env:
-          VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
           OUT=build/android-release

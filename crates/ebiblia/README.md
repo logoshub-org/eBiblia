@@ -51,8 +51,8 @@ Kotlin's `external fun`s against the JNI exports, and the header compiled as C a
   `org.logoshub:ebiblia-okhttp` as a Maven folder, zipped.
 - Both use the `ship` profile: link-time optimisation across the crates, `panic = unwind` so each call catches its
   own. The Android library is about 7–8 MB per ABI; the XCFramework's zip about 14 MB.
-- **Release**: `.github/workflows/release.yml`, run by hand with this crate's version, builds both, publishes them on the
-  repository's GitHub releases and writes the URL and checksum into `Package.swift` (`tools/update_manifest.py`).
+- **Release**: `.github/workflows/release.yml`, run by hand, takes the version from this crate's `Cargo.toml`, builds
+  both, publishes them on the repository's GitHub releases and writes the URL and checksum into `Package.swift` (`tools/update_manifest.py`).
 
 ## Layout
 

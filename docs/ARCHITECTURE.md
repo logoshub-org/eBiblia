@@ -301,8 +301,8 @@ changing it changes the apps.
 **Add a dependency:** permissive (MIT, BSD, Zlib, Apache-2.0), preferably pure Rust; record it in the crate's
 `THIRD_PARTY_LICENSES.md`.
 
-**Release:** set the `ebiblia` crate's version in `crates/ebiblia/Cargo.toml` and commit; run `release.yml` with that version. It
-builds with `tools/build_apple.sh` and `tools/build_android.sh` (the `ship` profile, fat LTO), publishes the
+**Release:** set the `ebiblia` crate's version in `crates/ebiblia/Cargo.toml` (the only place it is set), commit and
+push; run `release.yml`, which reads it from there. It builds with `tools/build_apple.sh` and `tools/build_android.sh` (the `ship` profile, fat LTO), publishes the
 XCFramework and the Android Maven zip on GitHub, and writes the URL and checksum into `Package.swift`.
 
 ## 10. Known limits

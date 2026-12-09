@@ -86,8 +86,8 @@ cargo run --release -p ebsearch --example search -- <root> <conf> <index folder>
 ```
 
 CI (`.github/workflows/ci.yml`) runs the first three on Linux on every push; `nightly.yml` the network tests;
-`release.yml`, run by hand with the `ebiblia` crate's version, builds and publishes a release on GitHub and writes it into
-`Package.swift`.
+`release.yml`, run by hand, takes the version from the `ebiblia` crate's `Cargo.toml`, builds and publishes a release on
+GitHub and writes it into `Package.swift`.
 
 ## Around it
 
