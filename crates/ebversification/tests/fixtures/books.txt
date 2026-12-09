@@ -1,0 +1,5189 @@
+# SWORD 1.9's book names and preferred abbreviations (tools/ref_probe.cpp --books, locales.d of ~/source/sword-git),
+# every locale, every book of any versification: <locale> <OSIS id> <name> <abbreviation>. Made by tools/make_fixtures.sh.
+en Gen Genesis Gen
+en Exod Exodus Exod
+en Lev Leviticus Lev
+en Num Numbers Num
+en Deut Deuteronomy Deut
+en Josh Joshua Josh
+en Judg Judges Judg
+en Ruth Ruth Ruth
+en 1Sam I Samuel 1Sam
+en 2Sam II Samuel 2Sam
+en 1Kgs I Kings 1Kgs
+en 2Kgs II Kings 2Kgs
+en 1Chr I Chronicles 1Chr
+en 2Chr II Chronicles 2Chr
+en Ezra Ezra Ezra
+en Neh Nehemiah Neh
+en Esth Esther Esth
+en Job Job Job
+en Ps Psalms Ps
+en Prov Proverbs Prov
+en Eccl Ecclesiastes Eccl
+en Song Song of Solomon Song
+en Isa Isaiah Isa
+en Jer Jeremiah Jer
+en Lam Lamentations Lam
+en Ezek Ezekiel Ezek
+en Dan Daniel Dan
+en Hos Hosea Hos
+en Joel Joel Joel
+en Amos Amos Amos
+en Obad Obadiah Obad
+en Jonah Jonah Jonah
+en Mic Micah Mic
+en Nah Nahum Nah
+en Hab Habakkuk Hab
+en Zeph Zephaniah Zeph
+en Hag Haggai Hag
+en Zech Zechariah Zech
+en Mal Malachi Mal
+en Matt Matthew Matt
+en Mark Mark Mark
+en Luke Luke Luke
+en John John John
+en Acts Acts Acts
+en Rom Romans Rom
+en 1Cor I Corinthians 1Cor
+en 2Cor II Corinthians 2Cor
+en Gal Galatians Gal
+en Eph Ephesians Eph
+en Phil Philippians Phil
+en Col Colossians Col
+en 1Thess I Thessalonians 1Thess
+en 2Thess II Thessalonians 2Thess
+en 1Tim I Timothy 1Tim
+en 2Tim II Timothy 2Tim
+en Titus Titus Titus
+en Phlm Philemon Phlm
+en Heb Hebrews Heb
+en Jas James Jas
+en 1Pet I Peter 1Pet
+en 2Pet II Peter 2Pet
+en 1John I John 1John
+en 2John II John 2John
+en 3John III John 3John
+en Jude Jude Jude
+en Rev Revelation of John Rev
+en 1Esd I Esdras 1Esd
+en 2Esd II Esdras 2Esd
+en Tob Tobit Tob
+en Jdt Judith Jdt
+en AddEsth Additions to Esther AddEsth
+en Wis Wisdom Wis
+en Sir Sirach Sir
+en Bar Baruch Bar
+en PrAzar Prayer of Azariah PrAzar
+en Sus Susanna Sus
+en Bel Bel and the Dragon Bel
+en PrMan Prayer of Manasses PrMan
+en 1Macc I Maccabees 1Macc
+en 2Macc II Maccabees 2Macc
+en EsthGr Esther (Greek) EsthGr
+en AddPs Additional Psalm AddPs
+en 3Macc III Maccabees 3Macc
+en 4Macc IV Maccabees 4Macc
+en EpJer Epistle of Jeremiah EpJer
+en EpLao Laodiceans EpLao
+en AddDan Additions to Daniel AddDan
+en PssSol Psalms of Solomon PssSol
+en 1En I Enoch 1En
+en Odes Odes Odes
+en FVD Fourteenth Vision of Daniel FVD
+af Gen Genesis Gen
+af Exod Exodus Eks
+af Lev Levitikus Lev
+af Num Numeri Num
+af Deut Deuteronomium Deut
+af Josh Josua Jos
+af Judg Rigters Rig
+af Ruth Rut Rut
+af 1Sam 1 Samuel 1 Sam
+af 2Sam 2 Samuel 2 Sam
+af 1Kgs 1 Konings 1 Kon
+af 2Kgs 2 Konings 2 Kon
+af 1Chr 1 Kronieke 1 Kron
+af 2Chr 2 Kronieke 2 Kron
+af Ezra Esra Esra
+af Neh Nehemia Neh
+af Esth Ester Est
+af Job Job Job
+af Ps Psalms Ps
+af Prov Spreuke van Salomo Spr
+af Eccl Prediker Pred
+af Song Hooglied van Salomo Hoogl
+af Isa Jesaja Jes
+af Jer Jeremia Jer
+af Lam Klaagliedere van Jeremia Klaagl
+af Ezek Esegiël Eseg
+af Dan Daniël Dan
+af Hos Hosea Hos
+af Joel Joël Joël
+af Amos Amos Am
+af Obad Obadja Ob
+af Jonah Jona Jona
+af Mic Miga Miga
+af Nah Nahum Nah
+af Hab Habakuk Hab
+af Zeph Sefanja Sef
+af Hag Haggai Hag
+af Zech Sagaria Sag
+af Mal Maleagi Mal
+af Matt Matteus Matt
+af Mark Markus Mark
+af Luke Lukas Luk
+af John Johannes Joh
+af Acts Handelinge Hand
+af Rom Romeine Rom
+af 1Cor 1 Korintiërs 1 Kor
+af 2Cor 2 Korintiërs 2 Kor
+af Gal Galasiërs Gal
+af Eph Efesiërs Ef
+af Phil Filipense Fil
+af Col Kolossense Kol
+af 1Thess 1 Tessalonisense 1 Tess
+af 2Thess 2 Thessalonisense 2 Tess
+af 1Tim 1 Timoteus 1 Tim
+af 2Tim 2 Timoteus 2 Tim
+af Titus Titus Tit
+af Phlm Filemon Filem
+af Heb Hebreërs Heb
+af Jas Jakobus Jak
+af 1Pet 1 Petrus 1 Pet
+af 2Pet 2 Petrus 2 Pet
+af 1John 1 Johannes 1 Joh
+af 2John 2 Johannes 2 Joh
+af 3John 3 Johannes 3 Joh
+af Jude Judas Jud
+af Rev Openbaring Op
+af 1Esd I Esdras 3 Esd
+af 2Esd II Esdras 4 Esd
+af Tob Tobit Tob
+af Jdt Judith Jdt
+af AddEsth Additions to Esther AddEst
+af Wis Wisdom Sag
+af Sir Sirach Sir
+af Bar Baruch Bar
+af PrAzar Prayer of Azariah PrAzar
+af Sus Susanna Suz
+af Bel Bel and the Dragon Bel
+af PrMan Prayer of Manasses Man
+af 1Macc I Maccabees 1Macc
+af 2Macc II Maccabees 2 M
+af EsthGr Esther (Greek) Estgrec
+af AddPs Additional Psalm Ps 151
+af 3Macc III Maccabees 3 M
+af 4Macc IV Maccabees 4 M
+af EpJer Epistle of Jeremiah LtJr
+af EpLao Laodiceans Laod
+af AddDan Additions to Daniel AddDan
+af PssSol Psalms of Solomon PssSol
+af 1En I Enoch Hén
+af Odes Odes Odes
+af FVD Fourteenth Vision of Daniel FVD
+ar Gen تكوين Gen
+ar Exod خروج Exod
+ar Lev لاويين Lev
+ar Num عدد Num
+ar Deut تثنية Deut
+ar Josh يشوع Josh
+ar Judg قضاه Judg
+ar Ruth راعوث راعوث
+ar 1Sam صموائيل الاول 1Sam
+ar 2Sam صموائيل الثاني 2Sam
+ar 1Kgs ملوك الاول 1Kgs
+ar 2Kgs ملوك الثاني 2Kgs
+ar 1Chr أخبار الأيام الأول 1Chr
+ar 2Chr أخبار الأيام الثاني 2Chr
+ar Ezra عزرا عزرا
+ar Neh نحميا Neh
+ar Esth أستير Esth
+ar Job أيوب أيوب
+ar Ps مزامير Ps
+ar Prov أمثال Prov
+ar Eccl الجامعة Eccl
+ar Song نشيد الأنشاد Song
+ar Isa أشعياء Isa
+ar Jer أرميا Jer
+ar Lam مراثي أرميا Lam
+ar Ezek حزقيال Ezek
+ar Dan دانيال Dan
+ar Hos هوشع Hos
+ar Joel يوئيل يوئيل
+ar Amos عاموس عاموس
+ar Obad عوبديا Obad
+ar Jonah يونان يونان
+ar Mic ميخا Mic
+ar Nah ناحوم Nah
+ar Hab حبقوق Hab
+ar Zeph صفنيا Zeph
+ar Hag حجي Hag
+ar Zech زكريا Zech
+ar Mal ملاخي Mal
+ar Matt متي Matt
+ar Mark مرقس مرقس
+ar Luke لوقا لوقا
+ar John يوحنا يوحنا
+ar Acts أعمال الرسل أعمال الرسل
+ar Rom رومية Rom
+ar 1Cor كورنثوس الأولى 1Cor
+ar 2Cor كورنثوس الثانية 2Cor
+ar Gal غلاطية Gal
+ar Eph افسس Eph
+ar Phil فيلبى Phil
+ar Col كولوسي Col
+ar 1Thess تسالونيكى الأولى 1Thess
+ar 2Thess تسالونيكى الثانية 2Thess
+ar 1Tim تيموثاوس الأولى 1Tim
+ar 2Tim تيموثاوس الثانية 2Tim
+ar Titus تيطس تيطس
+ar Phlm فيلمون Phlm
+ar Heb العبرانيين Heb
+ar Jas يعقوب Jas
+ar 1Pet بطرس الأولى 1Pet
+ar 2Pet بطرس الثانية 2Pet
+ar 1John يوحنا الأولى 1John
+ar 2John يوحنا الثانية 2John
+ar 3John يوحنا الثالثة 3John
+ar Jude يهوذا يهوذا
+ar Rev الرؤيا Rev
+ar 1Esd I Esdras 1Esd
+ar 2Esd II Esdras 2Esd
+ar Tob Tobit Tob
+ar Jdt Judith Jdt
+ar AddEsth Additions to Esther AddEsth
+ar Wis Wisdom Wis
+ar Sir Sirach Sir
+ar Bar Baruch Bar
+ar PrAzar Prayer of Azariah PrAzar
+ar Sus Susanna Sus
+ar Bel Bel and the Dragon Bel
+ar PrMan Prayer of Manasses PrMan
+ar 1Macc I Maccabees 1Macc
+ar 2Macc II Maccabees 2Macc
+ar EsthGr Esther (Greek) EsthGr
+ar AddPs Additional Psalm AddPs
+ar 3Macc III Maccabees 3Macc
+ar 4Macc IV Maccabees 4Macc
+ar EpJer Epistle of Jeremiah EpJer
+ar EpLao Laodiceans EpLao
+ar AddDan Additions to Daniel AddDan
+ar PssSol Psalms of Solomon PssSol
+ar 1En I Enoch 1En
+ar Odes Odes Odes
+ar FVD Fourteenth Vision of Daniel FVD
+ar_EG Gen تكوين Gen
+ar_EG Exod خروج Exod
+ar_EG Lev لاويين Lev
+ar_EG Num عدد Num
+ar_EG Deut تثنية Deut
+ar_EG Josh يشوع Josh
+ar_EG Judg قضاه Judg
+ar_EG Ruth راعوث راعوث
+ar_EG 1Sam صموائيل الاول 1Sam
+ar_EG 2Sam صموائيل الثاني 2Sam
+ar_EG 1Kgs ملوك الاول 1Kgs
+ar_EG 2Kgs ملوك الثاني 2Kgs
+ar_EG 1Chr أخبار الأيام الأول 1Chr
+ar_EG 2Chr أخبار الأيام الثاني 2Chr
+ar_EG Ezra عزرا عزرا
+ar_EG Neh نحميا Neh
+ar_EG Esth أستير Esth
+ar_EG Job أيوب أيوب
+ar_EG Ps مزامير Ps
+ar_EG Prov أمثال Prov
+ar_EG Eccl الجامعة Eccl
+ar_EG Song نشيد الأنشاد Song
+ar_EG Isa أشعياء Isa
+ar_EG Jer أرميا Jer
+ar_EG Lam مراثي أرميا Lam
+ar_EG Ezek حزقيال Ezek
+ar_EG Dan دانيال Dan
+ar_EG Hos هوشع Hos
+ar_EG Joel يوئيل يوئيل
+ar_EG Amos عاموس عاموس
+ar_EG Obad عوبديا Obad
+ar_EG Jonah يونان يونان
+ar_EG Mic ميخا Mic
+ar_EG Nah ناحوم Nah
+ar_EG Hab حبقوق Hab
+ar_EG Zeph صفنيا Zeph
+ar_EG Hag حجي Hag
+ar_EG Zech زكريا Zech
+ar_EG Mal ملاخي Mal
+ar_EG Matt متي Matt
+ar_EG Mark مرقس مرقس
+ar_EG Luke لوقا لوقا
+ar_EG John يوحنا يوحنا
+ar_EG Acts أعمال الرسل أعمال الرسل
+ar_EG Rom رومية Rom
+ar_EG 1Cor كورنثوس الأولى 1Cor
+ar_EG 2Cor كورنثوس الثانية 2Cor
+ar_EG Gal غلاطية Gal
+ar_EG Eph افسس Eph
+ar_EG Phil فيلبى Phil
+ar_EG Col كولوسي Col
+ar_EG 1Thess تسالونيكى الأولى 1Thess
+ar_EG 2Thess تسالونيكى الثانية 2Thess
+ar_EG 1Tim تيموثاوس الأولى 1Tim
+ar_EG 2Tim تيموثاوس الثانية 2Tim
+ar_EG Titus تيطس تيطس
+ar_EG Phlm فيلمون Phlm
+ar_EG Heb العبرانيين Heb
+ar_EG Jas يعقوب Jas
+ar_EG 1Pet بطرس الأولى 1Pet
+ar_EG 2Pet بطرس الثانية 2Pet
+ar_EG 1John يوحنا الأولى 1John
+ar_EG 2John يوحنا الثانية 2John
+ar_EG 3John يوحنا الثالثة 3John
+ar_EG Jude يهوذا يهوذا
+ar_EG Rev الرؤيا Rev
+ar_EG 1Esd I Esdras 1Esd
+ar_EG 2Esd II Esdras 2Esd
+ar_EG Tob Tobit Tob
+ar_EG Jdt Judith Jdt
+ar_EG AddEsth Additions to Esther AddEsth
+ar_EG Wis Wisdom Wis
+ar_EG Sir Sirach Sir
+ar_EG Bar Baruch Bar
+ar_EG PrAzar Prayer of Azariah PrAzar
+ar_EG Sus Susanna Sus
+ar_EG Bel Bel and the Dragon Bel
+ar_EG PrMan Prayer of Manasses PrMan
+ar_EG 1Macc I Maccabees 1Macc
+ar_EG 2Macc II Maccabees 2Macc
+ar_EG EsthGr Esther (Greek) EsthGr
+ar_EG AddPs Additional Psalm AddPs
+ar_EG 3Macc III Maccabees 3Macc
+ar_EG 4Macc IV Maccabees 4Macc
+ar_EG EpJer Epistle of Jeremiah EpJer
+ar_EG EpLao Laodiceans EpLao
+ar_EG AddDan Additions to Daniel AddDan
+ar_EG PssSol Psalms of Solomon PssSol
+ar_EG 1En I Enoch 1En
+ar_EG Odes Odes Odes
+ar_EG FVD Fourteenth Vision of Daniel FVD
+az Gen YARADILIŞ KİTABI Gen
+az Exod ÇIXIŞ KİTABI Exod
+az Lev LEVİLİLƏR KİTABI Lev
+az Num SAYLAR KİTABI Num
+az Deut QANUNUN TƏKRARI KİTABI Deut
+az Josh YEŞUA PEYĞƏMBƏRİN KİTABI Josh
+az Judg HAKİMLƏR KİTABI Judg
+az Ruth RUT KİTABI RUT KİTABI
+az 1Sam BİRİNCİ ŞAMUEL KİTABI 1Sam
+az 2Sam İKİNCİ ŞAMUEL KİTABI 2Sam
+az 1Kgs BİRİNCİ PADŞAHLAR KİTABI 1Kgs
+az 2Kgs İKİNCİ PADŞAHLAR KİTABI 2Kgs
+az 1Chr BİRİNCİ SALNAMƏLƏR KİTABI 1Chr
+az 2Chr İKİNCİ SALNAMƏLƏR KİTABI 2Chr
+az Ezra EZRA KİTABI EZRA KİTABI
+az Neh NEHEMYA KİTABI Neh
+az Esth ESTER KİTABI Esth
+az Job ƏYYUB KİTABI ƏYYUB KİTABI
+az Ps ZƏBUR Ps
+az Prov SÜLEYMANIN MƏSƏLLƏRİ Prov
+az Eccl VAİZ KİTABI Eccl
+az Song NƏĞMƏLƏR NƏĞMƏSİ KİTABI Song
+az Isa YEŞAYA PEYĞƏMBƏRİN KİTABI Isa
+az Jer YEREMYA PEYĞƏMBƏRİN KİTABI Jer
+az Lam MƏRSİYƏLƏR KİTABI Lam
+az Ezek YEZEKEL PEYĞƏMBƏRİN KİTABI Ezek
+az Dan DANİEL PEYĞƏMBƏRİN KİTABI Dan
+az Hos HUŞƏ PEYĞƏMBƏRİN KİTABI Hos
+az Joel YOEL PEYĞƏMBƏRİN KİTABI YOEL PEYĞƏMBƏRİN KİTABI
+az Amos AMOS PEYĞƏMBƏRİN KİTABI AMOS PEYĞƏMBƏRİN KİTABI
+az Obad AVDİYA PEYĞƏMBƏRİN KİTABI Obad
+az Jonah YUNUS PEYĞƏMBƏRİN KİTABI YUNUS PEYĞƏMBƏRİN KİTABI
+az Mic MİKEYA PEYĞƏMBƏRİN KİTABI Mic
+az Nah NAHUM PEYĞƏMBƏRİN KİTABI Nah
+az Hab HABAQQUQ PEYĞƏMBƏRİN KİTABI Hab
+az Zeph SEFANYA PEYĞƏMBƏRİN KİTABI Zeph
+az Hag HAQQAY PEYĞƏMBƏRİN KİTABI Hag
+az Zech ZƏKƏRİYYƏ PEYĞƏMBƏRİN KİTABI Zech
+az Mal MALAKİ PEYĞƏMBƏRİN KİTABI Mal
+az Matt MATTANIN NƏQL ETDİYİ MÜJDƏ Matt
+az Mark MARKIN NƏQL ETDİYİ MÜJDƏ MARKIN NƏQL ETDİYİ MÜJDƏ
+az Luke LUKANIN NƏQL ETDİYİ MÜJDƏ LUKANIN NƏQL ETDİYİ MÜJDƏ
+az John YƏHYANIN NƏQL ETDİYİ MÜJDƏ YƏHYANIN NƏQL ETDİYİ MÜJDƏ
+az Acts HƏVARİLƏRİN İŞLƏRİ HƏVARİLƏRİN İŞLƏRİ
+az Rom PAULUN ROMALILARA MƏKTUBU Rom
+az 1Cor PAULUN KORİNFLİLƏRƏ BİRİNCİ MƏKTUBU 1Cor
+az 2Cor PAULUN KORİNFLİLƏRƏ İKİNCİ MƏKTUBU 2Cor
+az Gal PAULUN QALATİYALILARA MƏKTUBU Gal
+az Eph PAULUN EFESLİLƏRƏ MƏKTUBU Eph
+az Phil PAULUN FİLİPİLİLƏRƏ MƏKTUBU Phil
+az Col PAULUN KOLOSSELİLƏRƏ MƏKTUBU Col
+az 1Thess PAULUN SALONİKLİLƏRƏ BİRİNCİ MƏKTUBU 1Thess
+az 2Thess PAULUN SALONİKLİLƏRƏ İKİNCİ MƏKTUBU 2Thess
+az 1Tim PAULUN TİMOTEYƏ BİRİNCİ MƏKTUBU 1Tim
+az 2Tim PAULUN TİMOTEYƏ İKİNCİ MƏKTUBU 2Tim
+az Titus PAULUN TİTƏ MƏKTUBU PAULUN TİTƏ MƏKTUBU
+az Phlm PAULUN FİLİMONA MƏKTUBU Phlm
+az Heb İBRANİLƏRƏ MƏKTUB Heb
+az Jas YAQUBUN MƏKTUBU Jas
+az 1Pet PETERİN BİRİNCİ MƏKTUBU 1Pet
+az 2Pet PETERİN İKİNCİ MƏKTUBU 2Pet
+az 1John YƏHYANIN BİRİNCİ MƏKTUBU 1John
+az 2John YƏHYANIN İKİNCİ MƏKTUBU 2John
+az 3John YƏHYANIN ÜÇÜNCÜ MƏKTUBU 3John
+az Jude YƏHUDANIN MƏKTUBU YƏHUDANIN MƏKTUBU
+az Rev YƏHYAYA NAZİL OLAN Rev
+az 1Esd I Esdras 1Esd
+az 2Esd II Esdras 2Esd
+az Tob Tobit Tob
+az Jdt Judith Jdt
+az AddEsth Additions to Esther AddEsth
+az Wis Wisdom Wis
+az Sir Sirach Sir
+az Bar Baruch Bar
+az PrAzar Prayer of Azariah PrAzar
+az Sus Susanna Sus
+az Bel Bel and the Dragon Bel
+az PrMan Prayer of Manasses PrMan
+az 1Macc I Maccabees 1Macc
+az 2Macc II Maccabees 2Macc
+az EsthGr Esther (Greek) EsthGr
+az AddPs Additional Psalm AddPs
+az 3Macc III Maccabees 3Macc
+az 4Macc IV Maccabees 4Macc
+az EpJer Epistle of Jeremiah EpJer
+az EpLao Laodiceans EpLao
+az AddDan Additions to Daniel AddDan
+az PssSol Psalms of Solomon PssSol
+az 1En I Enoch 1En
+az Odes Odes Odes
+az FVD Fourteenth Vision of Daniel FVD
+be Gen Быцьцё Gen
+be Exod Выхад Exod
+be Lev Лявіт Lev
+be Num Лікі Num
+be Deut Другі закон Deut
+be Josh Ісус Нав Josh
+be Judg Кніга Судзьдзяў Judg
+be Ruth Рут Рут
+be 1Sam I Samuel 1Sam
+be 2Sam II Samuel 2Sam
+be 1Kgs I Kings 1Kgs
+be 2Kgs II Kings 2Kgs
+be 1Chr I Chronicles 1Chr
+be 2Chr II Chronicles 2Chr
+be Ezra Эздра Эздра
+be Neh Нээмія Neh
+be Esth Эстэр Esth
+be Job Ёв Ёв
+be Ps Псалтыр Ps
+be Prov Выслоўі Prov
+be Eccl Эклезіяст Eccl
+be Song Песьня Song
+be Isa Ісая Isa
+be Jer Ерамія Jer
+be Lam Плач Lam
+be Ezek Езэкііль Ezek
+be Dan Данііл Dan
+be Hos Асія Hos
+be Joel Ёіль Ёіль
+be Amos Амос Амос
+be Obad Аўдзей Obad
+be Jonah Ёна Ёна
+be Mic Міхей Mic
+be Nah Навум Nah
+be Hab Абакум Hab
+be Zeph Сафон Zeph
+be Hag Агей Hag
+be Zech Захарыя Zech
+be Mal Малахія Mal
+be Matt Мацьвея Matt
+be Mark Марка Марка
+be Luke Лукаш Лукаш
+be John Яна Яна
+be Acts Дзеі Дзеі
+be Rom Да Рымлянаў Rom
+be 1Cor I Corinthians 1Cor
+be 2Cor II Corinthians 2Cor
+be Gal Да Галятаў Gal
+be Eph Да Эфэсянаў Eph
+be Phil Да Піліпянаў Phil
+be Col Да Каласянаў Col
+be 1Thess I Thessalonians 1Thess
+be 2Thess II Thessalonians 2Thess
+be 1Tim I Timothy 1Tim
+be 2Tim II Timothy 2Tim
+be Titus Да Ціта Да Ціта
+be Phlm Да Філімона Phlm
+be Heb Да Габрэяў Heb
+be Jas Якава Jas
+be 1Pet I Peter 1Pet
+be 2Pet II Peter 2Pet
+be 1John I John 1John
+be 2John II John 2John
+be 3John III John 3John
+be Jude Юда Юда
+be Rev Revelation of John Rev
+be 1Esd I Esdras 1Esd
+be 2Esd II Esdras 2Esd
+be Tob Tobit Tob
+be Jdt Judith Jdt
+be AddEsth Additions to Esther AddEsth
+be Wis Wisdom Wis
+be Sir Sirach Sir
+be Bar Baruch Bar
+be PrAzar Prayer of Azariah PrAzar
+be Sus Susanna Sus
+be Bel Bel and the Dragon Bel
+be PrMan Prayer of Manasses PrMan
+be 1Macc I Maccabees 1Macc
+be 2Macc II Maccabees 2Macc
+be EsthGr Esther (Greek) EsthGr
+be AddPs Additional Psalm AddPs
+be 3Macc III Maccabees 3Macc
+be 4Macc IV Maccabees 4Macc
+be EpJer Epistle of Jeremiah EpJer
+be EpLao Laodiceans EpLao
+be AddDan Additions to Daniel AddDan
+be PssSol Psalms of Solomon PssSol
+be 1En I Enoch 1En
+be Odes Odes Odes
+be FVD Fourteenth Vision of Daniel FVD
+bg Gen Битие Бит.
+bg Exod Изход Изх.
+bg Lev Левит Лев.
+bg Num Числа Чис.
+bg Deut Второзаконие Втзк.
+bg Josh Исус Навиев Иис. Нав.
+bg Judg Съдии Съд.
+bg Ruth Рут Рут
+bg 1Sam 1 Книга на Царете 1 Царе
+bg 2Sam 2 Kнига на Царете 2 Царе
+bg 1Kgs 3 Книга на Царете 3 Царе
+bg 2Kgs 4 Книга на Царете 4 Царе
+bg 1Chr 1 Книга на Летописите 1 Лет.
+bg 2Chr 2 Книга на Летописите 2 Лет.
+bg Ezra Ездра Езд.
+bg Neh Неемия Неем.
+bg Esth Естир Ест.
+bg Job Йов Йов
+bg Ps Псалми Пс.
+bg Prov Притчи Пр.
+bg Eccl Еклисиаст Екл.
+bg Song Песен на Песните Пес.
+bg Isa Исая Ис.
+bg Jer Еремия Ер.
+bg Lam Плачът на Еремия Плач
+bg Ezek Езекиил Езек.
+bg Dan Даниил Дан.
+bg Hos Осия Ос.
+bg Joel Йоил Йоил
+bg Amos Амос Ам.
+bg Obad Авдия Авд.
+bg Jonah Йона Йона
+bg Mic Михей Мих.
+bg Nah Наум Наум
+bg Hab Авакум Авак.
+bg Zeph Софония Соф.
+bg Hag Агей Аг.
+bg Zech Захария Зах.
+bg Mal Малахия Мал.
+bg Matt Матей Мт.
+bg Mark Марк Мк.
+bg Luke Лука Лк.
+bg John Йоан Йн.
+bg Acts Деяния на Апостолите Деян.
+bg Rom Римляни Римл.
+bg 1Cor 1 Коринтяни 1 Кор.
+bg 2Cor 2 Коринтяни 2 Кор.
+bg Gal Галатяни Гал.
+bg Eph Ефесяни Еф.
+bg Phil Филипяни Фил.
+bg Col Колосяни Кол.
+bg 1Thess 1 Солунци 1 Сол.
+bg 2Thess 2 Солунци 2 Сол.
+bg 1Tim 1 Тимотей 1 Тим.
+bg 2Tim 2 Тимотей 2 Тим.
+bg Titus Тит Тит
+bg Phlm Филимон Филим.
+bg Heb Евреи Евр.
+bg Jas Яков Як.
+bg 1Pet 1 Петрово 1 Петр.
+bg 2Pet 2 Петрово 2 Петр.
+bg 1John 1 Йоаново 1 Йн.
+bg 2John 2 Йоаново 2 Йн.
+bg 3John 3 Йоаново 3 Йн.
+bg Jude Юда Юда
+bg Rev Откровение Откр.
+bg 1Esd Първа книга на Ездра 1 Езд.
+bg 2Esd Втора книга на Ездра 2 Езд.
+bg Tob Товит Тов.
+bg Jdt Иудит Иуд.
+bg AddEsth Additions to Esther AddEsth
+bg Wis Премъдрост Соломонова Пре.
+bg Sir Сирах Сир.
+bg Bar Варух Вар.
+bg PrAzar Prayer of Azariah PrAzar
+bg Sus Susanna Sus
+bg Bel Bel and the Dragon Bel
+bg PrMan Prayer of Manasses PrMan
+bg 1Macc 1 Макавейска 1 Мак.
+bg 2Macc 2 Макавейска 2 Мак.
+bg EsthGr Esther (Greek) EsthGr
+bg AddPs Additional Psalm AddPs
+bg 3Macc 3 Макавейска 3 Мак.
+bg 4Macc 4 Макавейска 4 Мак.
+bg EpJer Послание на Иеремия ПосЕр.
+bg EpLao Laodiceans EpLao
+bg AddDan Additions to Daniel AddDan
+bg PssSol Psalms of Solomon PssSol
+bg 1En I Enoch 1En
+bg Odes Odes Odes
+bg FVD Fourteenth Vision of Daniel FVD
+cs Gen Genesis Gen
+cs Exod Exodus Exod
+cs Lev Leviticus Lev
+cs Num Numeri Num
+cs Deut Deuteronomium Deut
+cs Josh Jozue Josh
+cs Judg Soudců Judg
+cs Ruth Rut Rut
+cs 1Sam 1. Samuelova 1Sam
+cs 2Sam 2. Samuelova 2Sam
+cs 1Kgs 1. Královská 1Kgs
+cs 2Kgs 2. Královská 2Kgs
+cs 1Chr 1. Paralipomenon 1Chr
+cs 2Chr 2. Paralipomenon 2Chr
+cs Ezra Ezdráš Ezdráš
+cs Neh Nehemiáš Neh
+cs Esth Ester Esth
+cs Job Job Job
+cs Ps Žalmy Ps
+cs Prov Přísloví Prov
+cs Eccl Kazatel Eccl
+cs Song Píseň Šalomounova Song
+cs Isa Izaiáš Isa
+cs Jer Jeremiáš Jer
+cs Lam Pláč Jeremiášův Lam
+cs Ezek Ezechiel Ezek
+cs Dan Daniel Dan
+cs Hos Ozeáš Hos
+cs Joel Joel Joel
+cs Amos Amos Amos
+cs Obad Abdiáš Obad
+cs Jonah Jonáš Jonáš
+cs Mic Micheáš Mic
+cs Nah Nahum Nah
+cs Hab Abakuk Hab
+cs Zeph Sofoniáš Zeph
+cs Hag Ageus Hag
+cs Zech Zachariáš Zech
+cs Mal Malachiáš Mal
+cs Matt Matouš Matt
+cs Mark Marek Marek
+cs Luke Lukáš Lukáš
+cs John Jan Jan
+cs Acts Skutky Skutky
+cs Rom Římanům Rom
+cs 1Cor 1. Korintským 1Cor
+cs 2Cor 2. Korintským 2Cor
+cs Gal Galatským Gal
+cs Eph Efezským Eph
+cs Phil Filipenským Phil
+cs Col Kolossenským Col
+cs 1Thess 1. Tessalonicenským 1Thess
+cs 2Thess 2. Tessalonicenským 2Thess
+cs 1Tim 1. Timoteovi 1Tim
+cs 2Tim 2. Timoteovi 2Tim
+cs Titus Titovi Titovi
+cs Phlm Filemonovi Phlm
+cs Heb Židům Heb
+cs Jas Jakub Jas
+cs 1Pet 1. Petrova 1Pet
+cs 2Pet 2. Petrova 2Pet
+cs 1John 1. Janova 1John
+cs 2John 2. Janova 2John
+cs 3John 3. Janova 3John
+cs Jude Juda Juda
+cs Rev Zjevení Rev
+cs 1Esd 1 Ezdráš 1Esd
+cs 2Esd 2 Ezdráš 2Esd
+cs Tob Tobiáš Tob
+cs Jdt Judita Jdt
+cs AddEsth Přídavky k Ester AddEsth
+cs Wis Moudrost Šalamounova Wis
+cs Sir Sirachovec Sir
+cs Bar Baruch Bar
+cs PrAzar Modlitba Azariášova PrAzar
+cs Sus Zuzana Sus
+cs Bel Bél a Drak Bel
+cs PrMan Modlitba Menášeova PrMan
+cs 1Macc 1 Makabejská 1Macc
+cs 2Macc 2 Makabejská 2Macc
+cs EsthGr Ester (řec.) EsthGr
+cs AddPs Přídavky k Žalmům AddPs
+cs 3Macc 3 Makabejská 3Macc
+cs 4Macc 4 Makabejská 4Macc
+cs EpJer Epistle of Jeremiah EpJer
+cs EpLao Laodiceans EpLao
+cs AddDan Additions to Daniel AddDan
+cs PssSol Psalms of Solomon PssSol
+cs 1En I Enoch 1En
+cs Odes Odes Odes
+cs FVD Fourteenth Vision of Daniel FVD
+cy Gen Genesis Gen
+cy Exod Exodus Exod
+cy Lev Lefiticus Lev
+cy Num Numeri Num
+cy Deut Deuteronomium Deut
+cy Josh Josua Josh
+cy Judg Barnwyr Judg
+cy Ruth Rut Rut
+cy 1Sam 1 Samuel 1Sam
+cy 2Sam 2 Samuel 2Sam
+cy 1Kgs 1 Brenhinoedd 1Kgs
+cy 2Kgs 2 Brenhinoedd 2Kgs
+cy 1Chr 1 Cronicl 1Chr
+cy 2Chr 2 Cronicl 2Chr
+cy Ezra Esra Esra
+cy Neh Nehemeia Neh
+cy Esth Esther Esth
+cy Job Job Job
+cy Ps Salmau Ps
+cy Prov Diarhebion Prov
+cy Eccl Pregethwr Eccl
+cy Song Caniad Solomon Song
+cy Isa Eseia Isa
+cy Jer Jeremeia Jer
+cy Lam Galarnad Lam
+cy Ezek Eseciel Ezek
+cy Dan Daniel Dan
+cy Hos Hosea Hos
+cy Joel Joel Joel
+cy Amos Amos Amos
+cy Obad Obadeia Obad
+cy Jonah Jona Jona
+cy Mic Micha Mic
+cy Nah Nahum Nah
+cy Hab Habacuc Hab
+cy Zeph Seffaneia Zeph
+cy Hag Haggai Hag
+cy Zech Sechareia Zech
+cy Mal Malachi Mal
+cy Matt Mathew Matt
+cy Mark Marc Marc
+cy Luke Luc Luc
+cy John Ioan Ioan
+cy Acts Actau Actau
+cy Rom Rhufeiniaid Rom
+cy 1Cor 1 Corinthiaid 1Cor
+cy 2Cor 2 Corinthiaid 2Cor
+cy Gal Galatiaid Gal
+cy Eph Effesiaid Eph
+cy Phil Philipiaid Phil
+cy Col Colosiaid Col
+cy 1Thess 1 Thesaloniaid 1Thess
+cy 2Thess 2 Thesaloniaid 2Thess
+cy 1Tim 1 Timotheus 1Tim
+cy 2Tim 2 Timotheus 2Tim
+cy Titus Titus Titus
+cy Phlm Philemon Phlm
+cy Heb Hebreaid Heb
+cy Jas Iago Jas
+cy 1Pet 1 Pedr 1Pet
+cy 2Pet 2 Pedr 2Pet
+cy 1John 1 Ioan 1John
+cy 2John 2 Ioan 2John
+cy 3John 3 Ioan 3John
+cy Jude Jwdas Jwdas
+cy Rev Datguddiad Rev
+cy 1Esd I Esdras 1Esd
+cy 2Esd II Esdras 2Esd
+cy Tob Tobit Tob
+cy Jdt Judith Jdt
+cy AddEsth Additions to Esther AddEsth
+cy Wis Wisdom Wis
+cy Sir Sirach Sir
+cy Bar Baruch Bar
+cy PrAzar Prayer of Azariah PrAzar
+cy Sus Susanna Sus
+cy Bel Bel and the Dragon Bel
+cy PrMan Prayer of Manasses PrMan
+cy 1Macc I Maccabees 1Macc
+cy 2Macc II Maccabees 2Macc
+cy EsthGr Esther (Greek) EsthGr
+cy AddPs Additional Psalm AddPs
+cy 3Macc III Maccabees 3Macc
+cy 4Macc IV Maccabees 4Macc
+cy EpJer Epistle of Jeremiah EpJer
+cy EpLao Laodiceans EpLao
+cy AddDan Additions to Daniel AddDan
+cy PssSol Psalms of Solomon PssSol
+cy 1En I Enoch 1En
+cy Odes Odes Odes
+cy FVD Fourteenth Vision of Daniel FVD
+da Gen Første Mosebog 1 Mos
+da Exod Anden Mosebog 2 Mos
+da Lev Tredje Mosebog 3 Mos
+da Num Fjerde Mosebog 4 Mos
+da Deut Femte Mosebog 5 Mos
+da Josh Josvabogen Jos
+da Judg Dommerbogen Dom
+da Ruth Ruths Bog Ruth
+da 1Sam 1. Samuelsbog 1 Sam
+da 2Sam 2. Samuelsbog 2 Sam
+da 1Kgs 1. Kongebog 1 Kong
+da 2Kgs 2. Kongebog 2 Kong
+da 1Chr 1. Krønikebog 1 Krøn
+da 2Chr 2. Krønikebog 2 Krøn
+da Ezra Ezras Bog Ezra
+da Neh Nehemias' Bog Neh
+da Esth Esters Bog Ester
+da Job Jobs Bog Job
+da Ps Salmernes Bog Sl
+da Prov Ordsprogenes Bog Ordsp
+da Eccl Prædikerens Bog Præd
+da Song Højsangen Højs
+da Isa Esajas' Bog Es
+da Jer Jeremias' Bog Jer
+da Lam Klagesangene Klages
+da Ezek Ezekiels Bog Ez
+da Dan Daniels Bog Dan
+da Hos Hoseas' Bog Hos
+da Joel Joels Bog Joel
+da Amos Amos' Bog Am
+da Obad Obadias' Bog Abad
+da Jonah Jonas' Bog Jon
+da Mic Mikas Bog Mika
+da Nah Nahums Bog Nahum
+da Hab Habakkuks Bog Hab
+da Zeph Sefanias' Bog Zef
+da Hag Haggajs Bog Hagg
+da Zech Zakarias' Bog Zak
+da Mal Malakias' Bog Mal
+da Matt Matthæusevangeliet Matt
+da Mark Markusevangeliet Mark
+da Luke Lukasevangeliet Luk
+da John Johannesevangeliet Joh
+da Acts Apostlenes Gerninger Apg
+da Rom Paulus' Brev til Romerne Rom
+da 1Cor Paulus' Første Brev til Korintherne 1 Kor
+da 2Cor Paulus' Andet Brev til Korintherne 2 Kor
+da Gal Paulus' Brev til Galaterne Gal
+da Eph Paulus' Brev til Efeserne Ef
+da Phil Paulus' Brev til Filipperne Fil
+da Col Paulus' Brev til Kolossenserne Col
+da 1Thess Paulus' Første Brev til Thessalonikerne 1 Thess
+da 2Thess Paulus' Andet Brev til Thessalonikerne 2 Thess
+da 1Tim Paulus' Første Brev til Timotheus 1 Tim
+da 2Tim Paulus' Andet Brev til Timotheus 2 Tim
+da Titus Paulus' Brev til Titus Tit
+da Phlm Paulus' Brev til Filemon Filem
+da Heb Brevet til Hebræerne Hebr
+da Jas Jakobs Brev Jak
+da 1Pet Peters Første Brev 1 Pet
+da 2Pet Peters Andet Brev 2 Pet
+da 1John Johannes' Første Brev 1 Joh
+da 2John Johannes' Andet Brev 2 Joh
+da 3John Johannes' Tredje Brev 3 Joh
+da Jude Judas' Brev Judas
+da Rev Johannes' Åbenbaring Åb
+da 1Esd Første Ezras 1 Ezr
+da 2Esd Anden Ezras 2 Ezr
+da Tob Tobits Bog Tob
+da Jdt Judits Bog Jdt
+da AddEsth Tilføjelser til Esters Bog TilfEst
+da Wis Visdommens Bog Vis
+da Sir Siraks Bog Sir
+da Bar Baruks Bog Bar
+da PrAzar Prayer of Azariah PrAzar
+da Sus Susanna Sus
+da Bel Bel and the Dragon Bel
+da PrMan Manasses Bøn ManBøn
+da 1Macc Første Makkabæerbog 1 Makk
+da 2Macc Anden Makkabæerbog 2 Makk
+da EsthGr Esther (Greek) EsthGr
+da AddPs Additional Psalm AddPs
+da 3Macc Tredje Makkabæerbog 3 Makk
+da 4Macc Fjerde Makkabæerbog 4 Makk
+da EpJer Jeremias' Brev JrBrev
+da EpLao Laodiceans EpLao
+da AddDan Tilføjelser til Daniel Bog TilfDan
+da PssSol Psalms of Solomon PssSol
+da 1En I Enoch 1En
+da Odes Odes Odes
+da FVD Fourteenth Vision of Daniel FVD
+de Gen 1. Mose 1Mo
+de Exod 2. Mose 2Mo
+de Lev 3. Mose 3Mo
+de Num 4. Mose 4Mo
+de Deut 5. Mose 5Mo
+de Josh Josua Jos
+de Judg Richter Rich
+de Ruth Rut Rut
+de 1Sam 1. Samuel 1Sam
+de 2Sam 2. Samuel 2Sam
+de 1Kgs 1. Könige 1Kön
+de 2Kgs 2. Könige 2Kön
+de 1Chr 1. Chronik 1Chr
+de 2Chr 2. Chronik 2Chr
+de Ezra Esra Esr
+de Neh Nehemia Neh
+de Esth Ester Est
+de Job Hiob Hiob
+de Ps Psalmen Ps
+de Prov Sprüche Sprü
+de Eccl Prediger Pred
+de Song Hoheslied Hohes
+de Isa Jesaja Jesa
+de Jer Jeremia Jere
+de Lam Klagelieder Klag
+de Ezek Hesekiel Hesek
+de Dan Daniel Dan
+de Hos Hosea Hos
+de Joel Joel Joel
+de Amos Amos Amos
+de Obad Obadja Obad
+de Jonah Jona Jona
+de Mic Micha Micha
+de Nah Nahum Nahum
+de Hab Habakuk Hab
+de Zeph Zefanja Zeph
+de Hag Haggai Hag
+de Zech Sacharja Sach
+de Mal Maleachi Mal
+de Matt Matthäus Matt
+de Mark Markus Mark
+de Luke Lukas Luk
+de John Johannes Johan
+de Acts Apostelgeschichte Apg
+de Rom Römer Römer
+de 1Cor 1. Korinther 1Kor
+de 2Cor 2. Korinther 2Kor
+de Gal Galater Galat
+de Eph Epheser Ephes
+de Phil Philipper Phili
+de Col Kolosser Kol
+de 1Thess 1. Thessalonicher 1Thess
+de 2Thess 2. Thessalonicher 2Thess
+de 1Tim 1. Timotheus 1Tim
+de 2Tim 2. Timotheus 2Tim
+de Titus Titus Titus
+de Phlm Philemon Phile
+de Heb Hebräer Heb
+de Jas Jakobus Jak
+de 1Pet 1. Petrus 1Pet
+de 2Pet 2. Petrus 2Pet
+de 1John 1. Johannes 1Joh
+de 2John 2. Johannes 2Joh
+de 3John 3. Johannes 3Joh
+de Jude Judas Judas
+de Rev Offenbarung Apc
+de 1Esd I Esdras 1Esd
+de 2Esd II Esdras 2Esd
+de Tob Tobit Tob
+de Jdt Judith Jdt
+de AddEsth Additions to Esther AddEsth
+de Wis Wisdom Wis
+de Sir Sirach Sir
+de Bar Baruch Bar
+de PrAzar Prayer of Azariah PrAzar
+de Sus Susanna Sus
+de Bel Bel and the Dragon Bel
+de PrMan Prayer of Manasses PrMan
+de 1Macc I Maccabees 1Macc
+de 2Macc II Maccabees 2Macc
+de EsthGr Esther (Greek) EsthGr
+de AddPs Additional Psalm AddPs
+de 3Macc III Maccabees 3Macc
+de 4Macc IV Maccabees 4Macc
+de EpJer Epistle of Jeremiah EpJer
+de EpLao Laodiceans EpLao
+de AddDan Additions to Daniel AddDan
+de PssSol Psalms of Solomon PssSol
+de 1En I Enoch 1En
+de Odes Odes Odes
+de FVD Fourteenth Vision of Daniel FVD
+de_abbrev Gen 1Mo Gen
+de_abbrev Exod 2Mo Exod
+de_abbrev Lev 3Mo Lev
+de_abbrev Num 4Mo Num
+de_abbrev Deut 5Mo Deut
+de_abbrev Josh Jos Josh
+de_abbrev Judg Ri Judg
+de_abbrev Ruth Rut Rut
+de_abbrev 1Sam 1Sam 1Sam
+de_abbrev 2Sam 2Sam 2Sam
+de_abbrev 1Kgs 1Kön 1Kgs
+de_abbrev 2Kgs 2Kön 2Kgs
+de_abbrev 1Chr 1Chr 1Chr
+de_abbrev 2Chr 2Chr 2Chr
+de_abbrev Ezra Esra Esra
+de_abbrev Neh Neh Neh
+de_abbrev Esth Est Esth
+de_abbrev Job Hiob Hiob
+de_abbrev Ps Ps Ps
+de_abbrev Prov Spr Prov
+de_abbrev Eccl Pred Eccl
+de_abbrev Song Hld Song
+de_abbrev Isa Jes Isa
+de_abbrev Jer Jer Jer
+de_abbrev Lam Klgl Lam
+de_abbrev Ezek Hes Ezek
+de_abbrev Dan Dan Dan
+de_abbrev Hos Hos Hos
+de_abbrev Joel Joel Joel
+de_abbrev Amos Am Am
+de_abbrev Obad Obd Obad
+de_abbrev Jonah Jona Jona
+de_abbrev Mic Mi Mic
+de_abbrev Nah Nah Nah
+de_abbrev Hab Hab Hab
+de_abbrev Zeph Zef Zeph
+de_abbrev Hag Hag Hag
+de_abbrev Zech Sach Zech
+de_abbrev Mal Mal Mal
+de_abbrev Matt Mt Matt
+de_abbrev Mark Mk Mk
+de_abbrev Luke Lk Lk
+de_abbrev John Joh Joh
+de_abbrev Acts Apg Apg
+de_abbrev Rom Röm Rom
+de_abbrev 1Cor 1Kor 1Cor
+de_abbrev 2Cor 2Kor 2Cor
+de_abbrev Gal Gal Gal
+de_abbrev Eph Eph Eph
+de_abbrev Phil Phil Phil
+de_abbrev Col Kol Col
+de_abbrev 1Thess 1Thess 1Thess
+de_abbrev 2Thess 2Thess 2Thess
+de_abbrev 1Tim 1Tim 1Tim
+de_abbrev 2Tim 2Tim 2Tim
+de_abbrev Titus Tit Tit
+de_abbrev Phlm Phlm Phlm
+de_abbrev Heb Heb Heb
+de_abbrev Jas Jak Jas
+de_abbrev 1Pet 1Pet 1Pet
+de_abbrev 2Pet 2Pet 2Pet
+de_abbrev 1John 1Joh 1John
+de_abbrev 2John 2Joh 2John
+de_abbrev 3John 3Joh 3John
+de_abbrev Jude Jud Jud
+de_abbrev Rev Offb Rev
+de_abbrev 1Esd I Esdras 1Esd
+de_abbrev 2Esd II Esdras 2Esd
+de_abbrev Tob Tobit Tob
+de_abbrev Jdt Judith Jdt
+de_abbrev AddEsth Additions to Esther AddEsth
+de_abbrev Wis Wisdom Wis
+de_abbrev Sir Sirach Sir
+de_abbrev Bar Baruch Bar
+de_abbrev PrAzar Prayer of Azariah PrAzar
+de_abbrev Sus Susanna Sus
+de_abbrev Bel Bel and the Dragon Bel
+de_abbrev PrMan Prayer of Manasses PrMan
+de_abbrev 1Macc I Maccabees 1Macc
+de_abbrev 2Macc II Maccabees 2Macc
+de_abbrev EsthGr Esther (Greek) EsthGr
+de_abbrev AddPs Additional Psalm AddPs
+de_abbrev 3Macc III Maccabees 3Macc
+de_abbrev 4Macc IV Maccabees 4Macc
+de_abbrev EpJer Epistle of Jeremiah EpJer
+de_abbrev EpLao Laodiceans EpLao
+de_abbrev AddDan Additions to Daniel AddDan
+de_abbrev PssSol Psalms of Solomon PssSol
+de_abbrev 1En I Enoch 1En
+de_abbrev Odes Odes Odes
+de_abbrev FVD Fourteenth Vision of Daniel FVD
+es Gen Génesis Gén
+es Exod Éxodo Éx
+es Lev Levítico Lev
+es Num Números Núm
+es Deut Deuteronomio Deut
+es Josh Josué Jos
+es Judg Jueces Jue
+es Ruth Rut Rut
+es 1Sam 1 Samuel 1 Sam
+es 2Sam 2 Samuel 2 Sam
+es 1Kgs 1 Reyes 1 Rey
+es 2Kgs 2 Reyes 2 Rey
+es 1Chr 1 Crónicas 1 Cró
+es 2Chr 2 Crónicas 2 Cró
+es Ezra Esdras Ésd
+es Neh Nehemías Neh
+es Esth Ester Est
+es Job Job Job
+es Ps Salmos Sal
+es Prov Proverbios Pro
+es Eccl Eclesiastés Ecl
+es Song Cantares Cant
+es Isa Isaías Is
+es Jer Jeremías Jer
+es Lam Lamentaciones Lam
+es Ezek Ezequiel Ez
+es Dan Daniel Dan
+es Hos Oseas Os
+es Joel Joel Joel
+es Amos Amós Am
+es Obad Abdías Abd
+es Jonah Jonás Jon
+es Mic Miqueas Miq
+es Nah Nahum Nah
+es Hab Habacuc Hab
+es Zeph Sofonías Sof
+es Hag Hageo Agg
+es Zech Zacarías Zac
+es Mal Malaquías Mal
+es Matt Mateo Mat
+es Mark Marcos Marc
+es Luke Lucas Luc
+es John Juan Juan
+es Acts Hechos Hech
+es Rom Romanos Rom
+es 1Cor 1 Corintios 1 Cor
+es 2Cor 2 Corintios 2 Cor
+es Gal Gálatas Gál
+es Eph Efesios Efe
+es Phil Filipenses Fil
+es Col Colosenses Col
+es 1Thess 1 Tesalonicenses 1 Tes
+es 2Thess 2 Tesalonicenses 2 Tes
+es 1Tim 1 Timoteo 1 Tim
+es 2Tim 2 Timoteo 2 Tim
+es Titus Tito Tit
+es Phlm Filemón Flm
+es Heb Hebreos Heb
+es Jas Santiago San
+es 1Pet 1 Pedro 1 Ped
+es 2Pet 2 Pedro 2 Ped
+es 1John 1 Juan 1 Jn
+es 2John 2 Juan 2 Jn
+es 3John 3 Juan 3 Jn
+es Jude Judas Judas
+es Rev Apocalipsis Apoc
+es 1Esd I Esdras 3 Ésd
+es 2Esd II Esdras 4 Ésd
+es Tob Tobit Tob
+es Jdt Judith Jdt
+es AddEsth Additions to Esther AddEst
+es Wis Wisdom Sab
+es Sir Sirach Sir
+es Bar Baruch Bar
+es PrAzar Prayer of Azariah OrAzar
+es Sus Susanna Sus
+es Bel Bel and the Dragon Bel
+es PrMan Prayer of Manasses OrMan
+es 1Macc I Maccabees 1Macc
+es 2Macc II Maccabees 2 Mac
+es EsthGr Esther (Greek) Estgrg
+es AddPs Additional Psalm Sal 151
+es 3Macc III Maccabees 3 Mac
+es 4Macc IV Maccabees 4 Mac
+es EpJer Epistle of Jeremiah EpJr
+es EpLao Laodiceans Laod
+es AddDan Additions to Daniel AddDan
+es PssSol Psalms of Solomon PssSol
+es 1En I Enoch En
+es Odes Odes Odes
+es FVD Fourteenth Vision of Daniel FVD
+et Gen 1. Moosese Gen
+et Exod 2. Moosese Exod
+et Lev 3. Moosese Lev
+et Num 4. Moosese Num
+et Deut 5. Moosese Deut
+et Josh Joosua Josh
+et Judg Kohtumõistjate Judg
+et Ruth Rutt Rutt
+et 1Sam 1. Saamueli 1Sam
+et 2Sam 2. Saamueli 2Sam
+et 1Kgs 1. Kuningate 1Kgs
+et 2Kgs 2. Kuningate 2Kgs
+et 1Chr 1. Ajaraamat 1Chr
+et 2Chr 2. Ajaraamat 2Chr
+et Ezra Esra Esra
+et Neh Nehemja Neh
+et Esth Ester Esth
+et Job Iiob Iiob
+et Ps Laulud Ps
+et Prov Õpetussõnad Prov
+et Eccl Koguja Eccl
+et Song Ülemlaul Song
+et Isa Jesaja Isa
+et Jer Jeremija Jer
+et Lam Nutulaulud Lam
+et Ezek Hesekiel Ezek
+et Dan Taaniel Dan
+et Hos Hoosea Hos
+et Joel Joel Joel
+et Amos Aamos Aamos
+et Obad Obadja Obad
+et Jonah Joona Joona
+et Mic Miika Mic
+et Nah Nahum Nah
+et Hab Habakuk Hab
+et Zeph Sefanja Zeph
+et Hag Haggai Hag
+et Zech Sakarja Zech
+et Mal Malaki Mal
+et Matt Matteuse Matt
+et Mark Markuse Markuse
+et Luke Luuka Luuka
+et John Johannese Johannese
+et Acts Apostlite Teod Apostlite Teod
+et Rom Roomlastele Rom
+et 1Cor 1. Korintlastele 1Cor
+et 2Cor 2. Korintlastele 2Cor
+et Gal Galaatlastele Gal
+et Eph Efeslastele Eph
+et Phil Filiplastele Phil
+et Col Koloslastele Col
+et 1Thess 1. Tessalooniklastele 1Thess
+et 2Thess 2. Tessalooniklastele 2Thess
+et 1Tim 1. Timoteosele 1Tim
+et 2Tim 2. Timoteosele 2Tim
+et Titus Tiitusele Tiitusele
+et Phlm Fileemonile Phlm
+et Heb Heebrealastele Heb
+et Jas Jaakobuse Jas
+et 1Pet 1. Peetruse 1Pet
+et 2Pet 2. Peetruse 2Pet
+et 1John 1. Johannese 1John
+et 2John 2. Johannese 2John
+et 3John 3. Johannese 3John
+et Jude Juuda Juuda
+et Rev Ilmutuse Rev
+et 1Esd I Esdras 1Esd
+et 2Esd II Esdras 2Esd
+et Tob Tobit Tob
+et Jdt Judith Jdt
+et AddEsth Additions to Esther AddEsth
+et Wis Wisdom Wis
+et Sir Sirach Sir
+et Bar Baruch Bar
+et PrAzar Prayer of Azariah PrAzar
+et Sus Susanna Sus
+et Bel Bel and the Dragon Bel
+et PrMan Prayer of Manasses PrMan
+et 1Macc I Maccabees 1Macc
+et 2Macc II Maccabees 2Macc
+et EsthGr Esther (Greek) EsthGr
+et AddPs Additional Psalm AddPs
+et 3Macc III Maccabees 3Macc
+et 4Macc IV Maccabees 4Macc
+et EpJer Epistle of Jeremiah EpJer
+et EpLao Laodiceans EpLao
+et AddDan Additions to Daniel AddDan
+et PssSol Psalms of Solomon PssSol
+et 1En I Enoch 1En
+et Odes Odes Odes
+et FVD Fourteenth Vision of Daniel FVD
+et_abbrev Gen 1Ms Gen
+et_abbrev Exod 2Ms Exod
+et_abbrev Lev 3Ms Lev
+et_abbrev Num 4Ms Num
+et_abbrev Deut 5Ms Deut
+et_abbrev Josh Jos Josh
+et_abbrev Judg Km Judg
+et_abbrev Ruth Rt Rt
+et_abbrev 1Sam 1Sm 1Sam
+et_abbrev 2Sam 2Sm 2Sam
+et_abbrev 1Kgs 1Kn 1Kgs
+et_abbrev 2Kgs 2Kn 2Kgs
+et_abbrev 1Chr 1Aj 1Chr
+et_abbrev 2Chr 2Aj 2Chr
+et_abbrev Ezra Esr Esr
+et_abbrev Neh Ne Neh
+et_abbrev Esth Est Esth
+et_abbrev Job Ii Ii
+et_abbrev Ps Ps Ps
+et_abbrev Prov Õp Prov
+et_abbrev Eccl Kg Eccl
+et_abbrev Song Ül Song
+et_abbrev Isa Js Isa
+et_abbrev Jer Jr Jer
+et_abbrev Lam Nl Lam
+et_abbrev Ezek Hs Ezek
+et_abbrev Dan Tn Dan
+et_abbrev Hos Ho Hos
+et_abbrev Joel Jl Jl
+et_abbrev Amos Am Am
+et_abbrev Obad Ob Obad
+et_abbrev Jonah Jn Jn
+et_abbrev Mic Mi Mic
+et_abbrev Nah Na Nah
+et_abbrev Hab Ha Hab
+et_abbrev Zeph Sf Zeph
+et_abbrev Hag Hg Hag
+et_abbrev Zech Sk Zech
+et_abbrev Mal Ml Mal
+et_abbrev Matt Mt Matt
+et_abbrev Mark Mk Mk
+et_abbrev Luke Lk Lk
+et_abbrev John Jh Jh
+et_abbrev Acts Ap Ap
+et_abbrev Rom Rm Rom
+et_abbrev 1Cor 1Kr 1Cor
+et_abbrev 2Cor 2Kr 2Cor
+et_abbrev Gal Gl Gal
+et_abbrev Eph Ef Eph
+et_abbrev Phil Fl Phil
+et_abbrev Col Kl Col
+et_abbrev 1Thess 1Ts 1Thess
+et_abbrev 2Thess 2Ts 2Thess
+et_abbrev 1Tim 1Tm 1Tim
+et_abbrev 2Tim 2Tm 2Tim
+et_abbrev Titus Tt Tt
+et_abbrev Phlm Fm Phlm
+et_abbrev Heb Hb Heb
+et_abbrev Jas Jk Jas
+et_abbrev 1Pet 1Pt 1Pet
+et_abbrev 2Pet 2Pt 2Pet
+et_abbrev 1John 1Jh 1John
+et_abbrev 2John 2Jh 2John
+et_abbrev 3John 3Jh 3John
+et_abbrev Jude Jd Jd
+et_abbrev Rev Ilm Rev
+et_abbrev 1Esd I Esdras 1Esd
+et_abbrev 2Esd II Esdras 2Esd
+et_abbrev Tob Tobit Tob
+et_abbrev Jdt Judith Jdt
+et_abbrev AddEsth Additions to Esther AddEsth
+et_abbrev Wis Wisdom Wis
+et_abbrev Sir Sirach Sir
+et_abbrev Bar Baruch Bar
+et_abbrev PrAzar Prayer of Azariah PrAzar
+et_abbrev Sus Susanna Sus
+et_abbrev Bel Bel and the Dragon Bel
+et_abbrev PrMan Prayer of Manasses PrMan
+et_abbrev 1Macc I Maccabees 1Macc
+et_abbrev 2Macc II Maccabees 2Macc
+et_abbrev EsthGr Esther (Greek) EsthGr
+et_abbrev AddPs Additional Psalm AddPs
+et_abbrev 3Macc III Maccabees 3Macc
+et_abbrev 4Macc IV Maccabees 4Macc
+et_abbrev EpJer Epistle of Jeremiah EpJer
+et_abbrev EpLao Laodiceans EpLao
+et_abbrev AddDan Additions to Daniel AddDan
+et_abbrev PssSol Psalms of Solomon PssSol
+et_abbrev 1En I Enoch 1En
+et_abbrev Odes Odes Odes
+et_abbrev FVD Fourteenth Vision of Daniel FVD
+fa Gen پیدایش Gen
+fa Exod خروج Exod
+fa Lev لاویان Lev
+fa Num اعداد Num
+fa Deut تثنیه Deut
+fa Josh یوشع Josh
+fa Judg داوران Judg
+fa Ruth روت روت
+fa 1Sam اول سموئیل 1Sam
+fa 2Sam دوم سموئیل 2Sam
+fa 1Kgs اول پادشاهان 1Kgs
+fa 2Kgs دوم پادشاهان 2Kgs
+fa 1Chr اول تواریخ 1Chr
+fa 2Chr دوم تواریخ 2Chr
+fa Ezra عزرا عزرا
+fa Neh نحمیا Neh
+fa Esth استر Esth
+fa Job ایوب ایوب
+fa Ps مزامیر Ps
+fa Prov امثال سلیمان Prov
+fa Eccl جامعه Eccl
+fa Song غزل غزلهای سلیمان Song
+fa Isa اشعیا Isa
+fa Jer ارمیا Jer
+fa Lam مراثی ارمیا Lam
+fa Ezek حزقیال Ezek
+fa Dan دانیال Dan
+fa Hos هوشع Hos
+fa Joel یوییل یوییل
+fa Amos عاموس عاموس
+fa Obad عوبدیا Obad
+fa Jonah یونس یونس
+fa Mic میکاه Mic
+fa Nah ناحوم Nah
+fa Hab حبقوق Hab
+fa Zeph ضفنیا Zeph
+fa Hag حجی Hag
+fa Zech زکریا Zech
+fa Mal ملاکی Mal
+fa Matt متی Matt
+fa Mark مرقس مرقس
+fa Luke لوقا لوقا
+fa John یوحنا یوحنا
+fa Acts اعمال رسولان اعمال رسولان
+fa Rom رومیان Rom
+fa 1Cor اول قرنتیان 1Cor
+fa 2Cor دوم قرنتیان 2Cor
+fa Gal غلاطیان Gal
+fa Eph افسسیان Eph
+fa Phil فیلیپیان Phil
+fa Col کولسیان Col
+fa 1Thess اول تسالونکیان 1Thess
+fa 2Thess دوم تسالونکیان 2Thess
+fa 1Tim اول تیموتاؤس 1Tim
+fa 2Tim دوم تیموتاؤس 2Tim
+fa Titus تیطوس تیطوس
+fa Phlm فلیمون Phlm
+fa Heb عبرانیان Heb
+fa Jas یعقوب Jas
+fa 1Pet اول پطرس 1Pet
+fa 2Pet دوم پطرس 2Pet
+fa 1John اول یوحنا 1John
+fa 2John دوم یوحنا 2John
+fa 3John سوم یوحنا 3John
+fa Jude یهودا یهودا
+fa Rev مکاشفه یوحنا Rev
+fa 1Esd I Esdras 1Esd
+fa 2Esd II Esdras 2Esd
+fa Tob Tobit Tob
+fa Jdt Judith Jdt
+fa AddEsth Additions to Esther AddEsth
+fa Wis Wisdom Wis
+fa Sir Sirach Sir
+fa Bar Baruch Bar
+fa PrAzar Prayer of Azariah PrAzar
+fa Sus Susanna Sus
+fa Bel Bel and the Dragon Bel
+fa PrMan Prayer of Manasses PrMan
+fa 1Macc I Maccabees 1Macc
+fa 2Macc II Maccabees 2Macc
+fa EsthGr Esther (Greek) EsthGr
+fa AddPs Additional Psalm AddPs
+fa 3Macc III Maccabees 3Macc
+fa 4Macc IV Maccabees 4Macc
+fa EpJer Epistle of Jeremiah EpJer
+fa EpLao Laodiceans EpLao
+fa AddDan Additions to Daniel AddDan
+fa PssSol Psalms of Solomon PssSol
+fa 1En I Enoch 1En
+fa Odes Odes Odes
+fa FVD Fourteenth Vision of Daniel FVD
+fi Gen 1. Mooseksen kirja Gen
+fi Exod 2. Mooseksen kirja Exod
+fi Lev 3. Mooseksen kirja Lev
+fi Num 4. Mooseksen kirja Num
+fi Deut 5. Mooseksen kirja Deut
+fi Josh Joosua Josh
+fi Judg Tuomarien kirja Judg
+fi Ruth Ruut Ruut
+fi 1Sam 1. Samuelin kirja 1Sam
+fi 2Sam 2. Samuelin kirja 2Sam
+fi 1Kgs 1. Kuninkaiden kirja 1Kgs
+fi 2Kgs 2. Kuninkaiden kirja 2Kgs
+fi 1Chr 1. Aikakirja 1Chr
+fi 2Chr 2. Aikakirja 2Chr
+fi Ezra Esra Esra
+fi Neh Nehemia Neh
+fi Esth Ester Esth
+fi Job Job Job
+fi Ps Psalmit Ps
+fi Prov Sananlaskut Prov
+fi Eccl Saarnaaja Eccl
+fi Song Laulujen laulu Song
+fi Isa Jesaja Isa
+fi Jer Jeremia Jer
+fi Lam Valitusvirret Lam
+fi Ezek Hesekiel Ezek
+fi Dan Daniel Dan
+fi Hos Hoosea Hos
+fi Joel Joel Joel
+fi Amos Aamos Aamos
+fi Obad Obadja Obad
+fi Jonah Joona Joona
+fi Mic Miika Mic
+fi Nah Naahum Nah
+fi Hab Habakuk Hab
+fi Zeph Sefanja Zeph
+fi Hag Haggai Hag
+fi Zech Sakarja Zech
+fi Mal Malakia Mal
+fi Matt Matteus Matt
+fi Mark Markus Markus
+fi Luke Luukas Luukas
+fi John Johannes Johannes
+fi Acts Apostolien teot Apostolien teot
+fi Rom Roomalaiskirje Rom
+fi 1Cor 1. Korinttolaiskirje 1Cor
+fi 2Cor 2. Korinttolaiskirje 2Cor
+fi Gal Galatalaiskirje Gal
+fi Eph Efesolaiskirje Eph
+fi Phil Filippiläiskirje Phil
+fi Col Kolossalaiskirje Col
+fi 1Thess 1. Tessalonikalaiskirje 1Thess
+fi 2Thess 2. Tessalonikalaiskirje 2Thess
+fi 1Tim 1. kirje Timoteukselle 1Tim
+fi 2Tim 2. kirje Timoteukselle 2Tim
+fi Titus Kirje Titukselle Kirje Titukselle
+fi Phlm Kirje Filemonille Phlm
+fi Heb Heprealaiskirje Heb
+fi Jas Jaakobin kirje Jas
+fi 1Pet 1. Pietarin kirje 1Pet
+fi 2Pet 2. Pietarin kirje 2Pet
+fi 1John 1. Johanneksen kirje 1John
+fi 2John 2. Johanneksen kirje 2John
+fi 3John 3. Johanneksen kirje 3John
+fi Jude Juudaksen kirje Juudaksen kirje
+fi Rev Johanneksen ilmestys Rev
+fi 1Esd I Esdras 1Esd
+fi 2Esd II Esdras 2Esd
+fi Tob Tobit Tob
+fi Jdt Judith Jdt
+fi AddEsth Additions to Esther AddEsth
+fi Wis Wisdom Wis
+fi Sir Sirach Sir
+fi Bar Baruch Bar
+fi PrAzar Prayer of Azariah PrAzar
+fi Sus Susanna Sus
+fi Bel Bel and the Dragon Bel
+fi PrMan Prayer of Manasses PrMan
+fi 1Macc I Maccabees 1Macc
+fi 2Macc II Maccabees 2Macc
+fi EsthGr Esther (Greek) EsthGr
+fi AddPs Additional Psalm AddPs
+fi 3Macc III Maccabees 3Macc
+fi 4Macc IV Maccabees 4Macc
+fi EpJer Epistle of Jeremiah EpJer
+fi EpLao Laodiceans EpLao
+fi AddDan Additions to Daniel AddDan
+fi PssSol Psalms of Solomon PssSol
+fi 1En I Enoch 1En
+fi Odes Odes Odes
+fi FVD Fourteenth Vision of Daniel FVD
+fo Gen 1. Mósebók Gen
+fo Exod 2. Mósebók Exod
+fo Lev 3. Mósebók Lev
+fo Num 4. Mósebók Num
+fo Deut 5. Mósebók Deut
+fo Josh Josva Josh
+fo Judg Dómararnir Judg
+fo Ruth Rutt Rutt
+fo 1Sam 1. Sámuelsbók 1Sam
+fo 2Sam 2. Sámuelsbók 2Sam
+fo 1Kgs 1. Kongabók 1Kgs
+fo 2Kgs 2. Kongabók 2Kgs
+fo 1Chr 1. Krønikubók 1Chr
+fo 2Chr 2. Krønikubók 2Chr
+fo Ezra Ezra Ezra
+fo Neh Nehemias Neh
+fo Esth Ester Esth
+fo Job Job Job
+fo Ps Sálmarnir Ps
+fo Prov Orðtøkini Prov
+fo Eccl Prædikarin Eccl
+fo Song Høysangen Song
+fo Isa Esaias Isa
+fo Jer Jeremias Jer
+fo Lam Sorgarsongirnir Lam
+fo Ezek Ezekiel Ezek
+fo Dan Dániel Dan
+fo Hos Hoseas Hos
+fo Joel Jóel Jóel
+fo Amos Amos Amos
+fo Obad Obadias Obad
+fo Jonah Jónas Jónas
+fo Mic Mika Mic
+fo Nah Nahum Nah
+fo Hab Habakkuk Hab
+fo Zeph Zefanias Zeph
+fo Hag Haggai Hag
+fo Zech Zakarias Zech
+fo Mal Malakias Mal
+fo Matt Matteus Matt
+fo Mark Markus Markus
+fo Luke Lukas Lukas
+fo John Jóhannes Jóhannes
+fo Acts Ápostlasøgan Ápostlasøgan
+fo Rom Róm Rom
+fo 1Cor 1. Korint 1Cor
+fo 2Cor 2. Korint 2Cor
+fo Gal Galatia Gal
+fo Eph Efesus Eph
+fo Phil Filippi Phil
+fo Col Kolosse Col
+fo 1Thess 1. Tessalonika 1Thess
+fo 2Thess 2. Tessalonika 2Thess
+fo 1Tim 1. Timoteus 1Tim
+fo 2Tim 2. Timoteus 2Tim
+fo Titus Titus Titus
+fo Phlm Filemon Phlm
+fo Heb Hebrearar Heb
+fo Jas Jákup Jas
+fo 1Pet 1. Pætur 1Pet
+fo 2Pet 2. Pætur 2Pet
+fo 1John 1. Jóhannes 1John
+fo 2John 2. Jóhannes 2John
+fo 3John 3. Jóhannes 3John
+fo Jude Judas Judas
+fo Rev Opinberingin Rev
+fo 1Esd I Esdras 1Esd
+fo 2Esd II Esdras 2Esd
+fo Tob Tobit Tob
+fo Jdt Judith Jdt
+fo AddEsth Additions to Esther AddEsth
+fo Wis Wisdom Wis
+fo Sir Sirach Sir
+fo Bar Baruch Bar
+fo PrAzar Prayer of Azariah PrAzar
+fo Sus Susanna Sus
+fo Bel Bel and the Dragon Bel
+fo PrMan Prayer of Manasses PrMan
+fo 1Macc I Maccabees 1Macc
+fo 2Macc II Maccabees 2Macc
+fo EsthGr Esther (Greek) EsthGr
+fo AddPs Additional Psalm AddPs
+fo 3Macc III Maccabees 3Macc
+fo 4Macc IV Maccabees 4Macc
+fo EpJer Epistle of Jeremiah EpJer
+fo EpLao Laodiceans EpLao
+fo AddDan Additions to Daniel AddDan
+fo PssSol Psalms of Solomon PssSol
+fo 1En I Enoch 1En
+fo Odes Odes Odes
+fo FVD Fourteenth Vision of Daniel FVD
+fr Gen Genèse Gen
+fr Exod Exode Ex
+fr Lev Lévitique Lév
+fr Num Nombres Nb
+fr Deut Deutéronome Deut
+fr Josh Josué Jos
+fr Judg Juges Jug
+fr Ruth Ruth Ruth
+fr 1Sam 1 Samuel 1 Sam
+fr 2Sam 2 Samuel 2 Sam
+fr 1Kgs 1 Rois 1 Rois
+fr 2Kgs 2 Rois 2 Rois
+fr 1Chr 1 Chroniques 1 Chr
+fr 2Chr 2 Chroniques 2 Chr
+fr Ezra Esdras Esdr
+fr Neh Néhémie Néh
+fr Esth Esther Esth
+fr Job Job Job
+fr Ps Psaumes Ps
+fr Prov Proverbes Prov
+fr Eccl Ecclésiaste ou Qohélet Eccl
+fr Song Cantique des cantiques Cant
+fr Isa Ésaïe És
+fr Jer Jérémie Jér
+fr Lam Lamentations de Jérémie Lam
+fr Ezek Ézéchiel Éz
+fr Dan Daniel Dan
+fr Hos Osée Os
+fr Joel Joël Joël
+fr Amos Amos Am
+fr Obad Abdias Abd
+fr Jonah Jonas Jon
+fr Mic Michée Mich
+fr Nah Nahum Nah
+fr Hab Habacuc Hab
+fr Zeph Sophonie Soph
+fr Hag Aggée Agg
+fr Zech Zacharie Zach
+fr Mal Malachie Mal
+fr Matt Matthieu Mt
+fr Mark Marc Marc
+fr Luke Luc Luc
+fr John Jean Jean
+fr Acts Actes des Apôtres Act
+fr Rom Romains Rom
+fr 1Cor 1 Corinthiens 1 Cor
+fr 2Cor 2 Corinthiens 2 Cor
+fr Gal Galates Gal
+fr Eph Éphésiens Éph
+fr Phil Philippiens Php
+fr Col Colossiens Col
+fr 1Thess 1 Thessaloniciens 1 Th
+fr 2Thess 2 Thessaloniciens 2 Th
+fr 1Tim 1 Timothée 1 Tim
+fr 2Tim 2 Timothée 2 Tim
+fr Titus Tite Tite
+fr Phlm Philémon Phm
+fr Heb Hébreux Hébr
+fr Jas Jacques Jacq
+fr 1Pet 1 Pierre 1 P
+fr 2Pet 2 Pierre 2 P
+fr 1John 1 Jean 1 Jn
+fr 2John 2 Jean 2 Jn
+fr 3John 3 Jean 3 Jn
+fr Jude Jude Jude
+fr Rev Apocalypse de Jean Apoc
+fr 1Esd 3 Esdras 3 Esd
+fr 2Esd 4 Esdras 4 Esd
+fr Tob Tobie Tob
+fr Jdt Judith Jdt
+fr AddEsth Additions à Esther AddEst
+fr Wis Sagesse Sag
+fr Sir Siracide Sir
+fr Bar Baruch Bar
+fr PrAzar Prière d’Azarias PrAzar
+fr Sus Suzanne Suz
+fr Bel Bel et le dragon Bel
+fr PrMan Prière de Manassé Man
+fr 1Macc 1 Maccabées 1 Mac
+fr 2Macc 2 Maccabées 2 Mac
+fr EsthGr Esther grec Estgrec
+fr AddPs Psaume additionel PsAdd
+fr 3Macc 3 Maccabées 3 Mac
+fr 4Macc 4 Maccabées 4 Mac
+fr EpJer Lettre de Jérémie LtJr
+fr EpLao Laodicéens Laod
+fr AddDan Additions à Daniel AddDan
+fr PssSol Psaumes de Salomon PssSol
+fr 1En Hénoch Hén
+fr Odes Odes de Salomon Odes de Salomon
+fr FVD Fourteenth Vision of Daniel FVD
+fr_abbrev Gen Gen Gen
+fr_abbrev Exod Ex Exod
+fr_abbrev Lev Lév Lev
+fr_abbrev Num Nb Num
+fr_abbrev Deut Deut Deut
+fr_abbrev Josh Jos Josh
+fr_abbrev Judg Jug Judg
+fr_abbrev Ruth Ruth Ruth
+fr_abbrev 1Sam 1 Sam 1Sam
+fr_abbrev 2Sam 2 Sam 2Sam
+fr_abbrev 1Kgs 1 Rois 1Kgs
+fr_abbrev 2Kgs 2 Rois 2Kgs
+fr_abbrev 1Chr 1 Chr 1Chr
+fr_abbrev 2Chr 2 Chr 2Chr
+fr_abbrev Ezra Esdr Esdr
+fr_abbrev Neh Néh Neh
+fr_abbrev Esth Esth Esth
+fr_abbrev Job Job Job
+fr_abbrev Ps Ps Ps
+fr_abbrev Prov Prov Prov
+fr_abbrev Eccl Eccl Eccl
+fr_abbrev Song Cant Song
+fr_abbrev Isa És Isa
+fr_abbrev Jer Jér Jer
+fr_abbrev Lam Lam Lam
+fr_abbrev Ezek Éz Ezek
+fr_abbrev Dan Dan Dan
+fr_abbrev Hos Os Hos
+fr_abbrev Joel Joël Joël
+fr_abbrev Amos Am Am
+fr_abbrev Obad Abd Obad
+fr_abbrev Jonah Jon Jon
+fr_abbrev Mic Mich Mic
+fr_abbrev Nah Nah Nah
+fr_abbrev Hab Hab Hab
+fr_abbrev Zeph Soph Zeph
+fr_abbrev Hag Agg Hag
+fr_abbrev Zech Zach Zech
+fr_abbrev Mal Mal Mal
+fr_abbrev Matt Mt Matt
+fr_abbrev Mark Marc Marc
+fr_abbrev Luke Luc Luc
+fr_abbrev John Jean Jean
+fr_abbrev Acts Act Act
+fr_abbrev Rom Rom Rom
+fr_abbrev 1Cor 1 Cor 1Cor
+fr_abbrev 2Cor 2 Cor 2Cor
+fr_abbrev Gal Gal Gal
+fr_abbrev Eph Éph Eph
+fr_abbrev Phil Php Phil
+fr_abbrev Col Col Col
+fr_abbrev 1Thess 1 Th 1Thess
+fr_abbrev 2Thess 2 Th 2Thess
+fr_abbrev 1Tim 1 Tim 1Tim
+fr_abbrev 2Tim 2 Tim 2Tim
+fr_abbrev Titus Tite Tite
+fr_abbrev Phlm Phm Phlm
+fr_abbrev Heb Hébr Heb
+fr_abbrev Jas Jacq Jas
+fr_abbrev 1Pet 1 P 1Pet
+fr_abbrev 2Pet 2 P 2Pet
+fr_abbrev 1John 1 Jn 1John
+fr_abbrev 2John 2 Jn 2John
+fr_abbrev 3John 3 Jn 3John
+fr_abbrev Jude Jude Jude
+fr_abbrev Rev Apoc Rev
+fr_abbrev 1Esd 3 Esd 1Esd
+fr_abbrev 2Esd 4 Esd 2Esd
+fr_abbrev Tob Tob Tob
+fr_abbrev Jdt Jdt Jdt
+fr_abbrev AddEsth AddEst AddEsth
+fr_abbrev Wis Sag Wis
+fr_abbrev Sir Sir Sir
+fr_abbrev Bar Bar Bar
+fr_abbrev PrAzar PrAzar PrAzar
+fr_abbrev Sus Suz Sus
+fr_abbrev Bel Bel Bel
+fr_abbrev PrMan Man PrMan
+fr_abbrev 1Macc 1 M 1Macc
+fr_abbrev 2Macc 2 M 2Macc
+fr_abbrev EsthGr Estgrec EsthGr
+fr_abbrev AddPs Ps 151 AddPs
+fr_abbrev 3Macc 3 M 3Macc
+fr_abbrev 4Macc 4 M 4Macc
+fr_abbrev EpJer LtJr EpJer
+fr_abbrev EpLao Laod EpLao
+fr_abbrev AddDan AddDan AddDan
+fr_abbrev PssSol Ps Sal PssSol
+fr_abbrev 1En Hén 1En
+fr_abbrev Odes Odes Odes
+fr_abbrev FVD Fourteenth Vision of Daniel FVD
+ga Gen Geineasas Gen
+ga Exod Eaxodus Exod
+ga Lev Léivític Lev
+ga Num Uimhreacha Num
+ga Deut Deotranaimí Deut
+ga Josh Leabhar Iósua Josh
+ga Judg Leabhar Na mBreithiúna Judg
+ga Ruth Leabhar Rút Leabhar Rút
+ga 1Sam Céad Leabhar Shamúéil 1Sam
+ga 2Sam Dara Leabhar Shamúéil 2Sam
+ga 1Kgs Céad Leabhar na Ríthe 1Kgs
+ga 2Kgs Dara Leabhar na Ríthe 2Kgs
+ga 1Chr Céad Leabhar na gCroinicí 1Chr
+ga 2Chr Dara Leabhar na gCroinicí 2Chr
+ga Ezra Leabhar Eazrá Leabhar Eazrá
+ga Neh Leabhar Nihimiá Neh
+ga Esth Leabhar Eistir Esth
+ga Job Leabhar Iób Leabhar Iób
+ga Ps Leabhar na Salm Ps
+ga Prov Leabhar na Seanfhocal Prov
+ga Eccl Cóheilit Eccl
+ga Song Laoi na Laoithe Song
+ga Isa Íseáia Isa
+ga Jer Irimia Jer
+ga Lam Leabhar na nOlagón Lam
+ga Ezek Eizicéil Ezek
+ga Dan Dainéil Dan
+ga Hos Hóisé Hos
+ga Joel Ióéil Ióéil
+ga Amos Amós Amós
+ga Obad Obaidiá Obad
+ga Jonah Ióna Ióna
+ga Mic Míocá Mic
+ga Nah Nahúm Nah
+ga Hab Habacúc Hab
+ga Zeph Zafainiá Zeph
+ga Hag Hagaí Hag
+ga Zech Zacairia Zech
+ga Mal Malaicí Mal
+ga Matt Matha Matt
+ga Mark Marcas Marcas
+ga Luke Lúcás Lúcás
+ga John Eoin Eoin
+ga Acts Gníomhartha na nAspal Gníomhartha na nAspal
+ga Rom Rómhánaigh Rom
+ga 1Cor 1 Corantaigh 1Cor
+ga 2Cor 2 Corantaigh 2Cor
+ga Gal Galataigh Gal
+ga Eph Eifisigh Eph
+ga Phil Filipigh Phil
+ga Col Colosaigh Col
+ga 1Thess 1 Teasalónaigh 1Thess
+ga 2Thess 2 Teasalónaigh 2Thess
+ga 1Tim 1 Tiomóid 1Tim
+ga 2Tim 2 Tiomóid 2Tim
+ga Titus Títeas Títeas
+ga Phlm Filéamón Phlm
+ga Heb Eabhraigh Heb
+ga Jas Séamas Jas
+ga 1Pet 1 Peadar 1Pet
+ga 2Pet 2 Peadar 2Pet
+ga 1John 1 Eoin 1John
+ga 2John 2 Eoin 2John
+ga 3John 3 Eoin 3John
+ga Jude Iúd Iúd
+ga Rev Apacailipsis Rev
+ga 1Esd I Esdras 1Esd
+ga 2Esd II Esdras 2Esd
+ga Tob Leabhar Thóibít Tob
+ga Jdt Leabhar Iúidit Jdt
+ga AddEsth Additions to Esther AddEsth
+ga Wis Leabhar na hEagna Wis
+ga Sir Leabhar Shíorach Sir
+ga Bar Barúch Bar
+ga PrAzar Prayer of Azariah PrAzar
+ga Sus Susanna Sus
+ga Bel Bel and the Dragon Bel
+ga PrMan Prayer of Manasses PrMan
+ga 1Macc Céad Leabhar na Macabaech 1Macc
+ga 2Macc Dara Leabhar na Macabaech 2Macc
+ga EsthGr Esther (Greek) EsthGr
+ga AddPs Additional Psalm AddPs
+ga 3Macc III Maccabees 3Macc
+ga 4Macc IV Maccabees 4Macc
+ga EpJer Epistle of Jeremiah EpJer
+ga EpLao Laodiceans EpLao
+ga AddDan Additions to Daniel AddDan
+ga PssSol Psalms of Solomon PssSol
+ga 1En I Enoch 1En
+ga Odes Odes Odes
+ga FVD Fourteenth Vision of Daniel FVD
+he Gen בראשית Gen
+he Exod שמות Exod
+he Lev ויקרא Lev
+he Num במדבר Num
+he Deut דברים Deut
+he Josh יהושוע Josh
+he Judg שופטים Judg
+he Ruth רות רות
+he 1Sam שמואל א' 1Sam
+he 2Sam שמואל ב' 2Sam
+he 1Kgs מלאכים א' 1Kgs
+he 2Kgs מלאכים ב' 2Kgs
+he 1Chr דברי הימים א' 1Chr
+he 2Chr דברי הימים ב' 2Chr
+he Ezra עזרא עזרא
+he Neh נחמיה Neh
+he Esth אסתר Esth
+he Job איוב איוב
+he Ps תהילים Ps
+he Prov משלי Prov
+he Eccl קוהלת Eccl
+he Song שיר השירים Song
+he Isa ישיעיהו Isa
+he Jer ירמיהו Jer
+he Lam איכה Lam
+he Ezek יחזקאל Ezek
+he Dan דנייאל Dan
+he Hos הושע Hos
+he Joel יואל יואל
+he Amos עמוס עמוס
+he Obad עובדיה Obad
+he Jonah יונה יונה
+he Mic מיכה Mic
+he Nah נחום Nah
+he Hab חבקוק Hab
+he Zeph צפניה Zeph
+he Hag חגיי Hag
+he Zech זכריה Zech
+he Mal מלאכי Mal
+he Matt מתי Matt
+he Mark מרקום מרקום
+he Luke לוקם לוקם
+he John יוחנן יוחנן
+he Acts מעשי השליחים מעשי השליחים
+he Rom אל־הרומיים Rom
+he 1Cor הראשונה אל־הקורינתים 1Cor
+he 2Cor השנייה אל־הקורינתים 2Cor
+he Gal אל־הגלטים Gal
+he Eph אל־האפסיים Eph
+he Phil אל־הפיליפיים Phil
+he Col אל־הקולומים Col
+he 1Thess הראשונה אל־התסלוניקים 1Thess
+he 2Thess השנייה אל־התסלוניקים 2Thess
+he 1Tim הראשונה אל־טימותיום 1Tim
+he 2Tim השנייה אל־טימותיום 2Tim
+he Titus אל־טיטום אל־טיטום
+he Phlm אל־פילימון Phlm
+he Heb אל־העברים Heb
+he Jas יעקב Jas
+he 1Pet פטרום הראשונה 1Pet
+he 2Pet פטרום השנייה 2Pet
+he 1John יוחנן הראשונה 1John
+he 2John יוחנן השנייה 2John
+he 3John יוחנן השלישית 3John
+he Jude יהודה יהודה
+he Rev התגלות Rev
+he 1Esd I Esdras 1Esd
+he 2Esd II Esdras 2Esd
+he Tob Tobit Tob
+he Jdt Judith Jdt
+he AddEsth Additions to Esther AddEsth
+he Wis Wisdom Wis
+he Sir Sirach Sir
+he Bar Baruch Bar
+he PrAzar Prayer of Azariah PrAzar
+he Sus Susanna Sus
+he Bel Bel and the Dragon Bel
+he PrMan Prayer of Manasses PrMan
+he 1Macc I Maccabees 1Macc
+he 2Macc II Maccabees 2Macc
+he EsthGr Esther (Greek) EsthGr
+he AddPs Additional Psalm AddPs
+he 3Macc III Maccabees 3Macc
+he 4Macc IV Maccabees 4Macc
+he EpJer Epistle of Jeremiah EpJer
+he EpLao Laodiceans EpLao
+he AddDan Additions to Daniel AddDan
+he PssSol Psalms of Solomon PssSol
+he 1En I Enoch 1En
+he Odes Odes Odes
+he FVD Fourteenth Vision of Daniel FVD
+hr Gen Knjiga Postanka Gen
+hr Exod Knjiga Izlaska Exod
+hr Lev Levitski zakonik Lev
+hr Num Knjiga Brojeva Num
+hr Deut Ponovljeni zakon Deut
+hr Josh Jošua Josh
+hr Judg Suci Judg
+hr Ruth Knjiga o Ruti Knjiga o Ruti
+hr 1Sam Prva knjiga o Samuelu 1Sam
+hr 2Sam Druga knjiga o Samuelu 2Sam
+hr 1Kgs Prva knjiga o Kraljevima 1Kgs
+hr 2Kgs Druga knjiga o Kraljevima 2Kgs
+hr 1Chr Prva knjiga Ljetopisa 1Chr
+hr 2Chr Druga knjiga Ljetopisa 2Chr
+hr Ezra Knjiga Ezrina Knjiga Ezrina
+hr Neh Knjiga Nehemijina Neh
+hr Esth Knjiga o Esteri Esth
+hr Job Knjiga o Jobu Knjiga o Jobu
+hr Ps Psalmi Ps
+hr Prov Mudre izreke Prov
+hr Eccl Knjiga propovjednika Eccl
+hr Song Pjesma nad pjesmama Song
+hr Isa Knjiga proroka Izaije Isa
+hr Jer Knjiga proroka Jeremije Jer
+hr Lam Tužaljke (plač Jeremijin) Lam
+hr Ezek Knjiga proroka Ezekiela Ezek
+hr Dan Knjiga proroka Daniela Dan
+hr Hos Knjiga proroka Hošea Hos
+hr Joel Knjiga proroka Joela Knjiga proroka Joela
+hr Amos Knjiga proroka Amosa Knjiga proroka Amosa
+hr Obad Knjiga proroka Obadije Obad
+hr Jonah Knjiga proroka Jone Knjiga proroka Jone
+hr Mic Knjiga proroka Miheja Mic
+hr Nah Knjiga proroka Nahuma Nah
+hr Hab Knjiga proroka Habakuka Hab
+hr Zeph Knjiga proroka Sefanije Zeph
+hr Hag Knjiga proroka Hagaja Hag
+hr Zech Knjiga proroka Zaharije Zech
+hr Mal Knjiga proroka Malahije Mal
+hr Matt Evanđelje po Mateju Matt
+hr Mark Evanđelje po Marku Evanđelje po Marku
+hr Luke Evanđelje po Luki Evanđelje po Luki
+hr John Evanđelje po Ivanu Evanđelje po Ivanu
+hr Acts Djela apostolska Djela apostolska
+hr Rom Poslanica Rimljanima Rom
+hr 1Cor Prva poslanica Korinćanima 1Cor
+hr 2Cor Druga poslanica Korinćanima 2Cor
+hr Gal Poslanica Galaćanima Gal
+hr Eph Poslanica Efežanima Eph
+hr Phil Poslanica Filipljnima Phil
+hr Col Poslanica Kološanima Col
+hr 1Thess Prva poslanica Solunjanima 1Thess
+hr 2Thess Druga poslanica Solunjanima 2Thess
+hr 1Tim Prva poslanica Timoteju 1Tim
+hr 2Tim Druga poslanica Timoteju 2Tim
+hr Titus Poslanica Titu Poslanica Titu
+hr Phlm Poslanica Filemonu Phlm
+hr Heb Poslanica Hebrejima Heb
+hr Jas Jakovljeva poslanica Jas
+hr 1Pet Prva Petrova poslanica 1Pet
+hr 2Pet Druga Petrova poslanica 2Pet
+hr 1John Prva Ivanova poslanica 1John
+hr 2John Druga Ivanova poslanica 2John
+hr 3John Treća Ivanova poslanica 3John
+hr Jude Judina poslanica Judina poslanica
+hr Rev Otkrivenje Rev
+hr 1Esd I Esdras 1Esd
+hr 2Esd II Esdras 2Esd
+hr Tob Tobit Tob
+hr Jdt Judith Jdt
+hr AddEsth Additions to Esther AddEsth
+hr Wis Wisdom Wis
+hr Sir Sirach Sir
+hr Bar Baruch Bar
+hr PrAzar Prayer of Azariah PrAzar
+hr Sus Susanna Sus
+hr Bel Bel and the Dragon Bel
+hr PrMan Prayer of Manasses PrMan
+hr 1Macc I Maccabees 1Macc
+hr 2Macc II Maccabees 2Macc
+hr EsthGr Esther (Greek) EsthGr
+hr AddPs Additional Psalm AddPs
+hr 3Macc III Maccabees 3Macc
+hr 4Macc IV Maccabees 4Macc
+hr EpJer Epistle of Jeremiah EpJer
+hr EpLao Laodiceans EpLao
+hr AddDan Additions to Daniel AddDan
+hr PssSol Psalms of Solomon PssSol
+hr 1En I Enoch 1En
+hr Odes Odes Odes
+hr FVD Fourteenth Vision of Daniel FVD
+hu Gen I Mózes 1Móz
+hu Exod II Mózes 2Móz
+hu Lev III Mózes 3Móz
+hu Num IV Mózes 4Móz
+hu Deut V Mózes 5Móz
+hu Josh Józsué Józs
+hu Judg Bírák Bír
+hu Ruth Ruth Ruth
+hu 1Sam I Sámuel 1Sám
+hu 2Sam II Sámuel 2Sám
+hu 1Kgs I Királyok 1Kir
+hu 2Kgs II Királyok 2Kir
+hu 1Chr I Krónikák 1Krón
+hu 2Chr II Krónikák 2Krón
+hu Ezra Ezsdrás Ezsd
+hu Neh Nehémiás Neh
+hu Esth Eszter Eszt
+hu Job Jób Jób
+hu Ps Zsoltárok Zsolt
+hu Prov Példabeszédek Péld
+hu Eccl Prédikátor Préd
+hu Song Énekek éneke Énekek
+hu Isa Ézsaiás Ézs
+hu Jer Jeremiás Jer
+hu Lam Jeremiás Siralmai JSir
+hu Ezek Ezékiel Ez
+hu Dan Dániel Dán
+hu Hos Hóseás Hós
+hu Joel Jóel Jóel
+hu Amos Ámósz Ám
+hu Obad Abdiás Abd
+hu Jonah Jónás Jón
+hu Mic Mikeás Mik
+hu Nah Náhum Náh
+hu Hab Habakuk Hab
+hu Zeph Zofóniás Zof
+hu Hag Haggeus Hag
+hu Zech Zakariás Zak
+hu Mal Malakiás Mak
+hu Matt Máté Mt
+hu Mark Márk Mk
+hu Luke Lukács Lk
+hu John János Jn
+hu Acts Apostolok Cselekedetei ApCsel
+hu Rom Róma Róm
+hu 1Cor I Korintus 1Kor
+hu 2Cor II Korintus 2Kor
+hu Gal Galata Gal
+hu Eph Efézus Ef
+hu Phil Filippi Fil
+hu Col Kolossé Kol
+hu 1Thess I Thesszalonika 1Thessz
+hu 2Thess II Thesszalonika 2Thessz
+hu 1Tim I Timóteus 1Tim
+hu 2Tim II Timóteus 2Tim
+hu Titus Titusz Tit
+hu Phlm Filemon Filem
+hu Heb Zsidókhoz írt levél Zsid
+hu Jas Jakab Jak
+hu 1Pet I Péter 1Pt
+hu 2Pet II Péter 2Pt
+hu 1John I János 1Jn
+hu 2John II János 2Jn
+hu 3John III János 3Jn
+hu Jude Júdás Júd
+hu Rev Jelenések Jel
+hu 1Esd Ezdrás harmadik könyve 3Ezdr
+hu 2Esd Ezdrás negyedik könyve 4Ezdr
+hu Tob Tóbiás Tób
+hu Jdt Judit Judit
+hu AddEsth Eszter könyvének kiegészítései Eszt (kieg)
+hu Wis Salamon Bölcsessége Bölcs
+hu Sir Sirák fia Sir
+hu Bar Báruk Báruk
+hu PrAzar Azariás Imája Aza
+hu Sus Zsuzsanna és a vének Zsuzs
+hu Bel Baál és a Sárkány Baál
+hu PrMan Manassé Imája Man
+hu 1Macc I Makkabeusok 1Mak
+hu 2Macc II Makkabeusok 2Mak
+hu EsthGr Esther (Greek) Eszt (gör)
+hu AddPs Zsoltárok könyvének kiegészítései Zsolt (kieg)
+hu 3Macc III Makkabeusok 3Mak
+hu 4Macc IV Makkabeusok 4Mak
+hu EpJer Jeremiás levele JerLev
+hu EpLao Laodiceaiakhoz írott levél Laod
+hu AddDan Dániel könyvének kiegészítései Dán (kieg)
+hu PssSol Salamon zsoltárai PssSol
+hu 1En I Enoch Énok
+hu Odes Ódák könyve Ódák könyve
+hu FVD Fourteenth Vision of Daniel FVD
+id Gen Kejadian Gen
+id Exod Keluaran Exod
+id Lev Imamat Lev
+id Num Bilangan Num
+id Deut Ulangan Deut
+id Josh Yosua Josh
+id Judg Hakim-hakim Judg
+id Ruth Rut Rut
+id 1Sam 1 Samuel 1Sam
+id 2Sam 2 Samuel 2Sam
+id 1Kgs 1 Raja 1Kgs
+id 2Kgs 2 Raja 2Kgs
+id 1Chr 1 Tawarikh 1Chr
+id 2Chr 2 Tawarikh 2Chr
+id Ezra Ezra Ezra
+id Neh Nehemia Neh
+id Esth Ester Esth
+id Job Ayub Ayub
+id Ps Mazmur Ps
+id Prov Amsal Prov
+id Eccl Pengkhotbah Eccl
+id Song Kidung Agung Song
+id Isa Yesaya Isa
+id Jer Yeremia Jer
+id Lam Ratapan Lam
+id Ezek Yehezkiel Ezek
+id Dan Daniel Dan
+id Hos Hosea Hos
+id Joel Yoel Yoel
+id Amos Amos Amos
+id Obad Obaja Obad
+id Jonah Yunus Yunus
+id Mic Mikha Mic
+id Nah Nahum Nah
+id Hab Habakuk Hab
+id Zeph Zefanya Zeph
+id Hag Hagai Hag
+id Zech Zakharia Zech
+id Mal Maleakhi Mal
+id Matt Matius Matt
+id Mark Markus Markus
+id Luke Lukas Lukas
+id John Yohanes Yohanes
+id Acts Kisah Para Rasul Kisah Para Rasul
+id Rom Roma Rom
+id 1Cor 1 Korintus 1Cor
+id 2Cor 2 Korintus 2Cor
+id Gal Galatia Gal
+id Eph Efesus Eph
+id Phil Filipi Phil
+id Col Kolose Col
+id 1Thess 1 Tesalonika 1Thess
+id 2Thess 2 Tesalonika 2Thess
+id 1Tim 1 Timotius 1Tim
+id 2Tim 2 Timotius 2Tim
+id Titus Titus Titus
+id Phlm Filemon Phlm
+id Heb Ibrani Heb
+id Jas Yakobus Jas
+id 1Pet 1 Petrus 1Pet
+id 2Pet 2 Petrus 2Pet
+id 1John 1 Yohanes 1John
+id 2John 2 Yohanes 2John
+id 3John 3 Yohanes 3John
+id Jude Yudas Yudas
+id Rev Wahyu Rev
+id 1Esd I Esdras 1Esd
+id 2Esd II Esdras 2Esd
+id Tob Tobit Tob
+id Jdt Judith Jdt
+id AddEsth Additions to Esther AddEsth
+id Wis Wisdom Wis
+id Sir Sirach Sir
+id Bar Baruch Bar
+id PrAzar Prayer of Azariah PrAzar
+id Sus Susanna Sus
+id Bel Bel and the Dragon Bel
+id PrMan Prayer of Manasses PrMan
+id 1Macc I Maccabees 1Macc
+id 2Macc II Maccabees 2Macc
+id EsthGr Esther (Greek) EsthGr
+id AddPs Additional Psalm AddPs
+id 3Macc III Maccabees 3Macc
+id 4Macc IV Maccabees 4Macc
+id EpJer Epistle of Jeremiah EpJer
+id EpLao Laodiceans EpLao
+id AddDan Additions to Daniel AddDan
+id PssSol Psalms of Solomon PssSol
+id 1En I Enoch 1En
+id Odes Odes Odes
+id FVD Fourteenth Vision of Daniel FVD
+it Gen Genesi Gen
+it Exod Esodo Es
+it Lev Levitico Lv
+it Num Numeri Num
+it Deut Deuteronomio Deut
+it Josh Giosuè Gio
+it Judg Giudici Giud
+it Ruth Rut Rut
+it 1Sam 1 Samuele 1 Sa
+it 2Sam 2 Samuele 2 Sa
+it 1Kgs 1 Re 1 Re
+it 2Kgs 2 Re 2 Re
+it 1Chr 1 Cronache 1 Cr
+it 2Chr 2 Cronache 2 Cr
+it Ezra Esdra Esd
+it Neh Nehemia Neh
+it Esth Ester Esth
+it Job Giobbe Giob
+it Ps Salmi Sal
+it Prov Proverbi Pro
+it Eccl Qoelet Ecc
+it Song Cantico dei Cantici Can
+it Isa Isaia Is
+it Jer Geremia Ger
+it Lam Lamentazioni Lam
+it Ezek Ezechiele Ez
+it Dan Daniele Dan
+it Hos Osea Os
+it Joel Gioele Gioe
+it Amos Amos Am
+it Obad Abdia Abd
+it Jonah Giona Giona
+it Mic Michea Mic
+it Nah Naum Nah
+it Hab Abacuc Hab
+it Zeph Sofonia Sof
+it Hag Aggeo Agg
+it Zech Zaccaria Zac
+it Mal Malachia Mal
+it Matt Matteo Ma
+it Mark Marco Mc
+it Luke Luca Luc
+it John Giovanni Gv
+it Acts Atti degli Apostoli At
+it Rom Romani Rom
+it 1Cor 1 Corinzi 1 Cor
+it 2Cor 2 Corinzi 2 Cor
+it Gal Galati Gal
+it Eph Efesini Ef
+it Phil Filippesi Fil
+it Col Colossesi Col
+it 1Thess 1 Tessalonicesi 1 Ts
+it 2Thess 2 Tessalonicesi 2 Ts
+it 1Tim 1 Timoteo 1 Tm
+it 2Tim 2 Timoteo 2 Tm
+it Titus Tito Tit
+it Phlm Filemone Flm
+it Heb Ebrei Eb
+it Jas Giacomo Giac
+it 1Pet 1 Pietro 1 P
+it 2Pet 2 Pietro 2 P
+it 1John 1 Giovanni 1 Gv
+it 2John 2 Giovanni 2 Gv
+it 3John 3 Giovanni 3 Gv
+it Jude Giuda Giuda
+it Rev Apocalisse di Giovanni Ap
+it 1Esd 3 Esdra 3 Esd
+it 2Esd 4 Esdra 4 Esd
+it Tob Tobia Tob
+it Jdt Giuditta Gdt
+it AddEsth Addizioni a Ester AddEst
+it Wis Sapienza Sap
+it Sir Siracide Sir
+it Bar Baruc Bar
+it PrAzar Preghiera di Azaria PrAzar
+it Sus Susanna Suz
+it Bel Bel e il drago Bel
+it PrMan Preghiera di Manasse Man
+it 1Macc 1 Maccabei 1 M
+it 2Macc 2 Maccabei 2 M
+it EsthGr Esther (Greek) Estgrec
+it AddPs Salmo aggiuntivo SalAgg
+it 3Macc 3 Maccabei 3 M
+it 4Macc 4 Maccabei 4 M
+it EpJer Lettera di Geremia LtGer
+it EpLao Laodicesi Laod
+it AddDan Addizioni a Daniele AddDan
+it PssSol Salmi di Salomone PssSol
+it 1En I Enoch En
+it Odes Odi di Salomone Odi di Salomone
+it FVD Fourteenth Vision of Daniel FVD
+iu Gen ᒨᓯᓯᑦ ᓯᕗᓪᓖᑦ Gen
+iu Exod ᒨᓯᓯᑦ ᐂᑉᐸᖏᑦ Exod
+iu Lev ᒨᓯᓯᑦ ᐱᖓᔪᖏᑦ Lev
+iu Num ᒨᓯᓯᑦ ᓯᑕᒪᖏᑦ Num
+iu Deut ᒨᓯᓯᑦ ᑕᓪᓕᒪᖏᑦ Deut
+iu Josh ᔮᓱᐊᑉ ᐊᒡᓚᖏᑦ Josh
+iu Judg ᐃᓱᐊᖅᓮᔩᑦ ᐊᒡᓚᖏᑦ Judg
+iu Ruth ᕉᑎᐅᑉ ᐅᓂᒃᑲᐅᓯᓂᖓ ᕉᑎᐅᑉ ᐅᓂᒃᑲᐅᓯᓂᖓ
+iu 1Sam ᓴᒧᐃᓕᑦ ᓯᕗᓪᓖᑦ 1Sam
+iu 2Sam ᓴᒧᐃᓕᑦ ᐂᑉᐸᖏᑦ 2Sam
+iu 1Kgs ᐊᑕᓃᑦ ᓯᕗᓪᓖᑦ 1Kgs
+iu 2Kgs ᐊᑕᓃᑦ ᐂᑉᐸᖏᑦ 2Kgs
+iu 1Chr ᑯᕉᓂᑲᑦ ᓯᕗᓪᓖᑦ 1Chr
+iu 2Chr ᑯᕉᓂᑲᑦ ᐂᑉᐸᖏᑦ 2Chr
+iu Ezra ᐄᓱᕋᐅᑉ ᐊᒡᓚᖏᑦ ᐄᓱᕋᐅᑉ ᐊᒡᓚᖏᑦ
+iu Neh ᓂᕼᐃᒤᐊᐅᑉ ᐊᒡᓚᖏᑦ Neh
+iu Esth ᐊᓯᑕᐅᑉ ᐊᒡᓚᖏᑦ Esth
+iu Job ᔫᐱᐅᑉ ᐊᒡᓚᖏᑦ ᔫᐱᐅᑉ ᐊᒡᓚᖏᑦ
+iu Ps ᐃᓐᖏᕈᑎᑦ Ps
+iu Prov ᓲᓗᒨᓂᐅᑉ ᐅᖃᓪᓚᖕᓂᖏᑦ Prov
+iu Eccl ᐃᓕᓯᒪᓃᑦ ᐃᒃᓖᓯᐊᓯᑏᔅ Eccl
+iu Song ᓲᓗᒨᓂᐅᑉ ᐃᓐᖏᕈᓯᖏᑦ Song
+iu Isa ᐂᓮᐊᓯᐅᑉ ᐊᒡᓚᖏᑦ Isa
+iu Jer ᔨᕆᒤᐊᐅᑉ ᐊᒡᓚᖏᑦ Jer
+iu Lam ᔨᕆᒤᐊᐅᑉ ᐅᒡᒍᐊᕐᖕᓂᖏᑦ Lam
+iu Ezek ᐃᔨᑭᐊᓕᐅᑉ ᐊᒡᓚᖏᑦ Ezek
+iu Dan ᑖᓂᐊᓕᐅᑉ ᐊᒡᓚᖏᑦ Dan
+iu Hos ᕼᐆᓯᐊᑉ ᐊᒡᓚᖏᑦ Hos
+iu Joel ᔪᐃᓕᐅᑉ ᐊᒡᓚᖏᑦ ᔪᐃᓕᐅᑉ ᐊᒡᓚᖏᑦ
+iu Amos ᐂᒨᓯᐅᑉ ᐊᒡᓚᖏᑦ ᐂᒨᓯᐅᑉ ᐊᒡᓚᖏᑦ
+iu Obad ᐅᐸᑍᐊᑉ ᐊᒡᓚᖏᑦ Obad
+iu Jonah ᔫᓇᐅᑉ ᐊᒡᓚᖏᑦ ᔫᓇᐅᑉ ᐊᒡᓚᖏᑦ
+iu Mic ᒤᑲᐅᑉ ᐊᒡᓚᖏᑦ Mic
+iu Nah ᓇᕼᐅᒥᐅᑉ ᐊᒡᓚᖏᑦ Nah
+iu Hab ᕼᐊᐸᑲᐅᑉ ᐊᒡᓚᖏᑦ Hab
+iu Zeph ᔭᐸᓁᐊᐅᑉ ᐊᒡᓚᖏᑦ Zeph
+iu Hag ᕼᐊᒊᑉ ᐊᒡᓚᖏᑦ Hag
+iu Zech ᔭᑲᕅᐊᐅᑉ ᐊᒡᓚᖏᑦ Zech
+iu Mal ᒪᓚᑬᑉ ᐊᒡᓚᖏᑦ Mal
+iu Matt ᒫᑎᐅᓯᐅᑉ ᐊᒡᓚᖏᑦ Matt
+iu Mark ᒫᑯᓯᐅᑉ ᐊᒡᓚᖏᑦ ᒫᑯᓯᐅᑉ ᐊᒡᓚᖏᑦ
+iu Luke ᓘᑲᓯᐅᑉ ᐊᒡᓚᖏᑦ ᓘᑲᓯᐅᑉ ᐊᒡᓚᖏᑦ
+iu John ᔪᐊᓇᓯᐅᑉ ᐊᒡᓚᖏᑦ ᔪᐊᓇᓯᐅᑉ ᐊᒡᓚᖏᑦ
+iu Acts ᐋᐴᓯᑕᓖᑦ ᐱᓂᐊᕐᖕᓂᖏᑦ ᐋᐴᓯᑕᓖᑦ ᐱᓂᐊᕐᖕᓂᖏᑦ
+iu Rom ᕉᒪᒥᐅᓄᑦ Rom
+iu 1Cor ᑯᕆᓐᑎᐊᒥᐅᓄᑦ ᓯᕗᓪᓖᑦ 1Cor
+iu 2Cor ᑯᕆᓐᑎᐊᒥᐅᓄᑦ ᐂᑉᐸᖏᑦ 2Cor
+iu Gal ᒐᓔᑎᐊᒥᐅᓄᑦ Gal
+iu Eph ᐃᐱᓯᒥᐅᓄᑦ Eph
+iu Phil ᐱᓕᐱᒥᐅᓄᑦ Phil
+iu Col ᑯᓘᓯᐊᒥᐅᓄᑦ Col
+iu 1Thess ᑎᓴᓗᓁᑲᒥᐅᓄᑦ ᓯᕗᓪᓖᑦ 1Thess
+iu 2Thess ᑎᓴᓗᓁᑲᒥᐅᓄᑦ ᐂᑉᐸᖏᑦ 2Thess
+iu 1Tim ᑎᒧᑎᒧᑦ ᓯᕗᓪᓖᑦ 1Tim
+iu 2Tim ᑎᒧᑎᒧᑦ ᐂᑉᐸᖏᑦ 2Tim
+iu Titus ᑍᑑᓯᒧᑦ ᑍᑑᓯᒧᑦ
+iu Phlm ᐰᓕᒨᓂᒧᑦ Phlm
+iu Heb ᐄᑉᕈᐃᓄᑦ Heb
+iu Jas ᔧᒥᓯᐅᑉ ᐊᒡᓚᖏᑦ Jas
+iu 1Pet ᐲᑦᑐᕉᓯᑦ ᓯᕗᓪᓖᑦ 1Pet
+iu 2Pet ᐲᑦᑐᕉᓯᑦ ᐂᑉᐸᖏᑦ 2Pet
+iu 1John ᔪᐊᓇᓯᑦ ᓯᕗᓪᓖᑦ 1John
+iu 2John ᔪᐊᓇᓯᑦ ᐂᑉᐸᖏᑦ 2John
+iu 3John ᔪᐊᓇᓯᐅᑉ ᐱᖓᔪᖏᑦ 3John
+iu Jude ᔫᑎᐅᑉ ᐊᒡᓚᖏᑦ ᔫᑎᐅᑉ ᐊᒡᓚᖏᑦ
+iu Rev ᔪᐊᓇᓯᐅᑉ ᑕᑯᑎᑕᐅᓂᖏᑦ Rev
+iu 1Esd I Esdras 1Esd
+iu 2Esd II Esdras 2Esd
+iu Tob Tobit Tob
+iu Jdt Judith Jdt
+iu AddEsth Additions to Esther AddEsth
+iu Wis Wisdom Wis
+iu Sir Sirach Sir
+iu Bar Baruch Bar
+iu PrAzar Prayer of Azariah PrAzar
+iu Sus Susanna Sus
+iu Bel Bel and the Dragon Bel
+iu PrMan Prayer of Manasses PrMan
+iu 1Macc I Maccabees 1Macc
+iu 2Macc II Maccabees 2Macc
+iu EsthGr Esther (Greek) EsthGr
+iu AddPs Additional Psalm AddPs
+iu 3Macc III Maccabees 3Macc
+iu 4Macc IV Maccabees 4Macc
+iu EpJer Epistle of Jeremiah EpJer
+iu EpLao Laodiceans EpLao
+iu AddDan Additions to Daniel AddDan
+iu PssSol Psalms of Solomon PssSol
+iu 1En I Enoch 1En
+iu Odes Odes Odes
+iu FVD Fourteenth Vision of Daniel FVD
+ja Gen 創世記 Gen
+ja Exod 出エジプト記 Exod
+ja Lev レビ記 Lev
+ja Num 民数記 Num
+ja Deut 申命記 Deut
+ja Josh ヨシュア記 Josh
+ja Judg 士師記 Judg
+ja Ruth ルツ記 ルツ記
+ja 1Sam サムエル記上 1Sam
+ja 2Sam サムエル記下 2Sam
+ja 1Kgs 列王紀上 1Kgs
+ja 2Kgs 列王紀下 2Kgs
+ja 1Chr 歴代志上 1Chr
+ja 2Chr 歴代志下 2Chr
+ja Ezra エズラ記 エズラ記
+ja Neh ネヘミヤ記 Neh
+ja Esth エステル記 Esth
+ja Job ヨブ記 ヨブ記
+ja Ps 詩篇 Ps
+ja Prov 箴言 Prov
+ja Eccl 伝道の書 Eccl
+ja Song 雅歌 Song
+ja Isa イザヤ書 Isa
+ja Jer エレミヤ書 Jer
+ja Lam 哀歌 Lam
+ja Ezek エゼキエル書 Ezek
+ja Dan ダニエル書 Dan
+ja Hos ホセア書 Hos
+ja Joel ヨエル書 ヨエル書
+ja Amos アモス書 アモス書
+ja Obad オバデヤ書 Obad
+ja Jonah ヨナ書 ヨナ書
+ja Mic ミカ書 Mic
+ja Nah ナホム書 Nah
+ja Hab ハバクク書 Hab
+ja Zeph ゼバニヤ書 Zeph
+ja Hag ハガイ書 Hag
+ja Zech ゼカリヤ書 Zech
+ja Mal マラキ書 Mal
+ja Matt マタイによる福音書 Matt
+ja Mark マルコによる福音書 マルコによる福音書
+ja Luke ルカによる福音書 ルカによる福音書
+ja John ヨハネによる福音書 ヨハネによる福音書
+ja Acts 使徒行伝 使徒行伝
+ja Rom ローマ人への手紙 Rom
+ja 1Cor コリント人への第一の手紙 1Cor
+ja 2Cor コリント人への第二の手紙 2Cor
+ja Gal ガラテヤ人への手紙 Gal
+ja Eph エペソ人への手紙 Eph
+ja Phil ピリピ人への手紙 Phil
+ja Col コロサイ人への手紙 Col
+ja 1Thess テサロニケ人への第一の手紙 1Thess
+ja 2Thess テサロニケ人への第二の手紙 2Thess
+ja 1Tim テモテヘの第一の手紙 1Tim
+ja 2Tim テモテヘの第二の手紙 2Tim
+ja Titus テトスヘの手紙 テトスヘの手紙
+ja Phlm ピレモンヘの手紙 Phlm
+ja Heb ヘブル人への手紙 Heb
+ja Jas ヤコブの手紙 Jas
+ja 1Pet ペテロの第一の手紙 1Pet
+ja 2Pet ペテロの第二の手紙 2Pet
+ja 1John ヨハネの第一の手紙 1John
+ja 2John ヨハネの第二の手紙 2John
+ja 3John ヨハネの第三の手紙 3John
+ja Jude ユダの手紙 ユダの手紙
+ja Rev ヨハネの黙示録 Rev
+ja 1Esd エズラ記(ギリシャ語) 1Esd
+ja 2Esd エズラ記(ラテン語) 2Esd
+ja Tob トビト記 Tob
+ja Jdt ユディト記 Jdt
+ja AddEsth エステル記補遺 AddEsth
+ja Wis 知恵の書 Wis
+ja Sir シラ書(集会の書) Sir
+ja Bar バルク書 Bar
+ja PrAzar アザルヤの祈りと三人の若者の賛歌 PrAzar
+ja Sus スザンナ Sus
+ja Bel ベルと竜 Bel
+ja PrMan マナセの祈り PrMan
+ja 1Macc マカバイ記一 1Macc
+ja 2Macc マカバイ記二 2Macc
+ja EsthGr エステル記(ギリシャ語) EsthGr
+ja AddPs 詩篇第151編 AddPs
+ja 3Macc マカバイ記三 3Macc
+ja 4Macc マカバイ記四 4Macc
+ja EpJer Epistle of Jeremiah EpJer
+ja EpLao Laodiceans EpLao
+ja AddDan Additions to Daniel AddDan
+ja PssSol Psalms of Solomon PssSol
+ja 1En I Enoch 1En
+ja Odes Odes Odes
+ja FVD Fourteenth Vision of Daniel FVD
+ko Gen 창세기 Gen
+ko Exod 출애굽기 Exod
+ko Lev 레위기 Lev
+ko Num 민수기 Num
+ko Deut 신명기 Deut
+ko Josh 여호수아 Josh
+ko Judg 사사기 Judg
+ko Ruth 룻기 룻기
+ko 1Sam 사무엘상 1Sam
+ko 2Sam 사무엘하 2Sam
+ko 1Kgs 열왕기상 1Kgs
+ko 2Kgs 열왕기하 2Kgs
+ko 1Chr 역대상 1Chr
+ko 2Chr 역대하 2Chr
+ko Ezra 에스라 에스라
+ko Neh 느헤미야 Neh
+ko Esth 에스더 Esth
+ko Job 욥기 욥기
+ko Ps 시편 Ps
+ko Prov 잠언 Prov
+ko Eccl 전도서 Eccl
+ko Song 아가 Song
+ko Isa 이사야 Isa
+ko Jer 예레미야 Jer
+ko Lam 예레미야애가 Lam
+ko Ezek 에스겔 Ezek
+ko Dan 다니엘 Dan
+ko Hos 호세아 Hos
+ko Joel 요엘 요엘
+ko Amos 아모스 아모스
+ko Obad 오바댜 Obad
+ko Jonah 요나 요나
+ko Mic 미가 Mic
+ko Nah 나훔 Nah
+ko Hab 하박국 Hab
+ko Zeph 스바냐 Zeph
+ko Hag 학개 Hag
+ko Zech 스가랴 Zech
+ko Mal 말라기 Mal
+ko Matt 마태복음 Matt
+ko Mark 마가복음 마가복음
+ko Luke 누가복음 누가복음
+ko John 요한복음 요한복음
+ko Acts 사도행전 사도행전
+ko Rom 로마서 Rom
+ko 1Cor 고린도전서 1Cor
+ko 2Cor 고린도후서 2Cor
+ko Gal 갈라디아서 Gal
+ko Eph 에베소서 Eph
+ko Phil 빌립보서 Phil
+ko Col 골로새서 Col
+ko 1Thess 데살로니가전서 1Thess
+ko 2Thess 데살로니가후서 2Thess
+ko 1Tim 디모데전서 1Tim
+ko 2Tim 디모데후서 2Tim
+ko Titus 디도서 디도서
+ko Phlm 빌레몬서 Phlm
+ko Heb 히브리서 Heb
+ko Jas 야고보서 Jas
+ko 1Pet 베드로전서 1Pet
+ko 2Pet 베드로후서 2Pet
+ko 1John 요한일서 1John
+ko 2John 요한이서 2John
+ko 3John 요한삼서 3John
+ko Jude 유다서 유다서
+ko Rev 요한계시록 Rev
+ko 1Esd I Esdras 1Esd
+ko 2Esd II Esdras 2Esd
+ko Tob Tobit Tob
+ko Jdt Judith Jdt
+ko AddEsth Additions to Esther AddEsth
+ko Wis Wisdom Wis
+ko Sir Sirach Sir
+ko Bar Baruch Bar
+ko PrAzar Prayer of Azariah PrAzar
+ko Sus Susanna Sus
+ko Bel Bel and the Dragon Bel
+ko PrMan Prayer of Manasses PrMan
+ko 1Macc I Maccabees 1Macc
+ko 2Macc II Maccabees 2Macc
+ko EsthGr Esther (Greek) EsthGr
+ko AddPs Additional Psalm AddPs
+ko 3Macc III Maccabees 3Macc
+ko 4Macc IV Maccabees 4Macc
+ko EpJer Epistle of Jeremiah EpJer
+ko EpLao Laodiceans EpLao
+ko AddDan Additions to Daniel AddDan
+ko PssSol Psalms of Solomon PssSol
+ko 1En I Enoch 1En
+ko Odes Odes Odes
+ko FVD Fourteenth Vision of Daniel FVD
+ko_abbrev Gen 창 Gen
+ko_abbrev Exod 출 Exod
+ko_abbrev Lev 레 Lev
+ko_abbrev Num 민 Num
+ko_abbrev Deut 신 Deut
+ko_abbrev Josh 여 Josh
+ko_abbrev Judg 삿 Judg
+ko_abbrev Ruth 룻 룻
+ko_abbrev 1Sam 삼상 1Sam
+ko_abbrev 2Sam 삼하 2Sam
+ko_abbrev 1Kgs 왕상 1Kgs
+ko_abbrev 2Kgs 왕하 2Kgs
+ko_abbrev 1Chr 대상 1Chr
+ko_abbrev 2Chr 대하 2Chr
+ko_abbrev Ezra 스 스
+ko_abbrev Neh 느 Neh
+ko_abbrev Esth 에 Esth
+ko_abbrev Job 욥 욥
+ko_abbrev Ps 시 Ps
+ko_abbrev Prov 잠 Prov
+ko_abbrev Eccl 전 Eccl
+ko_abbrev Song 아 Song
+ko_abbrev Isa 사 Isa
+ko_abbrev Jer 렘 Jer
+ko_abbrev Lam 애 Lam
+ko_abbrev Ezek 겔 Ezek
+ko_abbrev Dan 단 Dan
+ko_abbrev Hos 호 Hos
+ko_abbrev Joel 욜 욜
+ko_abbrev Amos 암 암
+ko_abbrev Obad 옵 Obad
+ko_abbrev Jonah 욘 욘
+ko_abbrev Mic 미 Mic
+ko_abbrev Nah 나 Nah
+ko_abbrev Hab 합 Hab
+ko_abbrev Zeph 습 Zeph
+ko_abbrev Hag 학 Hag
+ko_abbrev Zech 슥 Zech
+ko_abbrev Mal 말 Mal
+ko_abbrev Matt 마 Matt
+ko_abbrev Mark 막 막
+ko_abbrev Luke 눅 눅
+ko_abbrev John 요 요
+ko_abbrev Acts 행 행
+ko_abbrev Rom 롬 Rom
+ko_abbrev 1Cor 고전 1Cor
+ko_abbrev 2Cor 고후 2Cor
+ko_abbrev Gal 갈 Gal
+ko_abbrev Eph 엡 Eph
+ko_abbrev Phil 빌 Phil
+ko_abbrev Col 골 Col
+ko_abbrev 1Thess 살전 1Thess
+ko_abbrev 2Thess 살후 2Thess
+ko_abbrev 1Tim 딤전 1Tim
+ko_abbrev 2Tim 딤후 2Tim
+ko_abbrev Titus 딛 딛
+ko_abbrev Phlm 몬 Phlm
+ko_abbrev Heb 히 Heb
+ko_abbrev Jas 약 Jas
+ko_abbrev 1Pet 벧전 1Pet
+ko_abbrev 2Pet 벧후 2Pet
+ko_abbrev 1John 요일 1John
+ko_abbrev 2John 요이 2John
+ko_abbrev 3John 요삼 3John
+ko_abbrev Jude 유 유
+ko_abbrev Rev 계 Rev
+ko_abbrev 1Esd I Esdras 1Esd
+ko_abbrev 2Esd II Esdras 2Esd
+ko_abbrev Tob Tobit Tob
+ko_abbrev Jdt Judith Jdt
+ko_abbrev AddEsth Additions to Esther AddEsth
+ko_abbrev Wis Wisdom Wis
+ko_abbrev Sir Sirach Sir
+ko_abbrev Bar Baruch Bar
+ko_abbrev PrAzar Prayer of Azariah PrAzar
+ko_abbrev Sus Susanna Sus
+ko_abbrev Bel Bel and the Dragon Bel
+ko_abbrev PrMan Prayer of Manasses PrMan
+ko_abbrev 1Macc I Maccabees 1Macc
+ko_abbrev 2Macc II Maccabees 2Macc
+ko_abbrev EsthGr Esther (Greek) EsthGr
+ko_abbrev AddPs Additional Psalm AddPs
+ko_abbrev 3Macc III Maccabees 3Macc
+ko_abbrev 4Macc IV Maccabees 4Macc
+ko_abbrev EpJer Epistle of Jeremiah EpJer
+ko_abbrev EpLao Laodiceans EpLao
+ko_abbrev AddDan Additions to Daniel AddDan
+ko_abbrev PssSol Psalms of Solomon PssSol
+ko_abbrev 1En I Enoch 1En
+ko_abbrev Odes Odes Odes
+ko_abbrev FVD Fourteenth Vision of Daniel FVD
+kpg Gen Genesis Gen
+kpg Exod Exodus Exod
+kpg Lev Leviticus Lev
+kpg Num Numbers Num
+kpg Deut Deuteronomy Deut
+kpg Josh Joshua Josh
+kpg Judg Gabunga Judg
+kpg Ruth Ruth Ruth
+kpg 1Sam 1 Samuel 1Sam
+kpg 2Sam 2 Samuel 2Sam
+kpg 1Kgs 1 King 1Kgs
+kpg 2Kgs 2 King 2Kgs
+kpg 1Chr 1 Kronikel 1Chr
+kpg 2Chr 2 Kronikel 2Chr
+kpg Ezra Ezra Ezra
+kpg Neh Nehemiah Neh
+kpg Esth Esther Esth
+kpg Job Job Job
+kpg Ps Pisalem Ps
+kpg Prov Agoago Podo Prov
+kpg Eccl Ecclesiastes Eccl
+kpg Song Daahili Aloho Song
+kpg Isa Isaiah Isa
+kpg Jer Jeremiah Jer
+kpg Lam Taahili Manawa gee Lam
+kpg Ezek Ezekiel Ezek
+kpg Dan Daniel Dan
+kpg Hos Hosea Hos
+kpg Joel Joel Joel
+kpg Amos Amos Amos
+kpg Obad Obadiah Obad
+kpg Jonah Jonah Jonah
+kpg Mic Micah Mic
+kpg Nah Nahum Nah
+kpg Hab Habakkuk Hab
+kpg Zeph Zephaniah Zeph
+kpg Hag Haggai Hag
+kpg Zech Zechariah Zech
+kpg Mal Malachi Mal
+kpg Matt Matthew Matt
+kpg Mark Mark Mark
+kpg Luke Luke Luke
+kpg John John John
+kpg Acts Nnegau Nnegau
+kpg Rom Romans Rom
+kpg 1Cor 1 Corinthians 1Cor
+kpg 2Cor 2 Corinthians 2Cor
+kpg Gal Galatians Gal
+kpg Eph Ephesians Eph
+kpg Phil Philippians Phil
+kpg Col Colossians Col
+kpg 1Thess 1 Thessalonians 1Thess
+kpg 2Thess 2 Thessalonians 2Thess
+kpg 1Tim 1 Timothy 1Tim
+kpg 2Tim 2 Timothy 2Tim
+kpg Titus Titus Titus
+kpg Phlm Philemon Phlm
+kpg Heb Hebrews Heb
+kpg Jas James Jas
+kpg 1Pet 1 Peter 1Pet
+kpg 2Pet 2 Peter 2Pet
+kpg 1John 1 John 1John
+kpg 2John 2 John 2John
+kpg 3John 3 John 3John
+kpg Jude Jude Jude
+kpg Rev Revelation of John Rev
+kpg 1Esd I Esdras 1Esd
+kpg 2Esd II Esdras 2Esd
+kpg Tob Tobit Tob
+kpg Jdt Judith Jdt
+kpg AddEsth Additions to Esther AddEsth
+kpg Wis Wisdom Wis
+kpg Sir Sirach Sir
+kpg Bar Baruch Bar
+kpg PrAzar Prayer of Azariah PrAzar
+kpg Sus Susanna Sus
+kpg Bel Bel and the Dragon Bel
+kpg PrMan Prayer of Manasses PrMan
+kpg 1Macc I Maccabees 1Macc
+kpg 2Macc II Maccabees 2Macc
+kpg EsthGr Esther (Greek) EsthGr
+kpg AddPs Additional Psalm AddPs
+kpg 3Macc III Maccabees 3Macc
+kpg 4Macc IV Maccabees 4Macc
+kpg EpJer Epistle of Jeremiah EpJer
+kpg EpLao Laodiceans EpLao
+kpg AddDan Additions to Daniel AddDan
+kpg PssSol Psalms of Solomon PssSol
+kpg 1En I Enoch 1En
+kpg Odes Odes Odes
+kpg FVD Fourteenth Vision of Daniel FVD
+la Gen Genesis Gen
+la Exod Exodus Exod
+la Lev Leviticus Lev
+la Num Numeri Num
+la Deut Deuteronomium Deut
+la Josh Iosue Josh
+la Judg Judicum Judg
+la Ruth Ruth Ruth
+la 1Sam I Samuhel 1Sam
+la 2Sam II Samuhel 2Sam
+la 1Kgs I Regum 1Kgs
+la 2Kgs II Regum 2Kgs
+la 1Chr I Paralipomenon 1Chr
+la 2Chr II Paralipomenon 2Chr
+la Ezra Ezras Ezras
+la Neh Neemia Neh
+la Esth Hester Esth
+la Job Iob Iob
+la Ps Psalmi Ps
+la Prov Proverbia Prov
+la Eccl Ecclesiastes Eccl
+la Song Canticum Song
+la Isa Isaias Isa
+la Jer Hieremias Jer
+la Lam Lamentationes Lam
+la Ezek Hiezecihel Ezek
+la Dan Danihel Dan
+la Hos Osee Hos
+la Joel Johel Johel
+la Amos Amos Amos
+la Obad Abdias Obad
+la Jonah Ionas Ionas
+la Mic Micha Mic
+la Nah Naum Nah
+la Hab Abacuc Hab
+la Zeph Sofonias Zeph
+la Hag Aggeus Hag
+la Zech Zaccharias Zech
+la Mal Malachi Mal
+la Matt Secundum Mattheum Matt
+la Mark Secundum Marcum Secundum Marcum
+la Luke Secundum Lucam Secundum Lucam
+la John Secundum Iohannem Secundum Iohannem
+la Acts Actus Apostolorum Actus Apostolorum
+la Rom Ad Romanos Rom
+la 1Cor Ad Corinthios I 1Cor
+la 2Cor Ad Corinthios II 2Cor
+la Gal Ad Galatas Gal
+la Eph Ad Ephesios Eph
+la Phil Ad Philippenses Phil
+la Col Ad Colossenses Col
+la 1Thess Ad Thessalonicenses I 1Thess
+la 2Thess Ad Thessalonicenses II 2Thess
+la 1Tim Ad Timotheum I 1Tim
+la 2Tim Ad Timotheum II 2Tim
+la Titus Ad Titum Ad Titum
+la Phlm Ad Philemonem Phlm
+la Heb Ad Hebraeos Heb
+la Jas Jacobi Jas
+la 1Pet Petri I 1Pet
+la 2Pet Petri II 2Pet
+la 1John Iohannis I 1John
+la 2John Iohannis II 2John
+la 3John Iohannis III 3John
+la Jude Judae Judae
+la Rev Apocalypsis Rev
+la 1Esd I Esdras 1Esd
+la 2Esd II Esdras 2Esd
+la Tob Tobit Tob
+la Jdt Judith Jdt
+la AddEsth Additions to Esther AddEsth
+la Wis Wisdom Wis
+la Sir Sirach Sir
+la Bar Baruch Bar
+la PrAzar Prayer of Azariah PrAzar
+la Sus Susanna Sus
+la Bel Bel and the Dragon Bel
+la PrMan Prayer of Manasses PrMan
+la 1Macc I Maccabees 1Macc
+la 2Macc II Maccabees 2Macc
+la EsthGr Esther (Greek) EsthGr
+la AddPs Additional Psalm AddPs
+la 3Macc III Maccabees 3Macc
+la 4Macc IV Maccabees 4Macc
+la EpJer Epistle of Jeremiah EpJer
+la EpLao Laodiceans EpLao
+la AddDan Additions to Daniel AddDan
+la PssSol Psalms of Solomon PssSol
+la 1En I Enoch 1En
+la Odes Odes Odes
+la FVD Fourteenth Vision of Daniel FVD
+lt Gen Pradžios Pr
+lt Exod Išėjimo Iš
+lt Lev Kunigų Kun
+lt Num Skaičių Sk
+lt Deut Pakartoto įstatymo Įst
+lt Josh Jozuės Joz
+lt Judg Teisėjų Ts
+lt Ruth Rūtos Rūt
+lt 1Sam I Samuelio 1 Sam
+lt 2Sam II Samuelio 2 Sam
+lt 1Kgs I Karalių 1 Kar
+lt 2Kgs II Karalių 2 Kar
+lt 1Chr I Kronikų 1 Krn
+lt 2Chr II Kronikų 2 Krn
+lt Ezra Ezdro Ezd
+lt Neh Nehemijo Neh
+lt Esth Esteros Est
+lt Job Jobo Job
+lt Ps Psalmės Ps
+lt Prov Patarlės Pat
+lt Eccl Mokytojo Mok
+lt Song Giesmių Giesmė Gg
+lt Isa Izaijo Iz
+lt Jer Jeremijo Jer
+lt Lam Raudų Rd
+lt Ezek Ezekielio Ez
+lt Dan Danieliaus Dan
+lt Hos Ozėjo Oz
+lt Joel Joelio Jl
+lt Amos Amoso Am
+lt Obad Abdijo Abd
+lt Jonah Jonos Jon
+lt Mic Michėjo Mch
+lt Nah Nahumo Nah
+lt Hab Habakuko Hab
+lt Zeph Sofonijo Sof
+lt Hag Agėjo Ag
+lt Zech Zacharijo Zch
+lt Mal Malachijo Mal
+lt Matt Mato Mt
+lt Mark Morkaus Mk
+lt Luke Luko Lk
+lt John Jono Jn
+lt Acts Apaštalų darbai Apd
+lt Rom Romiečiams Rom
+lt 1Cor I Korintiečiams 1 Kor
+lt 2Cor II Korintiečiams 2 Kor
+lt Gal Galatams Gal
+lt Eph Efeziečiams Ef
+lt Phil Filipiečiams Fil
+lt Col Kolosiečiams Kol
+lt 1Thess I Tesalonikiečiams 1 Tes
+lt 2Thess II Tesalonikiečiams 2 Tes
+lt 1Tim I Timotiejui 1 Tim
+lt 2Tim II Timotiejui 2 Tim
+lt Titus Titui Tit
+lt Phlm Filemonui Fil
+lt Heb Žydams Hbr
+lt Jas Jokūbo Jok
+lt 1Pet I Petro 1 Pt
+lt 2Pet II Petro 2 Pt
+lt 1John I Jono 1 Jn
+lt 2John II Jono 2 Jn
+lt 3John III Jono 3 Jn
+lt Jude Judo Jud
+lt Rev Apreiškimas Jonui Apr
+lt 1Esd I Ezdro 1 Esr
+lt 2Esd II Ezdro 2 Esr
+lt Tob Tobito Tob
+lt Jdt Juditos Jdt
+lt AddEsth Esteros knygos priedai Est(priedai)
+lt Wis Išminties Išm
+lt Sir Siracido Sir
+lt Bar Barucho Bar
+lt PrAzar Azarijaus malda PrAzar
+lt Sus Zuzanos Zuz
+lt Bel Belis ir slibinas Bel
+lt PrMan Manaso malda Man
+lt 1Macc I Makabiejų knyga 1 Mak
+lt 2Macc II Makabiejų knyga 2 Mak
+lt EsthGr Esteros (graikiškoji) Est(g)
+lt AddPs Papildoma psalmė Papild.Ps
+lt 3Macc III-oji Makabiejų knyga 3 Mak
+lt 4Macc IV-oji Makabiejų 4 Mak
+lt EpJer Jeremijo laiškas EpJer
+lt EpLao Laodiceans Laod
+lt AddDan Danieliaus knygos priedai AddDan
+lt PssSol Psalms of Solomon PssSol
+lt 1En I Enoch 1En
+lt Odes Odes Odes
+lt FVD Fourteenth Vision of Daniel FVD
+lv Gen Radīšanas Rad
+lv Exod Izceļošanas Izc
+lv Lev Levītu Lev
+lv Num Skaitļu Sk
+lv Deut Atkārtotā likuma At
+lv Josh Jozus Joz
+lv Judg Tiesnešu Ties
+lv Ruth Rutas Rut
+lv 1Sam Samuēla pirmā 1 Sam
+lv 2Sam Samuēla otrā 2 Sam
+lv 1Kgs Ķēniņu pirmā 1 Ķēn
+lv 2Kgs Ķēniņu otrā 2 Ķēn
+lv 1Chr Hroniku pirmā 1 Hr
+lv 2Chr Hroniku otrā 2 Hr
+lv Ezra Ezras Ezd
+lv Neh Nehemija Neh
+lv Esth Esteres Est
+lv Job Ījaba Job
+lv Ps Psalmi Ps
+lv Prov Sakāmvārdu Sak
+lv Eccl Mācību teicēja Māc
+lv Song Dziesmu dziesma Dz
+lv Isa Isaja Is
+lv Jer Jeremija Jer
+lv Lam Raudu dziesmas Rdz
+lv Ezek Ezehiēla Ez
+lv Dan Daniēla Dan
+lv Hos Oseja Os
+lv Joel Joēla Jl
+lv Amos Amosa Am
+lv Obad Abdija Abd
+lv Jonah Jonasa Jon
+lv Mic Mihas Mih
+lv Nah Nahuma Nah
+lv Hab Habakuka Hab
+lv Zeph Sofonija Sof
+lv Hag Ageja Ag
+lv Zech Zaharija Zah
+lv Mal Malahija Mal
+lv Matt Mateja Mt
+lv Mark Marka Mk
+lv Luke Lūkasa Lk
+lv John Jāņa Jn
+lv Acts Apustuļu darbi Apd
+lv Rom Romiešiem Rm
+lv 1Cor Pirmā Korintiešiem 1 Kor
+lv 2Cor Otrā Korintiešiem 2 Kor
+lv Gal Galatiešiem Gal
+lv Eph Efeziešiem Ef
+lv Phil Filipiešiem Flp
+lv Col Kolosiešiem Kol
+lv 1Thess Pirmā Tesalonīkiešiem 1 Tes
+lv 2Thess Otrā Tesalonīkiešiem 2 Tes
+lv 1Tim Pirmā Timotejam 1 Tim
+lv 2Tim Otrā Timotejam 2 Tim
+lv Titus Titam Tit
+lv Phlm Filemonam Flm
+lv Heb Ebrejiem Ebr
+lv Jas Jēkaba Jk
+lv 1Pet Pētera pirmā 1 Pēt
+lv 2Pet Pētera otrā 2 Pēt
+lv 1John Jāņa pirmā 1 Jņ
+lv 2John Jāņa otrā 2 Jņ
+lv 3John Jāņa trešā 3 Jņ
+lv Jude Jūdas Jūd
+lv Rev Atklāsmes Atkl
+lv 1Esd I Esdras 1Esd
+lv 2Esd II Esdras 2Esd
+lv Tob Tobija Tob
+lv Jdt Judītes Judt
+lv AddEsth Additions to Esther AddEsth
+lv Wis Gudrības Gudr
+lv Sir Sīraha dēla Sīr
+lv Bar Baruha Bar
+lv PrAzar Prayer of Azariah PrAzar
+lv Sus Susanna Sus
+lv Bel Bel and the Dragon Bel
+lv PrMan Prayer of Manasses PrMan
+lv 1Macc Makabiešu pirmā 1 Mak
+lv 2Macc Makabiešu ptrā 2 Mak
+lv EsthGr Esther (Greek) EsthGr
+lv AddPs Additional Psalm AddPs
+lv 3Macc III Maccabees 3 Mak
+lv 4Macc IV Maccabees 4 Mak
+lv EpJer Epistle of Jeremiah EpJer
+lv EpLao Laodiceans EpLao
+lv AddDan Additions to Daniel AddDan
+lv PssSol Psalms of Solomon PssSol
+lv 1En I Enoch 1En
+lv Odes Odes Odes
+lv FVD Fourteenth Vision of Daniel FVD
+mt Gen Ġenesi Gen
+mt Exod Eżodu Exod
+mt Lev Levitku Lev
+mt Num Numri Num
+mt Deut Dewteronomju Deut
+mt Josh Ġożwe Josh
+mt Judg Imħallfin Judg
+mt Ruth Rut Rut
+mt 1Sam 1 Samwel 1Sam
+mt 2Sam 2 Samwel 2Sam
+mt 1Kgs 1 Slaten 1Kgs
+mt 2Kgs 2 Slaten 2Kgs
+mt 1Chr 1 Kronaki 1Chr
+mt 2Chr 2 Kronaki 2Chr
+mt Ezra Esdra Esdra
+mt Neh Neħemija Neh
+mt Esth Ester Esth
+mt Job Ġob Ġob
+mt Ps Salmi Ps
+mt Prov Qwiel Prov
+mt Eccl Ktieb Qohelet Eccl
+mt Song L-Għanja tal-Għanjiet Song
+mt Isa Isaija Isa
+mt Jer Ġeremija Jer
+mt Lam Lamentazzjonijiet Lam
+mt Ezek Eżekjel Ezek
+mt Dan Danjel Dan
+mt Hos Hosegħa Hos
+mt Joel Joel Joel
+mt Amos Għamos Għamos
+mt Obad Għabdija Obad
+mt Jonah Jona Jona
+mt Mic Mikea Mic
+mt Nah Naħum Nah
+mt Hab Ħabaqquq Hab
+mt Zeph Ktieb Sofonija Zeph
+mt Hag Ħaggaj Hag
+mt Zech Żakkarija Zech
+mt Mal Malakija Mal
+mt Matt Mattew Matt
+mt Mark Mark Mark
+mt Luke Luqa Luqa
+mt John Ġwann Ġwann
+mt Acts Atti tal-Appostli Atti tal-Appostli
+mt Rom L-ittra lir-Rumani Rom
+mt 1Cor l-1 ittra Korintin 1Cor
+mt 2Cor it-2 Ittra lill-Korintin 2Cor
+mt Gal L-Ittra lill-Galatin Gal
+mt Eph Itra lill-Efesin Eph
+mt Phil Ittra lill-Filippin Phil
+mt Col l-Ittra lill-Kolossin Col
+mt 1Thess 1 Tessalonkin 1Thess
+mt 2Thess 2 Tessalonkin 2Thess
+mt 1Tim L-Ewwel ittra lil Timoteus 1Tim
+mt 2Tim It-tieni ittra lil Timoteus 2Tim
+mt Titus L-Ittra lil Titus L-Ittra lil Titus
+mt Phlm L-Ittra lil Filemon Phlm
+mt Heb L-ittra lil Lhud Heb
+mt Jas L-ittra ta'San Ġakbu Jas
+mt 1Pet L-Ewwel Ittra ta' San Pietru 1Pet
+mt 2Pet It-Tieni Ittra ta' San Pietru 2Pet
+mt 1John L-ewwel ittra ta' San Ġwann 1John
+mt 2John It-tieni ittra ta' San Ġwann 2John
+mt 3John It-Tielet ittra ta' San Ġwann 3John
+mt Jude L-Ittra ta' San Ġuda L-Ittra ta' San Ġuda
+mt Rev Apokalissi Rev
+mt 1Esd I Esdras 1Esd
+mt 2Esd II Esdras 2Esd
+mt Tob Tobit Tob
+mt Jdt Judith Jdt
+mt AddEsth Additions to Esther AddEsth
+mt Wis Wisdom Wis
+mt Sir Sirach Sir
+mt Bar Baruch Bar
+mt PrAzar Prayer of Azariah PrAzar
+mt Sus Susanna Sus
+mt Bel Bel and the Dragon Bel
+mt PrMan Prayer of Manasses PrMan
+mt 1Macc I Maccabees 1Macc
+mt 2Macc II Maccabees 2Macc
+mt EsthGr Esther (Greek) EsthGr
+mt AddPs Additional Psalm AddPs
+mt 3Macc III Maccabees 3Macc
+mt 4Macc IV Maccabees 4Macc
+mt EpJer Epistle of Jeremiah EpJer
+mt EpLao Laodiceans EpLao
+mt AddDan Additions to Daniel AddDan
+mt PssSol Psalms of Solomon PssSol
+mt 1En I Enoch 1En
+mt Odes Odes Odes
+mt FVD Fourteenth Vision of Daniel FVD
+my Gen ကမ္ဘာဦးကျမ်း ကမ္ဘာ
+my Exod ထွက်မြောက်ရာကျမ်း ထွက်
+my Lev ၀တ်ပြုရာကျမ်း ၀တ်ြပု
+my Num တောလည်ရာကျမ်း တော
+my Deut တရားဟောရာကျမ်း တရား
+my Josh ယောရှုမှတ်စာ ယောရှု
+my Judg တရားသူကြီးမှတ်စာ တရား
+my Ruth ရုသ ရုသ
+my 1Sam ဓမ္မရာဇ၀င်ပထမစောင် ၁ ရာ
+my 2Sam ဓမ္မရာဇ၀င်ဒုတိယစောင် ၂ ရာ
+my 1Kgs ဓမ္မရာဇ၀င်တတိယစောင် ၃ ရာ
+my 2Kgs ဓမ္မရာဇ၀င်စတုတ္ထစောင် ၄ ရာ
+my 1Chr ရာဇ၀င်ချုပ်ပထမစောင် ၁ ရာချုပ်
+my 2Chr ရာဇ၀င်ချုပ်ဒုတိယစောင် ၂ ရာချုပ်
+my Ezra ဧဇရမှတ်စာ ဧဇရ
+my Neh နေဟမိမှတ်စာ နေဟ
+my Esth ဧသတာဝတ္ထု ဧသ
+my Job ယောဘဝတ္ထု ယောဘ
+my Ps ဆာလံကျမ်း ဆာလံ
+my Prov ပညာအလိမ္မာကျမ်း ပညာ
+my Eccl ဒေသနာကျမ်း ဒေသနာ
+my Song ရှောလမုန်သီချင်း သီချင်း
+my Isa ဟေရှာယအနာဂတ္တိကျမ်း ဟေရှာ
+my Jer ယေရမိအနာဂတ္တိကျမ်း ယေရမိ
+my Lam ယေရမိမြည်တမ်းစကား မြည်
+my Ezek ယေဇကျေလအနာဂတ္တိကျမ်း ယေဇ
+my Dan ဒံယေလအနာဂတ္တိကျမ်း ဒံယေ
+my Hos ဟောရှေအနာဂတ္တိကျမ်း ဟောရှေ
+my Joel ယောလအနာဂတ္တိကျမ်း ယောလ
+my Amos အာမုတ်အနာဂတ္တိကျမ်း အာမုတ်
+my Obad ဩဗဒိအနာဂတ္တိကျမ်း ဩ
+my Jonah ယောနအနာဂတ္တိကျမ်း ယောန
+my Mic မိက္ခာအနာဂတ္တိကျမ်း မိက္ခာ
+my Nah နာဟုံအနာဂတ္တိကျမ်း နာဟုံ
+my Hab ဟဗက္ကုက်အနာဂတ္တိကျမ်း ဟဗ
+my Zeph ဇေဖနိအနာဂတ္တိကျမ်း ဇေဖနိ
+my Hag ဟဂ္ဂဲအနာဂတ္တိကျမ်း ဟဂ္ဂဲ
+my Zech ဇာခရိအနာဂတ္တိကျမ်း ဇာခရိ
+my Mal မာလခိအနာဂတ္တိကျမ်း မာလ
+my Matt ရှင်မာတေးဦး မာတေး
+my Mark ရှင်မာကု မာကု
+my Luke ရှင်လုကာ လု
+my John ရှင်ယောဟန် ယော
+my Acts တမန်တော်ဝတ္ထု တမန်
+my Rom ရောမဩဝါဒစာ ရော
+my 1Cor ကော်ရိန်သုဩဝါဒစာပထမစောင် ၁ ကော်
+my 2Cor ကော်ရိန်သုဩဝါဒစာဒုတိယစောင် ၂ ကော်
+my Gal ဂါလားဆီယာဨဝါဒစာ ဂါလား
+my Eph ဧဖက်ဩဝါဒစာ ဧဖက်
+my Phil ဖိလိပ္ပိဩဝါဒစာ ဖိလိ
+my Col ကော်လောဆေ ကော်
+my 1Thess သက်ဆာလောနိကဩဝါဒစာပထမစောင် ၁ သက်
+my 2Thess သက်ဆာလောနိကဩဝါဒစာဒုတိယစောင် ၂ သက်
+my 1Tim တီမောသီဦးဩဝါဒစာ ပထမစောင် ၁ တီ
+my 2Tim တီမောသီဦးဩဝါဒစာ ဒုတိယစောင် ၂ တီ
+my Titus တိတုဩဝါဒစာ တု
+my Phlm ဖိလေမုန်ဩဝါဒစာ ဖိလေ
+my Heb ဟေဗြေဦးဩဝါဒစာ ဟေဗြေ
+my Jas ရှင် ယာကုပ်ဨဝါဒစာ ယာကုပ်
+my 1Pet ရှင်ပေတရုဩဝါဒစာ ပထမစောင် ၁ ပေ
+my 2Pet ရှင်ပေတရုဩဝါဒစာ ဒုတိယစောင် ၂ ပေ
+my 1John ရှင်ယောဟန်ဩဝါဒစာပထမစောင် ၁ ယော
+my 2John ရှင်ယောဟန်ဩဝါဒစာဒုတိယစောင် ၂ ယော
+my 3John ရှင်ယောဟန်ဩဝါဒစာ တတိယစောင် ၃ ယော
+my Jude ရှင်ဂျုဒဩဝါဒစာ ဂျုဒ
+my Rev ဗျာဒိတ်တော်ကျမ်း ဗျာ
+my 1Esd ဧဇရပထမစောင် ၁ ဧဇရ
+my 2Esd ဧဇရဒုတိယစောင် ၂ ဧဇရ
+my Tob တိုဘိယဝတ္ထု တိုဘိ
+my Jdt ဂျူဒစ်ဝတ္ထု ဂျူဒစ်
+my AddEsth Additions to Esther AddEsth
+my Wis ပညာပါရမီကျမ်း ပါရမီ
+my Sir နီတိဒေသနာ နီတိ
+my Bar ဘာရုဟောစာတမ်း ဘာရု
+my PrAzar Prayer of Azariah PrAzar
+my Sus Susanna Sus
+my Bel Bel and the Dragon Bel
+my PrMan Prayer of Manasses PrMan
+my 1Macc မက္ကာဘေဦးသမိုင်းပထမစောင် ၁ မက္ကာ
+my 2Macc မက္ကာဘေဦးသမိုင်းဒုတိယစောင် ၂ မက္ကာ
+my EsthGr Esther (Greek) EsthGr
+my AddPs Additional Psalm AddPs
+my 3Macc မက္ကာဘေဦးသမိုင်းတတိယစောင် ၃ မက္ကာ
+my 4Macc မက္ကာဘေဦးသမိုင်းစတုတ္ထစောင် ၄ မက္ကာ
+my EpJer Epistle of Jeremiah EpJer
+my EpLao Laodiceans EpLao
+my AddDan Additions to Daniel AddDan
+my PssSol Psalms of Solomon PssSol
+my 1En I Enoch 1En
+my Odes Odes Odes
+my FVD Fourteenth Vision of Daniel FVD
+nb Gen 1. Mosebok Gen
+nb Exod 2. Mosebok Exod
+nb Lev 3. Mosebok Lev
+nb Num 4. Mosebok Num
+nb Deut 5. Mosebok Deut
+nb Josh Josva Josh
+nb Judg Dommerne Judg
+nb Ruth Rut Rut
+nb 1Sam 1. Samuelsbok 1Sam
+nb 2Sam 2. Samuelsbok 2Sam
+nb 1Kgs 1. Kongebok 1Kgs
+nb 2Kgs 2. Kongebok 2Kgs
+nb 1Chr 1. Krønikebok 1Chr
+nb 2Chr 2. Krønikebok 2Chr
+nb Ezra Esra Esra
+nb Neh Nehemja Neh
+nb Esth Ester Esth
+nb Job Job Job
+nb Ps Salmene Ps
+nb Prov Ordspråkene Prov
+nb Eccl Forkynneren Eccl
+nb Song Høysangen Song
+nb Isa Jesaja Isa
+nb Jer Jeremia Jer
+nb Lam Klagesangene Lam
+nb Ezek Esekiel Ezek
+nb Dan Daniel Dan
+nb Hos Hosea Hos
+nb Joel Joel Joel
+nb Amos Amos Amos
+nb Obad Obadja Obad
+nb Jonah Jona Jona
+nb Mic Mika Mic
+nb Nah Nahum Nah
+nb Hab Habakkuk Hab
+nb Zeph Sefanja Zeph
+nb Hag Haggai Hag
+nb Zech Sakarja Zech
+nb Mal Malaki Mal
+nb Matt Matteus Matt
+nb Mark Markus Markus
+nb Luke Lukas Lukas
+nb John Johannes Johannes
+nb Acts Apostlenes gjerninger Apostlenes gjerninger
+nb Rom Romerne Rom
+nb 1Cor 1. Korinter 1Cor
+nb 2Cor 2. Korinter 2Cor
+nb Gal Galaterne Gal
+nb Eph Efeserne Eph
+nb Phil Filipperne Phil
+nb Col Kolosserne Col
+nb 1Thess 1. Tessaloniker 1Thess
+nb 2Thess 2. Tessaloniker 2Thess
+nb 1Tim 1. Timoteus 1Tim
+nb 2Tim 2. Timoteus 2Tim
+nb Titus Titus Titus
+nb Phlm Filemon Phlm
+nb Heb Hebreerne Heb
+nb Jas Jakob Jas
+nb 1Pet 1. Peter 1Pet
+nb 2Pet 2. Peter 2Pet
+nb 1John 1. Johannes 1John
+nb 2John 2. Johannes 2John
+nb 3John 3. Johannes 3John
+nb Jude Judas Judas
+nb Rev Johannes' åpenbaring Rev
+nb 1Esd I Esdras 1Esd
+nb 2Esd II Esdras 2Esd
+nb Tob Tobit Tob
+nb Jdt Judith Jdt
+nb AddEsth Additions to Esther AddEsth
+nb Wis Wisdom Wis
+nb Sir Sirach Sir
+nb Bar Baruch Bar
+nb PrAzar Prayer of Azariah PrAzar
+nb Sus Susanna Sus
+nb Bel Bel and the Dragon Bel
+nb PrMan Prayer of Manasses PrMan
+nb 1Macc I Maccabees 1Macc
+nb 2Macc II Maccabees 2Macc
+nb EsthGr Esther (Greek) EsthGr
+nb AddPs Additional Psalm AddPs
+nb 3Macc III Maccabees 3Macc
+nb 4Macc IV Maccabees 4Macc
+nb EpJer Epistle of Jeremiah EpJer
+nb EpLao Laodiceans EpLao
+nb AddDan Additions to Daniel AddDan
+nb PssSol Psalms of Solomon PssSol
+nb 1En I Enoch 1En
+nb Odes Odes Odes
+nb FVD Fourteenth Vision of Daniel FVD
+nl Gen Genesis Gen
+nl Exod Exodus Ex
+nl Lev Leviticus Lev
+nl Num Numeri Num
+nl Deut Deuteronomium Deut
+nl Josh Jozua Joz
+nl Judg Rechters Rech
+nl Ruth Ruth Ruth
+nl 1Sam 1 Samuël 1 Sam
+nl 2Sam 2 Samuël 2 Sam
+nl 1Kgs 1 Koningen 1 Kon
+nl 2Kgs 2 Koningen 2 Kon
+nl 1Chr 1 Kronieken 1 Kr
+nl 2Chr 2 Kronieken 2 Kr
+nl Ezra Ezra Ezra
+nl Neh Nehemia Neh
+nl Esth Ester Est
+nl Job Job Job
+nl Ps Psalmen Ps
+nl Prov Spreuken Spr
+nl Eccl Prediker Pr
+nl Song Hooglied Hl
+nl Isa Jesaja Jes
+nl Jer Jeremia Jer
+nl Lam Klaagliederen Klaagl
+nl Ezek Ezechiël Ez
+nl Dan Daniël Dan
+nl Hos Hosea Hos
+nl Joel Joël Joël
+nl Amos Amos Am
+nl Obad Obadja Ob
+nl Jonah Jona Jona
+nl Mic Micha Mi
+nl Nah Nahum Nah
+nl Hab Habakkuk Hab
+nl Zeph Sefanja Sef
+nl Hag Haggai Hag
+nl Zech Zacharia Zach
+nl Mal Maleachi Mal
+nl Matt Mattheüs Mt
+nl Mark Marcus Mar
+nl Luke Lucas Luc
+nl John Johannes Joh
+nl Acts Handelingen Hand
+nl Rom Romeinen Rom
+nl 1Cor 1 Corintiërs 1 Kor
+nl 2Cor 2 Corintiërs 2 Kor
+nl Gal Galaten Gal
+nl Eph Efeziërs Ef
+nl Phil Philippenzen Fil
+nl Col Kolossenzen Kol
+nl 1Thess 1 Tessalonisenzen 1 Tess
+nl 2Thess 2 Tessalonisenzen 2 Tess
+nl 1Tim 1 Timoteüs 1 Tim
+nl 2Tim 2 Timoteüs 2 Tim
+nl Titus Titus Tit
+nl Phlm Filemon Filem
+nl Heb Hebreeën Heb
+nl Jas Jacobus Jac
+nl 1Pet 1 Petrus 1 Petr
+nl 2Pet 2 Petrus 2 Petr
+nl 1John 1 Johannes 1 Joh
+nl 2John 2 Johannes 2 Joh
+nl 3John 3 Johannes 3 Joh
+nl Jude Judas Judas
+nl Rev Openbaring Apok
+nl 1Esd 3 Ezra 3 Ezra
+nl 2Esd 4 Ezra 4 Ezra
+nl Tob Tobit Tob
+nl Jdt Judit Jud
+nl AddEsth Toevoegingen aan Ester ToevEst
+nl Wis Wijsheid Wijsh
+nl Sir Ecclesiasticus Sir
+nl Bar Baruch Bar
+nl PrAzar Gebed van Azarja GebAzar
+nl Sus Suzanna Suz
+nl Bel Bel en de draak Bel
+nl PrMan Gebed van Manasse Man
+nl 1Macc 1 Maccabeeën 1 Mac
+nl 2Macc 2 Maccabeeën 2 Mac
+nl EsthGr Ester (Grieks) Est
+nl AddPs Bijkomende Psalm ToevPs
+nl 3Macc 3 Maccabeeën 3 Mac
+nl 4Macc 4 Maccabeeën 4 Mac
+nl EpJer Brief van Jeremia BrJer
+nl EpLao Laodiceërs Laod
+nl AddDan Toevoegingen aan Daniël ToevDan
+nl PssSol Psalmen van Salomo PssSol
+nl 1En I Enoch Hen
+nl Odes Odes van Salomo Odes van Salomo
+nl FVD Fourteenth Vision of Daniel FVD
+no Gen 1. Mosebok Gen
+no Exod 2. Mosebok Exod
+no Lev 3. Mosebok Lev
+no Num 4. Mosebok Num
+no Deut 5. Mosebok Deut
+no Josh Josva Josh
+no Judg Dommerne Judg
+no Ruth Rut Rut
+no 1Sam 1. Samuelsbok 1Sam
+no 2Sam 2. Samuelsbok 2Sam
+no 1Kgs 1. Kongebok 1Kgs
+no 2Kgs 2. Kongebok 2Kgs
+no 1Chr 1. Krønikebok 1Chr
+no 2Chr 2. Krønikebok 2Chr
+no Ezra Esra Esra
+no Neh Nehemja Neh
+no Esth Ester Esth
+no Job Job Job
+no Ps Salmene Ps
+no Prov Ordspråkene Prov
+no Eccl Forkynneren Eccl
+no Song Høysangen Song
+no Isa Jesaja Isa
+no Jer Jeremia Jer
+no Lam Klagesangene Lam
+no Ezek Esekiel Ezek
+no Dan Daniel Dan
+no Hos Hosea Hos
+no Joel Joel Joel
+no Amos Amos Amos
+no Obad Obadja Obad
+no Jonah Jona Jona
+no Mic Mika Mic
+no Nah Nahum Nah
+no Hab Habakkuk Hab
+no Zeph Sefanja Zeph
+no Hag Haggai Hag
+no Zech Sakarja Zech
+no Mal Malaki Mal
+no Matt Matteus Matt
+no Mark Markus Markus
+no Luke Lukas Lukas
+no John Johannes Johannes
+no Acts Apostlenes gjerninger Apostlenes gjerninger
+no Rom Romerne Rom
+no 1Cor 1. Korinter 1Cor
+no 2Cor 2. Korinter 2Cor
+no Gal Galaterne Gal
+no Eph Efeserne Eph
+no Phil Filipperne Phil
+no Col Kolosserne Col
+no 1Thess 1. Tessaloniker 1Thess
+no 2Thess 2. Tessaloniker 2Thess
+no 1Tim 1. Timoteus 1Tim
+no 2Tim 2. Timoteus 2Tim
+no Titus Titus Titus
+no Phlm Filemon Phlm
+no Heb Hebreerne Heb
+no Jas Jakob Jas
+no 1Pet 1. Peter 1Pet
+no 2Pet 2. Peter 2Pet
+no 1John 1. Johannes 1John
+no 2John 2. Johannes 2John
+no 3John 3. Johannes 3John
+no Jude Judas Judas
+no Rev Johannes' åpenbaring Rev
+no 1Esd I Esdras 1Esd
+no 2Esd II Esdras 2Esd
+no Tob Tobit Tob
+no Jdt Judith Jdt
+no AddEsth Additions to Esther AddEsth
+no Wis Wisdom Wis
+no Sir Sirach Sir
+no Bar Baruch Bar
+no PrAzar Prayer of Azariah PrAzar
+no Sus Susanna Sus
+no Bel Bel and the Dragon Bel
+no PrMan Prayer of Manasses PrMan
+no 1Macc I Maccabees 1Macc
+no 2Macc II Maccabees 2Macc
+no EsthGr Esther (Greek) EsthGr
+no AddPs Additional Psalm AddPs
+no 3Macc III Maccabees 3Macc
+no 4Macc IV Maccabees 4Macc
+no EpJer Epistle of Jeremiah EpJer
+no EpLao Laodiceans EpLao
+no AddDan Additions to Daniel AddDan
+no PssSol Psalms of Solomon PssSol
+no 1En I Enoch 1En
+no Odes Odes Odes
+no FVD Fourteenth Vision of Daniel FVD
+pl Gen Rodzaju Rdz
+pl Exod Wyjścia Wj
+pl Lev Kapłańska Kpł
+pl Num Liczb Lb
+pl Deut Powtórzonego Prawa Pwt
+pl Josh Jozuego Joz
+pl Judg Sędziów Sdz
+pl Ruth Rut Rt
+pl 1Sam 1 Samuela 1Sm
+pl 2Sam 2 Samuela 2Sm
+pl 1Kgs 1 Królewska 1Krl
+pl 2Kgs 2 Królewska 2Krl
+pl 1Chr 1 Kronik 1Krn
+pl 2Chr 2 Kronik 2Krn
+pl Ezra Ezdrasza Ezd
+pl Neh Nehemiasza Ne
+pl Esth Estery Est
+pl Job Hioba Hi
+pl Ps Psalmów Ps
+pl Prov Przysłów Prz
+pl Eccl Koheleta Kaz
+pl Song Pieśni nad pieśniami Pnp
+pl Isa Izajasza Iz
+pl Jer Jeremiasza Jr
+pl Lam Lamentacje Lm
+pl Ezek Ezechiela Ez
+pl Dan Daniela Dn
+pl Hos Ozeasza Oz
+pl Joel Joela Jl
+pl Amos Amosa Am
+pl Obad Abdiasza Ab
+pl Jonah Jonasza Jon
+pl Mic Micheasza Mi
+pl Nah Nahuma Na
+pl Hab Habakuka Ha
+pl Zeph Sofoniasza So
+pl Hag Aggeusza Ag
+pl Zech Zachariasza Za
+pl Mal Malachiasza Ml
+pl Matt Mateusza Mt
+pl Mark Marka Mk
+pl Luke Łukasza Łk
+pl John Jana J
+pl Acts Dzieje Dz
+pl Rom Rzymian Rz
+pl 1Cor 1 Koryntian 1Kor
+pl 2Cor 2 Koryntian 2Kor
+pl Gal Galatów Ga
+pl Eph Efezjan Ef
+pl Phil Filipian Flp
+pl Col Kolosan Kol
+pl 1Thess 1 Tesaloniczan 1Tes
+pl 2Thess 2 Tesaloniczan 2Tes
+pl 1Tim 1 Tymoteusza 1Tm
+pl 2Tim 2 Tymoteusza 2Tm
+pl Titus Tytusa Tt
+pl Phlm Filemona Flm
+pl Heb Hebrajczyków Hbr
+pl Jas Jakuba Jk
+pl 1Pet 1 Piotra 1P
+pl 2Pet 2 Piotra 2P
+pl 1John 1 Jana 1J
+pl 2John 2 Jana 2J
+pl 3John 3 Jana 3J
+pl Jude Judy Jud
+pl Rev Apokalipsa Obj
+pl 1Esd I Esdras 3 Esd
+pl 2Esd II Esdras 4 Esd
+pl Tob Tobit Tob
+pl Jdt Judith Jdt
+pl AddEsth Additions to Esther AddEst
+pl Wis Wisdom Sag
+pl Sir Sirach Sir
+pl Bar Baruch Bar
+pl PrAzar Prayer of Azariah PrAzar
+pl Sus Susanna Suz
+pl Bel Bel and the Dragon Bel
+pl PrMan Prayer of Manasses Man
+pl 1Macc I Maccabees 1Macc
+pl 2Macc II Maccabees 2 M
+pl EsthGr Esther (Greek) Estgrec
+pl AddPs Additional Psalm Ps 151
+pl 3Macc III Maccabees 3 M
+pl 4Macc IV Maccabees 4 M
+pl EpJer Epistle of Jeremiah LtJr
+pl EpLao Laodiceans Laod
+pl AddDan Additions to Daniel AddDan
+pl PssSol Psalms of Solomon PssSol
+pl 1En I Enoch Hén
+pl Odes Odes Odes
+pl FVD Fourteenth Vision of Daniel FVD
+pon Gen SENESIS Gen
+pon Exod EKSODUS Exod
+pon Lev LIPAI Lev
+pon Num NEMPE KAN Num
+pon Deut DEUDERONOMI Deut
+pon Josh SOSUA Josh
+pon Judg SOUNKOPWUNG KAN Judg
+pon Ruth RUD RUD
+pon 1Sam KEIEUN SAMUEL 1Sam
+pon 2Sam KERIAUN SAMUEL 2Sam
+pon 1Kgs KEIEUN NANMWARKI KAN 1Kgs
+pon 2Kgs KERIAUN NANMWARKI KAN 2Kgs
+pon 1Chr KEIEUN KRONIKEL 1Chr
+pon 2Chr KERIAUN KRONIKEL 2Chr
+pon Ezra ESRA ESRA
+pon Neh NEHMAIA Neh
+pon Esth ESTER Esth
+pon Job SOHP SOHP
+pon Ps MELKAHKA KAN Ps
+pon Prov LEPIN PADAHK AUDAPAN KAN Prov
+pon Eccl EKLESIADES Eccl
+pon Song MELKAHKAHN MELKAHKA KAN Song
+pon Isa AISEIA Isa
+pon Jer SEREMAIA Jer
+pon Lam KOUL KEDEPWIDEPW KAN Lam
+pon Ezek ESEKIEL Ezek
+pon Dan DANIEL Dan
+pon Hos OSEIA Hos
+pon Joel SOEL SOEL
+pon Amos EIMWOS EIMWOS
+pon Obad OPADAIA Obad
+pon Jonah SONA SONA
+pon Mic MAIKA Mic
+pon Nah NAHUM Nah
+pon Hab APAKUK Hab
+pon Zeph SEPANAIA Zeph
+pon Hag AKKAI Hag
+pon Zech SEKARAIA Zech
+pon Mal MALAKAI Mal
+pon Matt MADIU Matt
+pon Mark MARK MARK
+pon Luke LUK LUK
+pon John SOHN SOHN
+pon Acts WIEWIA KAN WIEWIA KAN
+pon Rom ROM Rom
+pon 1Cor 1 KORINT 1Cor
+pon 2Cor 2 KORINT 2Cor
+pon Gal KALESIA Gal
+pon Eph EPISOS Eph
+pon Phil PILIPAI Phil
+pon Col KOLOSE Col
+pon 1Thess 1 DESELONIKA 1Thess
+pon 2Thess 2 DESELONIKA 2Thess
+pon 1Tim 1 TIMOTY 1Tim
+pon 2Tim 2 TIMOTY 2Tim
+pon Titus TAITUS TAITUS
+pon Phlm PAILIMWON Phlm
+pon Heb IPRU Heb
+pon Jas SEIMS Jas
+pon 1Pet 1 PITER 1Pet
+pon 2Pet 2 PITER 2Pet
+pon 1John 1 SOHN 1John
+pon 2John 2 SOHN 2John
+pon 3John 3 SOHN 3John
+pon Jude SUD SUD
+pon Rev KAUDIAHL Rev
+pon 1Esd I Esdras 1Esd
+pon 2Esd II Esdras 2Esd
+pon Tob Tobit Tob
+pon Jdt Judith Jdt
+pon AddEsth Additions to Esther AddEsth
+pon Wis Wisdom Wis
+pon Sir Sirach Sir
+pon Bar Baruch Bar
+pon PrAzar Prayer of Azariah PrAzar
+pon Sus Susanna Sus
+pon Bel Bel and the Dragon Bel
+pon PrMan Prayer of Manasses PrMan
+pon 1Macc I Maccabees 1Macc
+pon 2Macc II Maccabees 2Macc
+pon EsthGr Esther (Greek) EsthGr
+pon AddPs Additional Psalm AddPs
+pon 3Macc III Maccabees 3Macc
+pon 4Macc IV Maccabees 4Macc
+pon EpJer Epistle of Jeremiah EpJer
+pon EpLao Laodiceans EpLao
+pon AddDan Additions to Daniel AddDan
+pon PssSol Psalms of Solomon PssSol
+pon 1En I Enoch 1En
+pon Odes Odes Odes
+pon FVD Fourteenth Vision of Daniel FVD
+pt Gen Génesis Gn
+pt Exod Êxodo Ex
+pt Lev Levítico Lv
+pt Num Números Nm
+pt Deut Deuteronómio Dt
+pt Josh Josué Js
+pt Judg Juízes Jz
+pt Ruth Rute Rt
+pt 1Sam 1 Samuel 1 Sm
+pt 2Sam 2 Samuel 2 Sm
+pt 1Kgs 1 Reis 1 Rs
+pt 2Kgs 2 Reis 2 Rs
+pt 1Chr 1 Crónicas 1 Cr
+pt 2Chr 2 Crónicas 2 Cr
+pt Ezra Esdras Esd
+pt Neh Neemias Ne
+pt Esth Ester Est
+pt Job Job Jb
+pt Ps Salmos Sl
+pt Prov Provérbios Pr
+pt Eccl Eclesiastes Ecl
+pt Song Cântico dos Cânticos Ct
+pt Isa Isaías Is
+pt Jer Jeremias Jr
+pt Lam Lamentações Lm
+pt Ezek Ezequiel Ez
+pt Dan Daniel Dn
+pt Hos Oseias Os
+pt Joel Joel Jl
+pt Amos Amós Am
+pt Obad Abdias Abd
+pt Jonah Jonas Jn
+pt Mic Miqueias Mq
+pt Nah Naum Na
+pt Hab Habacuc Hab
+pt Zeph Sofonias Sf
+pt Hag Ageu Ag
+pt Zech Zacarias Zc
+pt Mal Malaquias Ml
+pt Matt Mateus Mt
+pt Mark Marcos Mc
+pt Luke Lucas Lc
+pt John João Jo
+pt Acts Atos dos Apóstolos At
+pt Rom Romanos Rm
+pt 1Cor 1 Coríntios 1 Cor
+pt 2Cor 2 Coríntios 2 Cor
+pt Gal Gálatas Gl
+pt Eph Efésios Ef
+pt Phil Filipenses Fl
+pt Col Colossenses Cl
+pt 1Thess 1 Tessalonicenses 1 Ts
+pt 2Thess 2 Tessalonicenses 2 Ts
+pt 1Tim 1 Timóteo 1 Tm
+pt 2Tim 2 Timóteo 2 Tm
+pt Titus Tito Tt
+pt Phlm Filémon Flm
+pt Heb Hebreus Heb
+pt Jas Tiago Tg
+pt 1Pet 1 Pedro 1 Pe
+pt 2Pet 2 Pedro 2 Pe
+pt 1John 1 João 1 Jo
+pt 2John 2 João 2 Jo
+pt 3John 3 João 3 Jo
+pt Jude Judas Jd
+pt Rev Apocalipse Ap
+pt 1Esd 1 Esdras 1 Esd
+pt 2Esd 2 Esdras 2 Esd
+pt Tob Tobite Tb
+pt Jdt Judite Jdt
+pt AddEsth Additions to Ester AddEst
+pt Wis Sabedoria Sb
+pt Sir Ben Sira Sir
+pt Bar Baruc Br
+pt PrAzar Prayer of Azariah PrAzar
+pt Sus Susanna Sus
+pt Bel Bel and the Dragon Bel
+pt PrMan Prayer of Manasses PrMan
+pt 1Macc 1 Macabeus 1 Mac
+pt 2Macc 2 Macabeus 2 Mac
+pt EsthGr Esther (Greek) EsthGr
+pt AddPs Additional Psalm AddPs
+pt 3Macc III Maccabees 3Macc
+pt 4Macc IV Maccabees 4Macc
+pt EpJer Epistle of Jeremiah EpJer
+pt EpLao Laodiceans EpLao
+pt AddDan Additions to Daniel AddDan
+pt PssSol Psalms of Solomon PssSol
+pt 1En I Enoch 1En
+pt Odes Odes Odes
+pt FVD Fourteenth Vision of Daniel FVD
+pt_BR Gen Gênesis Gn
+pt_BR Exod Êxodo Ex
+pt_BR Lev Levítico Lv
+pt_BR Num Números Nm
+pt_BR Deut Deuteronômio Dt
+pt_BR Josh Josué Js
+pt_BR Judg Juízes Jz
+pt_BR Ruth Rute Rt
+pt_BR 1Sam 1 Samuel 1 Sm
+pt_BR 2Sam 2 Samuel 2 Sm
+pt_BR 1Kgs 1 Reis 1 Rs
+pt_BR 2Kgs 2 Reis 2 Rs
+pt_BR 1Chr 1 Crônicas 1 Cr
+pt_BR 2Chr 2 Crônicas 2 Cr
+pt_BR Ezra Esdras Esd
+pt_BR Neh Neemias Ne
+pt_BR Esth Ester Est
+pt_BR Job Jó Jb
+pt_BR Ps Salmos Sl
+pt_BR Prov Provérbios Pr
+pt_BR Eccl Eclesiastes Ecl
+pt_BR Song Cântico dos Cânticos Ct
+pt_BR Isa Isaías Is
+pt_BR Jer Jeremias Jr
+pt_BR Lam Lamentações Lm
+pt_BR Ezek Ezequiel Ez
+pt_BR Dan Daniel Dn
+pt_BR Hos Oséias Os
+pt_BR Joel Joel Jl
+pt_BR Amos Amós Am
+pt_BR Obad Obadias Abd
+pt_BR Jonah Jonas Jn
+pt_BR Mic Miquéias Mq
+pt_BR Nah Naum Na
+pt_BR Hab Habacuque Hab
+pt_BR Zeph Sofonias Sf
+pt_BR Hag Ageu Ag
+pt_BR Zech Zacarias Zc
+pt_BR Mal Malaquias Ml
+pt_BR Matt Mateus Mt
+pt_BR Mark Marcos Mc
+pt_BR Luke Lucas Lc
+pt_BR John João Jo
+pt_BR Acts Atos At
+pt_BR Rom Romanos Rm
+pt_BR 1Cor 1 Coríntios 1 Cor
+pt_BR 2Cor 2 Coríntios 2 Cor
+pt_BR Gal Gálatas Gl
+pt_BR Eph Efésios Ef
+pt_BR Phil Filipenses Fl
+pt_BR Col Colossenses Cl
+pt_BR 1Thess 1 Tessalonicenses 1 Ts
+pt_BR 2Thess 2 Tessalonicenses 2 Ts
+pt_BR 1Tim 1 Timóteo 1 Tm
+pt_BR 2Tim 2 Timóteo 2 Tm
+pt_BR Titus Tito Tt
+pt_BR Phlm Filemon Flm
+pt_BR Heb Hebreus Heb
+pt_BR Jas Tiago Tg
+pt_BR 1Pet 1 Pedro 1 Pe
+pt_BR 2Pet 2 Pedro 2 Pe
+pt_BR 1John 1 João 1 Jo
+pt_BR 2John 2 João 2 Jo
+pt_BR 3John 3 João 3 Jo
+pt_BR Jude Judas Jd
+pt_BR Rev Apocalipse Ap
+pt_BR 1Esd 1 Esdras 1 Esd
+pt_BR 2Esd 2 Esdras 2 Esd
+pt_BR Tob Tobite Tb
+pt_BR Jdt Judite Jdt
+pt_BR AddEsth Additions to Ester AddEst
+pt_BR Wis Sabedoria Sb
+pt_BR Sir Ben Sira Sir
+pt_BR Bar Baruc Br
+pt_BR PrAzar Prayer of Azariah PrAzar
+pt_BR Sus Susanna Sus
+pt_BR Bel Bel and the Dragon Bel
+pt_BR PrMan Prayer of Manasses PrMan
+pt_BR 1Macc 1 Macabeus 1 Mac
+pt_BR 2Macc 2 Macabeus 2 Mac
+pt_BR EsthGr Esther (Greek) EsthGr
+pt_BR AddPs Additional Psalm AddPs
+pt_BR 3Macc III Maccabees 3Macc
+pt_BR 4Macc IV Maccabees 4Macc
+pt_BR EpJer Epistle of Jeremiah EpJer
+pt_BR EpLao Laodiceans EpLao
+pt_BR AddDan Additions to Daniel AddDan
+pt_BR PssSol Psalms of Solomon PssSol
+pt_BR 1En I Enoch 1En
+pt_BR Odes Odes Odes
+pt_BR FVD Fourteenth Vision of Daniel FVD
+ro Gen Geneza Gen
+ro Exod Exodul Exod
+ro Lev Leviticul Lev
+ro Num Numeri Num
+ro Deut Deuteronom Deut
+ro Josh Iosua Josh
+ro Judg Judecătorii Judg
+ro Ruth Rut Rut
+ro 1Sam 1 Samuel 1Sam
+ro 2Sam 2 Samuel 2Sam
+ro 1Kgs 1 Împăraţilor 1Kgs
+ro 2Kgs 2 Împăraţilor 2Kgs
+ro 1Chr 1 Cronicilor 1Chr
+ro 2Chr 2 Cronicilor 2Chr
+ro Ezra Ezra Ezra
+ro Neh Neemia Neh
+ro Esth Estera Esth
+ro Job Iov Iov
+ro Ps Psalmii Ps
+ro Prov Proverbele Prov
+ro Eccl Eclesiastul Eccl
+ro Song Cântarea Cântărilor Song
+ro Isa Isaia Isa
+ro Jer Ieremia Jer
+ro Lam Plângerile Lam
+ro Ezek Ezechiel Ezek
+ro Dan Daniel Dan
+ro Hos Osea Hos
+ro Joel Ioel Ioel
+ro Amos Amos Amos
+ro Obad Obadia Obad
+ro Jonah Iona Iona
+ro Mic Mica Mic
+ro Nah Naum Nah
+ro Hab Habacuc Hab
+ro Zeph Ţefania Zeph
+ro Hag Hagai Hag
+ro Zech Zaharia Zech
+ro Mal Maleahi Mal
+ro Matt Matei Matt
+ro Mark Marcu Marcu
+ro Luke Luca Luca
+ro John Ioan Ioan
+ro Acts Faptele Apostolilor Faptele Apostolilor
+ro Rom Romani Rom
+ro 1Cor 1 Corinteni 1Cor
+ro 2Cor 2 Corinteni 2Cor
+ro Gal Galateni Gal
+ro Eph Efeseni Eph
+ro Phil Filipeni Phil
+ro Col Coloseni Col
+ro 1Thess 1 Tesaloniceni 1Thess
+ro 2Thess 2 Tesaloniceni 2Thess
+ro 1Tim 1 Timotei 1Tim
+ro 2Tim 2 Timotei 2Tim
+ro Titus Tit Tit
+ro Phlm Filimon Phlm
+ro Heb Evrei Heb
+ro Jas Iacov Jas
+ro 1Pet 1 Petru 1Pet
+ro 2Pet 2 Petru 2Pet
+ro 1John 1 Ioan 1John
+ro 2John 2 Ioan 2John
+ro 3John 3 Ioan 3John
+ro Jude Iuda Iuda
+ro Rev Apocalipsa Rev
+ro 1Esd I Esdras 1Esd
+ro 2Esd II Esdras 2Esd
+ro Tob Tobit Tob
+ro Jdt Judith Jdt
+ro AddEsth Additions to Esther AddEsth
+ro Wis Wisdom Wis
+ro Sir Sirach Sir
+ro Bar Baruch Bar
+ro PrAzar Prayer of Azariah PrAzar
+ro Sus Susanna Sus
+ro Bel Bel and the Dragon Bel
+ro PrMan Prayer of Manasses PrMan
+ro 1Macc I Maccabees 1Macc
+ro 2Macc II Maccabees 2Macc
+ro EsthGr Esther (Greek) EsthGr
+ro AddPs Additional Psalm AddPs
+ro 3Macc III Maccabees 3Macc
+ro 4Macc IV Maccabees 4Macc
+ro EpJer Epistle of Jeremiah EpJer
+ro EpLao Laodiceans EpLao
+ro AddDan Additions to Daniel AddDan
+ro PssSol Psalms of Solomon PssSol
+ro 1En I Enoch 1En
+ro Odes Odes Odes
+ro FVD Fourteenth Vision of Daniel FVD
+ru Gen Бытие Быт
+ru Exod Исход Исх
+ru Lev Левит Лев
+ru Num Числа Чис
+ru Deut Второзаконие Втор
+ru Josh Иисус Навин Нав
+ru Judg Судьи Суд
+ru Ruth Руфь Руф
+ru 1Sam 1 Царств 1Цар
+ru 2Sam 2 Царств 2Цар
+ru 1Kgs 3 Царств 3Цар
+ru 2Kgs 4 Царств 4Цар
+ru 1Chr 1 Паралипоменон 1Пар
+ru 2Chr 2 Паралипоменон 2Пар
+ru Ezra Ездра Езд
+ru Neh Неемия Неем
+ru Esth Есфирь Есф
+ru Job Иов Иов
+ru Ps Псалтирь Пс
+ru Prov Притчи Прит
+ru Eccl Екклесиаст Еккл
+ru Song Песня Песней Песн
+ru Isa Исаия Ис
+ru Jer Иеремия Иер
+ru Lam Плач Иеремии Плач
+ru Ezek Иезекииль Иез
+ru Dan Даниил Дан
+ru Hos Осия Ос
+ru Joel Иоиль Иоил
+ru Amos Амос Ам
+ru Obad Авдий Авд
+ru Jonah Иона Ион
+ru Mic Михей Мих
+ru Nah Наум Наум
+ru Hab Аввакум Авв
+ru Zeph Софония Соф
+ru Hag Аггей Агг
+ru Zech Захария Зах
+ru Mal Малахия Мал
+ru Matt Матфея Мф
+ru Mark Марка Мк
+ru Luke Луки Лк
+ru John Иоанна Ин
+ru Acts Деяния Деян
+ru Rom Римлянам Рим
+ru 1Cor 1 Коринфянам 1Кор
+ru 2Cor 2 Коринфянам 2Кор
+ru Gal Галатам Гал
+ru Eph Ефесянам Еф
+ru Phil Филиппийцам Флп
+ru Col Колоссянам Кол
+ru 1Thess 1 Фессалоникийцам 1Фес
+ru 2Thess 2 Фессалоникийцам 2Фес
+ru 1Tim 1 Тимофею 1Тим
+ru 2Tim 2 Тимофею 2Тим
+ru Titus Титу Тит
+ru Phlm Филимону Флм
+ru Heb Евреям Евр
+ru Jas Иакова Иак
+ru 1Pet 1 Петра 1Пет
+ru 2Pet 2 Петра 2Пет
+ru 1John 1 Иоанна 1Ин
+ru 2John 2 Иоанна 2Ин
+ru 3John 3 Иоанна 3Ин
+ru Jude Иуды Иуд
+ru Rev Откровение Откр
+ru 1Esd 2 Ездры 2 Езд
+ru 2Esd 3 Ездры 3 Езд
+ru Tob Товита Тов
+ru Jdt Иудифь Юдифь
+ru AddEsth Additions to Esther AddEsth
+ru Wis Премудрость Соломона Прем
+ru Sir Сирах Сир
+ru Bar Варуха Вар
+ru PrAzar Prayer of Azariah PrAzar
+ru Sus Susanna Sus
+ru Bel Bel and the Dragon Bel
+ru PrMan Молитва Манассии Ман
+ru 1Macc 1 Маккавейская 1 Мак
+ru 2Macc 2 Маккавейская 2 Мак
+ru EsthGr Esther (Greek) EsthGr
+ru AddPs Additional Psalm AddPs
+ru 3Macc 3 Маккавейская 3 мак
+ru 4Macc IV Maccabees 4 мак
+ru EpJer Послание Иеремии ПослИер
+ru EpLao Laodiceans EpLao
+ru AddDan Additions to Daniel AddDan
+ru PssSol Psalms of Solomon PssSol
+ru 1En I Enoch 1En
+ru Odes Odes Odes
+ru FVD Fourteenth Vision of Daniel FVD
+sk Gen Genezis Gn
+sk Exod Exodus Ex
+sk Lev Levitikus Lv
+sk Num Numeri Nm
+sk Deut Deuteronómium Dt
+sk Josh Jozue Joz
+sk Judg Sudcov Sdc
+sk Ruth Rút Rút
+sk 1Sam 1 Samuelova 1Sam
+sk 2Sam 2 Samuelova 2Sam
+sk 1Kgs 1 kráľov 1Krľ
+sk 2Kgs 2 kráľov 2Krľ
+sk 1Chr 1 kroník 1Krn
+sk 2Chr 2 kroník 2Krn
+sk Ezra Ezdráš Ezd
+sk Neh Nehemiáš Neh
+sk Esth Ester Est
+sk Job Jób Jób
+sk Ps Žalmy Ž
+sk Prov Príslovia Prís
+sk Eccl Kohelet/Kazateľ Koh
+sk Song Veľpieseň Vľp
+sk Isa Izaiáš Iz
+sk Jer Jeremiáš Jer
+sk Lam Náreky Nár
+sk Ezek Ezechiel Ez
+sk Dan Daniel Dan
+sk Hos Ozeáš Oz
+sk Joel Joel Joel
+sk Amos Ámos Am
+sk Obad Abdiáš Abd
+sk Jonah Jonáš Jon
+sk Mic Micheáš Mich
+sk Nah Nahum Nah
+sk Hab Habakuk Hab
+sk Zeph Sofoniáš Sof
+sk Hag Aggeus Ag
+sk Zech Zachariáš Zach
+sk Mal Malachiáš Mal
+sk Matt Matúš Mt
+sk Mark Marek Ml
+sk Luke Lukáš Lk
+sk John Ján Jn
+sk Acts Skutky Sk
+sk Rom Rimanom R
+sk 1Cor 1 Korinťanom 1K
+sk 2Cor 2 Korinťanom 2K
+sk Gal Galaťanom G
+sk Eph Efezanom Ef
+sk Phil Filipanom Flp
+sk Col Kolosanom Kol
+sk 1Thess 1 Tesaloničanom 1Tes
+sk 2Thess 2 Tesaloničanom 2Tes
+sk 1Tim 1 Timotejovi 1Tim
+sk 2Tim 2 Timotejovi 2Tim
+sk Titus Títovi Tít
+sk Phlm Filemonovi Filem
+sk Heb Hebrejom Hb
+sk Jas Jakubov Jk
+sk 1Pet 1 Petrov 1Pt
+sk 2Pet 2 Petrov 2Pt
+sk 1John 1 Jánov 1Jn
+sk 2John 2 Jánov 2Jn
+sk 3John 3 Jánov 3Jn
+sk Jude Júdov Júd
+sk Rev Zjavenie Jána Zj
+sk 1Esd 1 Ezdráša 1Ezd
+sk 2Esd 2 Ezdráša 2Ezd
+sk Tob Tobiáš Tob
+sk Jdt Judita Jdt
+sk AddEsth Prídavok k Esteri AddEsth
+sk Wis Múdrosti Múd
+sk Sir Sirachovcova Sir
+sk Bar Bárucha Bar
+sk PrAzar Modlitba Azariášova PrAzar
+sk Sus Zuzana Zuz
+sk Bel Bél a Drak Bel
+sk PrMan Modlitba Manasesa Man
+sk 1Macc 1 Machabejcov 1Mak
+sk 2Macc 2 Machabejcov 2Mak
+sk EsthGr Ester (gréc) Estgrec
+sk AddPs Ďalšie Žalmy PsAdd
+sk 3Macc 3 Machabejcov 3Mak
+sk 4Macc 4 Machabejcov 4Mak
+sk EpJer Epištola Jeremiášova EpJer
+sk EpLao Laodicejským EpLao
+sk AddDan Additions to Daniel AddDan
+sk PssSol Psalms of Solomon PssSol
+sk 1En I Enoch Hén
+sk Odes Odes Odes
+sk FVD Fourteenth Vision of Daniel FVD
+sl Gen Geneza Gen
+sl Exod Eksodus Eks
+sl Lev Levitik Lev
+sl Num Numeri Num
+sl Deut Devteronomij Dev
+sl Josh Jozue Joz
+sl Judg Sodniki Sod
+sl Ruth Ruta Rut
+sl 1Sam 1 Samuel 1Sam
+sl 2Sam 2 Samuel 2Sam
+sl 1Kgs 1 Kraljev 1Kr
+sl 2Kgs 2 Kraljev 2Kr
+sl 1Chr 1 Kroniska 1Krn
+sl 2Chr 2 Kroniska 2Krn
+sl Ezra Ezra Ezr
+sl Neh Nehemija Neh
+sl Esth Estera Est
+sl Job Job Job
+sl Ps Psalmi Ps
+sl Prov Pregovori Prg
+sl Eccl Pridigar Prd
+sl Song Visoka pesem Vp
+sl Isa Izaija Iz
+sl Jer Jeremija Jer
+sl Lam Zalostinke Žal
+sl Ezek Ezekiel Ezk
+sl Dan Daniel Dan
+sl Hos Ozej Oz
+sl Joel Joel Jl
+sl Amos Amos Am
+sl Obad Abdija Abd
+sl Jonah Jona Jon
+sl Mic Mihej Mih
+sl Nah Nahum Nah
+sl Hab Habakuk Hab
+sl Zeph Sofonija Sof
+sl Hag Agej Ag
+sl Zech Zaharija Zah
+sl Mal Malahija Mal
+sl Matt Matej Mt
+sl Mark Marko Mr
+sl Luke Luka Lk
+sl John Janez Jn
+sl Acts Dela Apd
+sl Rom Rimljanom Rim
+sl 1Cor 1 Korincanom 1Kor
+sl 2Cor 2 Korincanom 2Kor
+sl Gal Galacanom Gal
+sl Eph Efezanom Ef
+sl Phil Filipljanom Flp
+sl Col Kolosanom Kol
+sl 1Thess 1 Tesalonicanom 1Tes
+sl 2Thess 2 Tesalonicanom 2Tes
+sl 1Tim 1 Timotej 1Tim
+sl 2Tim 2 Timotej 2Tim
+sl Titus Tit Tit
+sl Phlm Filemon Flm
+sl Heb Hebrejcem Heb
+sl Jas Jakob Jak
+sl 1Pet 1 Peter 1Pt
+sl 2Pet 2 Peter 2Pt
+sl 1John 1 Janez 1Jn
+sl 2John 2 Janez 2Jn
+sl 3John 3 Janez 3Jn
+sl Jude Juda Jud
+sl Rev Razodetje Raz
+sl 1Esd I Esdras 1Ezd
+sl 2Esd II Esdras 2Ezd
+sl Tob Tobit Tob
+sl Jdt Judith Jdt
+sl AddEsth Additions to Esther EstD
+sl Wis Wisdom Mdr
+sl Sir Sirach Sir
+sl Bar Baruch Bar
+sl PrAzar Prayer of Azariah AzM
+sl Sus Susanna Suz
+sl Bel Bel and the Dragon BeZm
+sl PrMan Prayer of Manasses ManM
+sl 1Macc I Maccabees 1Macc
+sl 2Macc II Maccabees 2Mkb
+sl EsthGr Esther (Greek) EstGr
+sl AddPs Additional Psalm Ps151
+sl 3Macc III Maccabees 3Mkb
+sl 4Macc IV Maccabees 4Mkb
+sl EpJer Epistle of Jeremiah JerP
+sl EpLao Laodiceans PLaod
+sl AddDan Additions to Daniel DanD
+sl PssSol Psalms of Solomon PssSol
+sl 1En I Enoch 1En
+sl Odes Odes Odes
+sl FVD Fourteenth Vision of Daniel FVD
+sv Gen 1. Mosebok Gen
+sv Exod 2. Mosebok Exod
+sv Lev 3. Mosebok Lev
+sv Num 4. Mosebok Num
+sv Deut 5. Mosebok Deut
+sv Josh Josua Josh
+sv Judg Domarboken Judg
+sv Ruth Rut Rut
+sv 1Sam 1. Samuelsboken 1Sam
+sv 2Sam 2. Samuelsboken 2Sam
+sv 1Kgs 1. Kungaboken 1Kgs
+sv 2Kgs 2. Kungaboken 2Kgs
+sv 1Chr 1. Krönikeboken 1Chr
+sv 2Chr 2. Krönikeboken 2Chr
+sv Ezra Esra Esra
+sv Neh Nehemja Neh
+sv Esth Ester Esth
+sv Job Job Job
+sv Ps Psaltaren Ps
+sv Prov Ordspråksboken Prov
+sv Eccl Predikaren Eccl
+sv Song Höga Visan Song
+sv Isa Jesaja Isa
+sv Jer Jeremia Jer
+sv Lam Klagovisorna Lam
+sv Ezek Hesekiel Ezek
+sv Dan Daniel Dan
+sv Hos Hosea Hos
+sv Joel Joel Joel
+sv Amos Amos Amos
+sv Obad Obadja Obad
+sv Jonah Jona Jona
+sv Mic Mika Mic
+sv Nah Nahum Nah
+sv Hab Habackuk Hab
+sv Zeph Sefanja Zeph
+sv Hag Haggai Hag
+sv Zech Sakarja Zech
+sv Mal Malaki Mal
+sv Matt Matteus Matt
+sv Mark Markus Markus
+sv Luke Lukas Lukas
+sv John Johannes Johannes
+sv Acts Apostlagärningarna Apostlagärningarna
+sv Rom Romarbrevet Rom
+sv 1Cor 1. Korintierbrevet 1Cor
+sv 2Cor 2. Korintierbrevet 2Cor
+sv Gal Galaterbrevet Gal
+sv Eph Efesierbrevet Eph
+sv Phil Filipperbrevet Phil
+sv Col Kolosserbrevet Col
+sv 1Thess 1. Tessalonikerbrevet 1Thess
+sv 2Thess 2. Tessalonikerbrevet 2Thess
+sv 1Tim 1. Timoteusbrevet 1Tim
+sv 2Tim 2. Timoteusbrevet 2Tim
+sv Titus Brevet till Titus Brevet till Titus
+sv Phlm Brevet till Filemon Phlm
+sv Heb Hebreerbrevet Heb
+sv Jas Jakobs brev Jas
+sv 1Pet 1. Petrusbrevet 1Pet
+sv 2Pet 2. Petrusbrevet 2Pet
+sv 1John 1. Johannesbrevet 1John
+sv 2John 2. Johannesbrevet 2John
+sv 3John 3. Johannesbrevet 3John
+sv Jude Judas brev Judas brev
+sv Rev Uppenbarelseboken Rev
+sv 1Esd I Esdras 1Esd
+sv 2Esd II Esdras 2Esd
+sv Tob Tobit Tob
+sv Jdt Judith Jdt
+sv AddEsth Additions to Esther AddEsth
+sv Wis Wisdom Wis
+sv Sir Sirach Sir
+sv Bar Baruch Bar
+sv PrAzar Prayer of Azariah PrAzar
+sv Sus Susanna Sus
+sv Bel Bel and the Dragon Bel
+sv PrMan Prayer of Manasses PrMan
+sv 1Macc I Maccabees 1Macc
+sv 2Macc II Maccabees 2Macc
+sv EsthGr Esther (Greek) EsthGr
+sv AddPs Additional Psalm AddPs
+sv 3Macc III Maccabees 3Macc
+sv 4Macc IV Maccabees 4Macc
+sv EpJer Epistle of Jeremiah EpJer
+sv EpLao Laodiceans EpLao
+sv AddDan Additions to Daniel AddDan
+sv PssSol Psalms of Solomon PssSol
+sv 1En I Enoch 1En
+sv Odes Odes Odes
+sv FVD Fourteenth Vision of Daniel FVD
+th Gen ปฐมกาล Gen
+th Exod อพยพ Exod
+th Lev เลวีนิติ Lev
+th Num กันดารวิถี Num
+th Deut เฉลยธรรมบัญญัติ Deut
+th Josh โยชูวา Josh
+th Judg ผู้วินิจฉัย Judg
+th Ruth นางรูธ นางรูธ
+th 1Sam 1 ซามูเอล 1Sam
+th 2Sam 2 ซามูเอล 2Sam
+th 1Kgs 1 พงศ์กษัตริย์ 1Kgs
+th 2Kgs 2 พงศ์กษัตริย์ 2Kgs
+th 1Chr 1 พงศาวดาร 1Chr
+th 2Chr 2 พงศาวดาร 2Chr
+th Ezra เอสรา เอสรา
+th Neh เนหมีย์ Neh
+th Esth เอสเธอร์ Esth
+th Job โยบ โยบ
+th Ps สดุดี Ps
+th Prov สุภาษิต Prov
+th Eccl ปัญญาจารย์ Eccl
+th Song เพลงซาโลมอน Song
+th Isa อิสยาห์ Isa
+th Jer เยเรมีย์ Jer
+th Lam บทเพลงคร่ำครวญ Lam
+th Ezek เอเสเคียล Ezek
+th Dan ดาเนียล Dan
+th Hos โฮเชยา Hos
+th Joel โยเอล โยเอล
+th Amos อาโมส อาโมส
+th Obad โอบาดีห์ Obad
+th Jonah โยนาห์ โยนาห์
+th Mic มีคาห์ Mic
+th Nah นาฮูม Nah
+th Hab ฮาบากุก Hab
+th Zeph เศฟันยาห์ Zeph
+th Hag ฮักกัย Hag
+th Zech เศคาริยาห์ Zech
+th Mal มาลาคี Mal
+th Matt มัทธิว Matt
+th Mark มาระโก มาระโก
+th Luke ลูกา ลูกา
+th John ยอห์น ยอห์น
+th Acts กิจการ กิจการ
+th Rom โรม Rom
+th 1Cor 1 โครินธ์ 1Cor
+th 2Cor 2 โครินธ์ 2Cor
+th Gal กาลาเทีย Gal
+th Eph เอเฟซัส Eph
+th Phil ฟีลิปปี Phil
+th Col โคโลสี Col
+th 1Thess 1 เธสะโลนิกา 1Thess
+th 2Thess 2 เธสะโลนิกา 2Thess
+th 1Tim 1 ทิโมธี 1Tim
+th 2Tim 2 ทิโมธี 2Tim
+th Titus ทิตัส ทิตัส
+th Phlm ฟีเลโมน Phlm
+th Heb ฮีบรู Heb
+th Jas ยากอบ Jas
+th 1Pet 1 เปโตร 1Pet
+th 2Pet 2 เปโตร 2Pet
+th 1John 1 ยอห์น 1John
+th 2John 2 ยอห์น 2John
+th 3John 3 ยอห์น 3John
+th Jude ยูดาห์ ยูดาห์
+th Rev วิวรณ์ Rev
+th 1Esd I Esdras 1Esd
+th 2Esd II Esdras 2Esd
+th Tob Tobit Tob
+th Jdt Judith Jdt
+th AddEsth Additions to Esther AddEsth
+th Wis Wisdom Wis
+th Sir Sirach Sir
+th Bar Baruch Bar
+th PrAzar Prayer of Azariah PrAzar
+th Sus Susanna Sus
+th Bel Bel and the Dragon Bel
+th PrMan Prayer of Manasses PrMan
+th 1Macc I Maccabees 1Macc
+th 2Macc II Maccabees 2Macc
+th EsthGr Esther (Greek) EsthGr
+th AddPs Additional Psalm AddPs
+th 3Macc III Maccabees 3Macc
+th 4Macc IV Maccabees 4Macc
+th EpJer Epistle of Jeremiah EpJer
+th EpLao Laodiceans EpLao
+th AddDan Additions to Daniel AddDan
+th PssSol Psalms of Solomon PssSol
+th 1En I Enoch 1En
+th Odes Odes Odes
+th FVD Fourteenth Vision of Daniel FVD
+tr Gen Yaratılış Gen
+tr Exod Mısır’dan Çıkış Exod
+tr Lev Levililer Lev
+tr Num Çölde Sayım Num
+tr Deut Yasanın Tekrarı Deut
+tr Josh Yeşu Josh
+tr Judg Hakimler Judg
+tr Ruth Rut Rut
+tr 1Sam 1.Samuel 1Sam
+tr 2Sam 2.Samuel 2Sam
+tr 1Kgs 1.Krallar 1Kgs
+tr 2Kgs 2.Krallar 2Kgs
+tr 1Chr 1.Tarihler 1Chr
+tr 2Chr 2.Tarihler 2Chr
+tr Ezra Ezra Ezra
+tr Neh Nehemya Neh
+tr Esth Ester Esth
+tr Job Eyüp Eyüp
+tr Ps Mezmurlar Ps
+tr Prov Süleyman’ın Özdeyişleri Prov
+tr Eccl Vaiz Eccl
+tr Song Ezgiler Ezgisi Song
+tr Isa Yeşaya Isa
+tr Jer Yeremya Jer
+tr Lam Ağıtlar Lam
+tr Ezek Hezekiel Ezek
+tr Dan Daniel Dan
+tr Hos Hoşea Hos
+tr Joel Yoel Yoel
+tr Amos Amos Amos
+tr Obad Ovadya Obad
+tr Jonah Yunus Yunus
+tr Mic Mika Mic
+tr Nah Nahum Nah
+tr Hab Habakkuk Hab
+tr Zeph Sefanya Zeph
+tr Hag Hagay Hag
+tr Zech Zekeriya Zech
+tr Mal Malaki Mal
+tr Matt Matta Matt
+tr Mark Markos Markos
+tr Luke Luka Luka
+tr John Yuhanna Yuhanna
+tr Acts Havarilerin Faaliyetleri Havarilerin Faaliyetleri
+tr Rom Romalılar Rom
+tr 1Cor 1.Korintliler 1Cor
+tr 2Cor 2.Korintliler 2Cor
+tr Gal Galatyalılar Gal
+tr Eph Efesliler Eph
+tr Phil Filipililer Phil
+tr Col Koloseliler Col
+tr 1Thess 1.Selanikliler 1Thess
+tr 2Thess 2.Selanikliler 2Thess
+tr 1Tim 1.Timoteos 1Tim
+tr 2Tim 2.Timoteos 2Tim
+tr Titus Titus Titus
+tr Phlm Filemon Phlm
+tr Heb İbraniler Heb
+tr Jas Yakub Jas
+tr 1Pet 1.Petrus 1Pet
+tr 2Pet 2.Petrus 2Pet
+tr 1John 1.Yuhanna 1John
+tr 2John 2.Yuhanna 2John
+tr 3John 3.Yuhanna 3John
+tr Jude Yahuda Yahuda
+tr Rev Vahiy Rev
+tr 1Esd I Esdras 1Esd
+tr 2Esd II Esdras 2Esd
+tr Tob Tobit Tob
+tr Jdt Judith Jdt
+tr AddEsth Additions to Esther AddEsth
+tr Wis Wisdom Wis
+tr Sir Sirach Sir
+tr Bar Baruch Bar
+tr PrAzar Prayer of Azariah PrAzar
+tr Sus Susanna Sus
+tr Bel Bel and the Dragon Bel
+tr PrMan Prayer of Manasses PrMan
+tr 1Macc I Maccabees 1Macc
+tr 2Macc II Maccabees 2Macc
+tr EsthGr Esther (Greek) EsthGr
+tr AddPs Additional Psalm AddPs
+tr 3Macc III Maccabees 3Macc
+tr 4Macc IV Maccabees 4Macc
+tr EpJer Epistle of Jeremiah EpJer
+tr EpLao Laodiceans EpLao
+tr AddDan Additions to Daniel AddDan
+tr PssSol Psalms of Solomon PssSol
+tr 1En I Enoch 1En
+tr Odes Odes Odes
+tr FVD Fourteenth Vision of Daniel FVD
+uk Gen Буття Бут
+uk Exod Вихід Вих
+uk Lev Левит Лев
+uk Num Числа Чис
+uk Deut Повторення Закону Повт
+uk Josh Ісус Навин Єг
+uk Judg Суддів Суд
+uk Ruth Рут Рут
+uk 1Sam 1 Самуїла 1Сам
+uk 2Sam 2 Самуїла 2Сам
+uk 1Kgs 1 Царів 1Цар
+uk 2Kgs 2 Царів 2Цар
+uk 1Chr 1 Хроніки 1Хр
+uk 2Chr 2 Хроніки 2Хр
+uk Ezra Ездри Езд
+uk Neh Неемії Неем
+uk Esth Eстер Ест
+uk Job Йова Йов
+uk Ps Псалмів Пс
+uk Prov Приповістей Пр
+uk Eccl Екклезіяст Екл
+uk Song Пісня над піснями Пісн
+uk Isa Ісаї Іс
+uk Jer Єремії Єр
+uk Lam Плач Єремії Плач
+uk Ezek Єзекіїля Єз
+uk Dan Даниїла Дан
+uk Hos Осії Ос
+uk Joel Йоіла Йоіл
+uk Amos Aмоса Ам
+uk Obad Овдія Овд
+uk Jonah Йони Йона
+uk Mic Mихея Мих
+uk Nah Наума Наум
+uk Hab Авакума Ав
+uk Zeph Софонії Соф
+uk Hag Огія Ог
+uk Zech Захарія Зах
+uk Mal Малахії Мал
+uk Matt Матвія Мт
+uk Mark Марка Мр
+uk Luke Луки Лк
+uk John Івана Ів
+uk Acts Дії Дії
+uk Rom Римлян Рим
+uk 1Cor 1 Коринтян 1Кор
+uk 2Cor 2 Коринтян 2Кор
+uk Gal Галатів Гал
+uk Eph Ефесян Еф
+uk Phil Филип'ян Фил
+uk Col Колосян Кол
+uk 1Thess 1 Солунян 1Сол
+uk 2Thess 2 Солунян 2Сол
+uk 1Tim 1 Тимофія 1Тим
+uk 2Tim 2 Тимофія 2Тим
+uk Titus Тита Тит
+uk Phlm Филимона Филим
+uk Heb Євреїв Євр
+uk Jas Якова Як
+uk 1Pet 1 Петра 1Петр
+uk 2Pet 2 Петра 2Петр
+uk 1John 1 Івана 1Ів
+uk 2John 2 Івана 2Ів
+uk 3John 3 Івана 3Ів
+uk Jude Юди Юд
+uk Rev Об'явлення Об
+uk 1Esd I Esdras 1Esd
+uk 2Esd II Esdras 2Esd
+uk Tob Tobit Tob
+uk Jdt Judith Jdt
+uk AddEsth Additions to Esther AddEsth
+uk Wis Wisdom Wis
+uk Sir Sirach Sir
+uk Bar Baruch Bar
+uk PrAzar Prayer of Azariah PrAzar
+uk Sus Susanna Sus
+uk Bel Bel and the Dragon Bel
+uk PrMan Prayer of Manasses PrMan
+uk 1Macc I Maccabees 1Macc
+uk 2Macc II Maccabees 2Macc
+uk EsthGr Esther (Greek) EsthGr
+uk AddPs Additional Psalm AddPs
+uk 3Macc III Maccabees 3Macc
+uk 4Macc IV Maccabees 4Macc
+uk EpJer Epistle of Jeremiah EpJer
+uk EpLao Laodiceans EpLao
+uk AddDan Additions to Daniel AddDan
+uk PssSol Psalms of Solomon PssSol
+uk 1En I Enoch 1En
+uk Odes Odes Odes
+uk FVD Fourteenth Vision of Daniel FVD
+vi Gen Sáng Thế Ký Sáng
+vi Exod Xuất Êdíptô Ký Xuất
+vi Lev Lêvi Ký Lê
+vi Num Dân Số Ký Dân
+vi Deut Phục Truyền Luật Lệ Ký Phục
+vi Josh Giôsuê Giôs
+vi Judg Các Quan Xét Quan
+vi Ruth Rutơ Ru
+vi 1Sam I Samuên 1Sa
+vi 2Sam II Samuên 2Sa
+vi 1Kgs I Các Vua 1Vua
+vi 2Kgs II Các Vua 2Vua
+vi 1Chr I Sử ký 1Sử
+vi 2Chr II Sử ký 2Sử
+vi Ezra Exơra Era
+vi Neh Nêhêmi Nê
+vi Esth Êxơtê Êtê
+vi Job Gióp Gióp
+vi Ps Thi Thiên Thi
+vi Prov Châm Ngôn Châm
+vi Eccl Truyền Đạo Truyền
+vi Song Nhã Ca Nhã
+vi Isa Êsai Êsai
+vi Jer Giêrêmi Giê
+vi Lam Ca Thương Ca
+vi Ezek Êxêchiên Êxê
+vi Dan Đaniên Đa
+vi Hos Ôsê Ôsê
+vi Joel Giôên Giôên
+vi Amos Amốt Amốt
+vi Obad Ápđia Ápđia
+vi Jonah Giôna Giôna
+vi Mic Michê Mi
+vi Nah Nahum Na
+vi Hab Habacúc Ha
+vi Zeph Sôphôni Sô
+vi Hag Aghê Aghê
+vi Zech Xachari Xa
+vi Mal Malachi Mal
+vi Matt Mathiơ Mat
+vi Mark Mác Mác
+vi Luke Luca Lu
+vi John Giăng Gi
+vi Acts Công Vụ Các Sứ Đồ Công
+vi Rom Rôma Rô
+vi 1Cor I Côrinhtô 1Cô
+vi 2Cor II Côrinhtô 2Cô
+vi Gal Galati Ga
+vi Eph Êphêsô Êph
+vi Phil Philíp Phil
+vi Col Côlôse Côl
+vi 1Thess I Têsalônica 1Tê
+vi 2Thess II Têsalônica 2Tê
+vi 1Tim I Timôthê 1Ti
+vi 2Tim II Timôthê 2Ti
+vi Titus Tít Tít
+vi Phlm Philêmôn Phlm
+vi Heb Hêbơrơ Hê
+vi Jas Giacơ Gia
+vi 1Pet I Phierơ 1Phi
+vi 2Pet II Phierơ 2Phi
+vi 1John I Giăng 1Gi
+vi 2John II Giăng 2Gi
+vi 3John III Giăng 3Gi
+vi Jude Giuđe Giu
+vi Rev Khải Huyền Khải
+vi 1Esd I Esdras 1Esd
+vi 2Esd II Esdras 2Esd
+vi Tob Tôbia Tob
+vi Jdt Giuđitha Jdt
+vi AddEsth Phần Bổ Sung Êxơtê AddEsth
+vi Wis Khôn Ngoan Wis
+vi Sir Huấn Ca Sir
+vi Bar Barúc Bar
+vi PrAzar Cầu Nguyện của Axaria PrAzar
+vi Sus Susanna Sus
+vi Bel Bel and the Dragon Bel
+vi PrMan Prayer of Manasses PrMan
+vi 1Macc Macabê Quyển 1 1Macc
+vi 2Macc Macabê Quyển 2 2Macc
+vi EsthGr Êxơtê (Tiếng Hy Lạp) EsthGr
+vi AddPs Thi Thiên 151 AddPs
+vi 3Macc Macabê Quyển 3 3Macc
+vi 4Macc Macabê Quyển 4 4Macc
+vi EpJer Epistle of Jeremiah EpJer
+vi EpLao Laodiceans EpLao
+vi AddDan Phần Bổ Sung Đaniên AddDan
+vi PssSol Thi Thiên của Salômôn PssSol
+vi 1En I Enoch 1En
+vi Odes Odes Odes
+vi FVD Fourteenth Vision of Daniel FVD
+zh_CN Gen 创世记 创
+zh_CN Exod 出埃及记 出
+zh_CN Lev 利未记 肋
+zh_CN Num 民数记 民
+zh_CN Deut 申命记 申
+zh_CN Josh 约书亚记 苏
+zh_CN Judg 士师记 士
+zh_CN Ruth 路得记 卢
+zh_CN 1Sam 撒母耳记上 撒上
+zh_CN 2Sam 撒母耳记下 撒下
+zh_CN 1Kgs 列王记上 列上
+zh_CN 2Kgs 列王记下 列下
+zh_CN 1Chr 历代志上 编上
+zh_CN 2Chr 历代志下 编下
+zh_CN Ezra 以斯拉记 厄上
+zh_CN Neh 尼希米记 厄下
+zh_CN Esth 以斯帖记 艾
+zh_CN Job 约伯记 伯
+zh_CN Ps 诗篇 咏
+zh_CN Prov 箴言 箴
+zh_CN Eccl 传道书 训
+zh_CN Song 雅歌 歌
+zh_CN Isa 以赛亚书 依
+zh_CN Jer 耶利米书 耶
+zh_CN Lam 耶利米哀歌 哀
+zh_CN Ezek 以西结书 则
+zh_CN Dan 但以理书 达
+zh_CN Hos 何西阿书 欧
+zh_CN Joel 约珥书 岳
+zh_CN Amos 阿摩司书 亚
+zh_CN Obad 俄巴底亚书 北
+zh_CN Jonah 约拿书 纳
+zh_CN Mic 弥迦书 米
+zh_CN Nah 那鸿书 鸿
+zh_CN Hab 哈巴谷书 哈
+zh_CN Zeph 西番雅书 索
+zh_CN Hag 哈盖书 盖
+zh_CN Zech 撒迦利亚书 匝
+zh_CN Mal 玛拉基书 拉
+zh_CN Matt 马太福音 玛
+zh_CN Mark 马可福音 谷
+zh_CN Luke 路加福音 路
+zh_CN John 约翰福音 若
+zh_CN Acts 使徒行传 宗
+zh_CN Rom 罗马书 罗
+zh_CN 1Cor 哥林多前书 格前
+zh_CN 2Cor 哥林多后书 格后
+zh_CN Gal 加拉太书 迦
+zh_CN Eph 以弗所书 弗
+zh_CN Phil 腓立比书 斐
+zh_CN Col 歌罗西书 哥
+zh_CN 1Thess 帖撒罗尼迦前书 得前
+zh_CN 2Thess 帖撒罗尼迦后书 得后
+zh_CN 1Tim 提摩太前书 弟前
+zh_CN 2Tim 提摩太后书 弟后
+zh_CN Titus 提多书 铎
+zh_CN Phlm 腓利门书 费
+zh_CN Heb 希伯来书 希
+zh_CN Jas 雅各书 雅
+zh_CN 1Pet 彼得前书 伯前
+zh_CN 2Pet 彼得后书 伯后
+zh_CN 1John 约翰一书 若一
+zh_CN 2John 约翰二书 若二
+zh_CN 3John 约翰三书 若三
+zh_CN Jude 犹大书 犹
+zh_CN Rev 启示录 默
+zh_CN 1Esd 厄斯德拉上 1Esd
+zh_CN 2Esd 厄斯德拉下 2Esd
+zh_CN Tob 多俾亚传 多
+zh_CN Jdt 友第德传 友
+zh_CN AddEsth Additions to Esther 艾补录
+zh_CN Wis 智慧篇 智
+zh_CN Sir 德训篇 德
+zh_CN Bar 巴路克 巴
+zh_CN PrAzar Prayer of Azariah PrAzar
+zh_CN Sus 苏撒纳的家世 Sus
+zh_CN Bel Bel and the Dragon Bel
+zh_CN PrMan Prayer of Manasses PrMan
+zh_CN 1Macc 玛加伯上 加上
+zh_CN 2Macc 玛加伯下 加下
+zh_CN EsthGr Esther (Greek) 艾希腊
+zh_CN AddPs 圣咏集一百五十一 AddPs
+zh_CN 3Macc 玛加伯三 加三
+zh_CN 4Macc 玛加伯四 加四
+zh_CN EpJer 耶肋米亚的书信 EpJer
+zh_CN EpLao Laodiceans EpLao
+zh_CN AddDan Additions to Daniel AddDan
+zh_CN PssSol Psalms of Solomon PssSol
+zh_CN 1En I Enoch 1En
+zh_CN Odes Odes Odes
+zh_CN FVD Fourteenth Vision of Daniel FVD
+zh_English Gen 創世紀Genesis Gen
+zh_English Exod 出埃及記Exodus Exod
+zh_English Lev 利未記Leviticus Lev
+zh_English Num 民數記Numbers Num
+zh_English Deut 申命記Deuteronomy Deut
+zh_English Josh 約書亞記Joshua Josh
+zh_English Judg 士師記Judges Judg
+zh_English Ruth 路得記Ruth 路得記Ruth
+zh_English 1Sam 撒母耳記上I Samuel 1Sam
+zh_English 2Sam 撒母耳記下II Samuel 2Sam
+zh_English 1Kgs 列王紀上I Kings 1Kgs
+zh_English 2Kgs 列王紀下II Kings 2Kgs
+zh_English 1Chr 歷代志上I Chronicles 1Chr
+zh_English 2Chr 歷代志下II Chronicles 2Chr
+zh_English Ezra 以斯拉記Ezra 以斯拉記Ezra
+zh_English Neh 尼希米記Nehemiah Neh
+zh_English Esth 以斯帖記Esther Esth
+zh_English Job 約伯記Job 約伯記Job
+zh_English Ps 詩篇Psalms Ps
+zh_English Prov 箴言Proverbs Prov
+zh_English Eccl 傳道書Ecclesiastes Eccl
+zh_English Song 雅歌Song of Solomon Song
+zh_English Isa 以賽亞書Isaiah Isa
+zh_English Jer 耶利米書Jeremiah Jer
+zh_English Lam 耶利米哀歌Lamentations Lam
+zh_English Ezek 以西結書Ezekiel Ezek
+zh_English Dan 但以理書Daniel Dan
+zh_English Hos 何西阿書Hosea Hos
+zh_English Joel 約珥書Joel 約珥書Joel
+zh_English Amos 阿摩司書Amos 阿摩司書Amos
+zh_English Obad 俄巴底亞書Obadiah Obad
+zh_English Jonah 約拿書Jonah 約拿書Jonah
+zh_English Mic 彌迦書Micah Mic
+zh_English Nah 那鴻書Nahum Nah
+zh_English Hab 哈巴谷書Habakkuk Hab
+zh_English Zeph 西番雅書Zephaniah Zeph
+zh_English Hag 哈該書Haggai Hag
+zh_English Zech 撒迦利亞書Zechariah Zech
+zh_English Mal 瑪拉基書Malachi Mal
+zh_English Matt 馬太福音Matthew Matt
+zh_English Mark 馬可福音Mark 馬可福音Mark
+zh_English Luke 路加福音Luke 路加福音Luke
+zh_English John 約翰福音John 約翰福音John
+zh_English Acts 使徒行傳Acts 使徒行傳Acts
+zh_English Rom 羅馬書Romans Rom
+zh_English 1Cor 哥林多前書I Corinthians 1Cor
+zh_English 2Cor 哥林多後書II Corinthians 2Cor
+zh_English Gal 加拉太書Galatians Gal
+zh_English Eph 以弗所書Ephesians Eph
+zh_English Phil 腓立比書Philippians Phil
+zh_English Col 歌羅西書Colossians Col
+zh_English 1Thess 帖撒羅尼迦前書I Thessalonians 1Thess
+zh_English 2Thess 帖撒羅尼迦後書II Thessalonians 2Thess
+zh_English 1Tim 提摩太前書I Timothy 1Tim
+zh_English 2Tim 提摩太後書II Timothy 2Tim
+zh_English Titus 提多書Titus 提多書Titus
+zh_English Phlm 腓利門書Philemon Phlm
+zh_English Heb 希伯來書Hebrews Heb
+zh_English Jas 雅各書James Jas
+zh_English 1Pet 彼得前書I Peter 1Pet
+zh_English 2Pet 彼得後書II Peter 2Pet
+zh_English 1John 約翰壹書I John 1John
+zh_English 2John 約翰貳書II John 2John
+zh_English 3John 約翰參書III John 3John
+zh_English Jude 猶大書Jude 猶大書Jude
+zh_English Rev 啟示錄Revelation of John Rev
+zh_English 1Esd I Esdras 1Esd
+zh_English 2Esd II Esdras 2Esd
+zh_English Tob Tobit Tob
+zh_English Jdt Judith Jdt
+zh_English AddEsth Additions to Esther AddEsth
+zh_English Wis Wisdom Wis
+zh_English Sir Sirach Sir
+zh_English Bar Baruch Bar
+zh_English PrAzar Prayer of Azariah PrAzar
+zh_English Sus Susanna Sus
+zh_English Bel Bel and the Dragon Bel
+zh_English PrMan Prayer of Manasses PrMan
+zh_English 1Macc I Maccabees 1Macc
+zh_English 2Macc II Maccabees 2Macc
+zh_English EsthGr Esther (Greek) EsthGr
+zh_English AddPs Additional Psalm AddPs
+zh_English 3Macc III Maccabees 3Macc
+zh_English 4Macc IV Maccabees 4Macc
+zh_English EpJer Epistle of Jeremiah EpJer
+zh_English EpLao Laodiceans EpLao
+zh_English AddDan Additions to Daniel AddDan
+zh_English PssSol Psalms of Solomon PssSol
+zh_English 1En I Enoch 1En
+zh_English Odes Odes Odes
+zh_English FVD Fourteenth Vision of Daniel FVD
+zh_Hans Gen 创世记 Gen
+zh_Hans Exod 出埃及记 Exod
+zh_Hans Lev 利未记 Lev
+zh_Hans Num 民数记 Num
+zh_Hans Deut 申命记 Deut
+zh_Hans Josh 约书亚记 Josh
+zh_Hans Judg 士师记 Judg
+zh_Hans Ruth 路得记 路得记
+zh_Hans 1Sam 撒母耳记上 1Sam
+zh_Hans 2Sam 撒母耳记下 2Sam
+zh_Hans 1Kgs 列王记上 1Kgs
+zh_Hans 2Kgs 列王记下 2Kgs
+zh_Hans 1Chr 历代志上 1Chr
+zh_Hans 2Chr 历代志下 2Chr
+zh_Hans Ezra 以斯拉记 以斯拉记
+zh_Hans Neh 尼希米记 Neh
+zh_Hans Esth 以斯帖记 Esth
+zh_Hans Job 约伯记 约伯记
+zh_Hans Ps 诗篇 Ps
+zh_Hans Prov 箴言 Prov
+zh_Hans Eccl 传道书 Eccl
+zh_Hans Song 雅歌 Song
+zh_Hans Isa 以賽亚书 Isa
+zh_Hans Jer 耶利米书 Jer
+zh_Hans Lam 耶利米哀歌 Lam
+zh_Hans Ezek 以西結书 Ezek
+zh_Hans Dan 但以理书 Dan
+zh_Hans Hos 何西阿书 Hos
+zh_Hans Joel 约珥书 约珥书
+zh_Hans Amos 阿摩司书 阿摩司书
+zh_Hans Obad 俄巴底亚书 Obad
+zh_Hans Jonah 约拿书 约拿书
+zh_Hans Mic 弥迦书 Mic
+zh_Hans Nah 那鴻书 Nah
+zh_Hans Hab 哈巴谷书 Hab
+zh_Hans Zeph 西番雅书 Zeph
+zh_Hans Hag 哈該书 Hag
+zh_Hans Zech 撒迦利亚书 Zech
+zh_Hans Mal 玛拉基书 Mal
+zh_Hans Matt 马太福音 Matt
+zh_Hans Mark 马可福音 马可福音
+zh_Hans Luke 路加福音 路加福音
+zh_Hans John 约翰福音 约翰福音
+zh_Hans Acts 使徒行传 使徒行传
+zh_Hans Rom 罗马书 Rom
+zh_Hans 1Cor 哥林多前书 1Cor
+zh_Hans 2Cor 哥林多后书 2Cor
+zh_Hans Gal 加拉太书 Gal
+zh_Hans Eph 以弗所书 Eph
+zh_Hans Phil 腓立比书 Phil
+zh_Hans Col 歌罗西书 Col
+zh_Hans 1Thess 帖撒罗尼迦前书 1Thess
+zh_Hans 2Thess 帖撒罗尼迦后书 2Thess
+zh_Hans 1Tim 提摩太前书 1Tim
+zh_Hans 2Tim 提摩太后书 2Tim
+zh_Hans Titus 提多书 提多书
+zh_Hans Phlm 腓利门书 Phlm
+zh_Hans Heb 希伯來书 Heb
+zh_Hans Jas 雅各书 Jas
+zh_Hans 1Pet 彼得前书 1Pet
+zh_Hans 2Pet 彼得后书 2Pet
+zh_Hans 1John 约翰一书 1John
+zh_Hans 2John 约翰二书 2John
+zh_Hans 3John 约翰三书 3John
+zh_Hans Jude 犹大书 犹大书
+zh_Hans Rev 启示录 Rev
+zh_Hans 1Esd I Esdras 1Esd
+zh_Hans 2Esd II Esdras 2Esd
+zh_Hans Tob Tobit Tob
+zh_Hans Jdt Judith Jdt
+zh_Hans AddEsth Additions to Esther AddEsth
+zh_Hans Wis Wisdom Wis
+zh_Hans Sir Sirach Sir
+zh_Hans Bar Baruch Bar
+zh_Hans PrAzar Prayer of Azariah PrAzar
+zh_Hans Sus Susanna Sus
+zh_Hans Bel Bel and the Dragon Bel
+zh_Hans PrMan Prayer of Manasses PrMan
+zh_Hans 1Macc I Maccabees 1Macc
+zh_Hans 2Macc II Maccabees 2Macc
+zh_Hans EsthGr Esther (Greek) EsthGr
+zh_Hans AddPs Additional Psalm AddPs
+zh_Hans 3Macc III Maccabees 3Macc
+zh_Hans 4Macc IV Maccabees 4Macc
+zh_Hans EpJer Epistle of Jeremiah EpJer
+zh_Hans EpLao Laodiceans EpLao
+zh_Hans AddDan Additions to Daniel AddDan
+zh_Hans PssSol Psalms of Solomon PssSol
+zh_Hans 1En I Enoch 1En
+zh_Hans Odes Odes Odes
+zh_Hans FVD Fourteenth Vision of Daniel FVD
+zh_Hant Gen 創世紀 Gen
+zh_Hant Exod 出埃及記 Exod
+zh_Hant Lev 利未記 Lev
+zh_Hant Num 民數記 Num
+zh_Hant Deut 申命記 Deut
+zh_Hant Josh 約書亞記 Josh
+zh_Hant Judg 士師記 Judg
+zh_Hant Ruth 路得記 路得記
+zh_Hant 1Sam 撒母耳記上 1Sam
+zh_Hant 2Sam 撒母耳記下 2Sam
+zh_Hant 1Kgs 列王紀上 1Kgs
+zh_Hant 2Kgs 列王紀下 2Kgs
+zh_Hant 1Chr 歷代志上 1Chr
+zh_Hant 2Chr 歷代志下 2Chr
+zh_Hant Ezra 以斯拉記 以斯拉記
+zh_Hant Neh 尼希米記 Neh
+zh_Hant Esth 以斯帖記 Esth
+zh_Hant Job 約伯記 約伯記
+zh_Hant Ps 詩篇 Ps
+zh_Hant Prov 箴言 Prov
+zh_Hant Eccl 傳道書 Eccl
+zh_Hant Song 雅歌 Song
+zh_Hant Isa 以賽亞書 Isa
+zh_Hant Jer 耶利米書 Jer
+zh_Hant Lam 耶利米哀歌 Lam
+zh_Hant Ezek 以西結書 Ezek
+zh_Hant Dan 但以理書 Dan
+zh_Hant Hos 何西阿書 Hos
+zh_Hant Joel 約珥書 約珥書
+zh_Hant Amos 阿摩司書 阿摩司書
+zh_Hant Obad 俄巴底亞書 Obad
+zh_Hant Jonah 約拿書 約拿書
+zh_Hant Mic 彌迦書 Mic
+zh_Hant Nah 那鴻書 Nah
+zh_Hant Hab 哈巴谷書 Hab
+zh_Hant Zeph 西番雅書 Zeph
+zh_Hant Hag 哈該書 Hag
+zh_Hant Zech 撒迦利亞書 Zech
+zh_Hant Mal 瑪拉基書 Mal
+zh_Hant Matt 馬太福音 Matt
+zh_Hant Mark 馬可福音 馬可福音
+zh_Hant Luke 路加福音 路加福音
+zh_Hant John 約翰福音 約翰福音
+zh_Hant Acts 使徒行傳 使徒行傳
+zh_Hant Rom 羅馬書 Rom
+zh_Hant 1Cor 哥林多前書 1Cor
+zh_Hant 2Cor 哥林多後書 2Cor
+zh_Hant Gal 加拉太書 Gal
+zh_Hant Eph 以弗所書 Eph
+zh_Hant Phil 腓立比書 Phil
+zh_Hant Col 歌羅西書 Col
+zh_Hant 1Thess 帖撒羅尼迦前書 1Thess
+zh_Hant 2Thess 帖撒羅尼迦後書 2Thess
+zh_Hant 1Tim 提摩太前書 1Tim
+zh_Hant 2Tim 提摩太後書 2Tim
+zh_Hant Titus 提多書 提多書
+zh_Hant Phlm 腓利門書 Phlm
+zh_Hant Heb 希伯來書 Heb
+zh_Hant Jas 雅各書 Jas
+zh_Hant 1Pet 彼得前書 1Pet
+zh_Hant 2Pet 彼得後書 2Pet
+zh_Hant 1John 約翰壹書 1John
+zh_Hant 2John 約翰貳書 2John
+zh_Hant 3John 約翰參書 3John
+zh_Hant Jude 猶大書 猶大書
+zh_Hant Rev 啟示錄 Rev
+zh_Hant 1Esd I Esdras 1Esd
+zh_Hant 2Esd II Esdras 2Esd
+zh_Hant Tob Tobit Tob
+zh_Hant Jdt Judith Jdt
+zh_Hant AddEsth Additions to Esther AddEsth
+zh_Hant Wis Wisdom Wis
+zh_Hant Sir Sirach Sir
+zh_Hant Bar Baruch Bar
+zh_Hant PrAzar Prayer of Azariah PrAzar
+zh_Hant Sus Susanna Sus
+zh_Hant Bel Bel and the Dragon Bel
+zh_Hant PrMan Prayer of Manasses PrMan
+zh_Hant 1Macc I Maccabees 1Macc
+zh_Hant 2Macc II Maccabees 2Macc
+zh_Hant EsthGr Esther (Greek) EsthGr
+zh_Hant AddPs Additional Psalm AddPs
+zh_Hant 3Macc III Maccabees 3Macc
+zh_Hant 4Macc IV Maccabees 4Macc
+zh_Hant EpJer Epistle of Jeremiah EpJer
+zh_Hant EpLao Laodiceans EpLao
+zh_Hant AddDan Additions to Daniel AddDan
+zh_Hant PssSol Psalms of Solomon PssSol
+zh_Hant 1En I Enoch 1En
+zh_Hant Odes Odes Odes
+zh_Hant FVD Fourteenth Vision of Daniel FVD
+zh_TW Gen 創世紀 Gen
+zh_TW Exod 出埃及記 Exod
+zh_TW Lev 利未記 Lev
+zh_TW Num 民數記 Num
+zh_TW Deut 申命記 Deut
+zh_TW Josh 約書亞記 Josh
+zh_TW Judg 士師記 Judg
+zh_TW Ruth 路得記 路得記
+zh_TW 1Sam 撒母耳記上 1Sam
+zh_TW 2Sam 撒母耳記下 2Sam
+zh_TW 1Kgs 列王紀上 1Kgs
+zh_TW 2Kgs 列王紀下 2Kgs
+zh_TW 1Chr 歷代志上 1Chr
+zh_TW 2Chr 歷代志下 2Chr
+zh_TW Ezra 以斯拉記 以斯拉記
+zh_TW Neh 尼希米記 Neh
+zh_TW Esth 以斯帖記 Esth
+zh_TW Job 約伯記 約伯記
+zh_TW Ps 詩篇 Ps
+zh_TW Prov 箴言 Prov
+zh_TW Eccl 傳道書 Eccl
+zh_TW Song 雅歌 Song
+zh_TW Isa 以賽亞書 Isa
+zh_TW Jer 耶利米書 Jer
+zh_TW Lam 耶利米哀歌 Lam
+zh_TW Ezek 以西結書 Ezek
+zh_TW Dan 但以理書 Dan
+zh_TW Hos 何西阿書 Hos
+zh_TW Joel 約珥書 約珥書
+zh_TW Amos 阿摩司書 阿摩司書
+zh_TW Obad 俄巴底亞書 Obad
+zh_TW Jonah 約拿書 約拿書
+zh_TW Mic 彌迦書 Mic
+zh_TW Nah 那鴻書 Nah
+zh_TW Hab 哈巴谷書 Hab
+zh_TW Zeph 西番雅書 Zeph
+zh_TW Hag 哈該書 Hag
+zh_TW Zech 撒迦利亞書 Zech
+zh_TW Mal 瑪拉基書 Mal
+zh_TW Matt 馬太福音 Matt
+zh_TW Mark 馬可福音 馬可福音
+zh_TW Luke 路加福音 路加福音
+zh_TW John 約翰福音 約翰福音
+zh_TW Acts 使徒行傳 使徒行傳
+zh_TW Rom 羅馬書 Rom
+zh_TW 1Cor 哥林多前書 1Cor
+zh_TW 2Cor 哥林多後書 2Cor
+zh_TW Gal 加拉太書 Gal
+zh_TW Eph 以弗所書 Eph
+zh_TW Phil 腓立比書 Phil
+zh_TW Col 歌羅西書 Col
+zh_TW 1Thess 帖撒羅尼迦前書 1Thess
+zh_TW 2Thess 帖撒羅尼迦後書 2Thess
+zh_TW 1Tim 提摩太前書 1Tim
+zh_TW 2Tim 提摩太後書 2Tim
+zh_TW Titus 提多書 提多書
+zh_TW Phlm 腓利門書 Phlm
+zh_TW Heb 希伯來書 Heb
+zh_TW Jas 雅各書 Jas
+zh_TW 1Pet 彼得前書 1Pet
+zh_TW 2Pet 彼得後書 2Pet
+zh_TW 1John 約翰壹書 1John
+zh_TW 2John 約翰貳書 2John
+zh_TW 3John 約翰參書 3John
+zh_TW Jude 猶大書 猶大書
+zh_TW Rev 啟示錄 Rev
+zh_TW 1Esd I Esdras 1Esd
+zh_TW 2Esd II Esdras 2Esd
+zh_TW Tob Tobit Tob
+zh_TW Jdt Judith Jdt
+zh_TW AddEsth Additions to Esther AddEsth
+zh_TW Wis Wisdom Wis
+zh_TW Sir Sirach Sir
+zh_TW Bar Baruch Bar
+zh_TW PrAzar Prayer of Azariah PrAzar
+zh_TW Sus Susanna Sus
+zh_TW Bel Bel and the Dragon Bel
+zh_TW PrMan Prayer of Manasses PrMan
+zh_TW 1Macc I Maccabees 1Macc
+zh_TW 2Macc II Maccabees 2Macc
+zh_TW EsthGr Esther (Greek) EsthGr
+zh_TW AddPs Additional Psalm AddPs
+zh_TW 3Macc III Maccabees 3Macc
+zh_TW 4Macc IV Maccabees 4Macc
+zh_TW EpJer Epistle of Jeremiah EpJer
+zh_TW EpLao Laodiceans EpLao
+zh_TW AddDan Additions to Daniel AddDan
+zh_TW PssSol Psalms of Solomon PssSol
+zh_TW 1En I Enoch 1En
+zh_TW Odes Odes Odes
+zh_TW FVD Fourteenth Vision of Daniel FVD

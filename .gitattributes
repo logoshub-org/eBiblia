@@ -1,0 +1,5 @@
+# Scripts keep LF to run on macOS and Linux.
+*.sh text eol=lf
+# ebtext's raw entries and USFM sample hold byte lengths, carriage returns and a byte-order mark: never converted.
+crates/ebtext/tests/fixtures/*.raw binary
+crates/ebtext/tests/fixtures/usfm-sample/* binary

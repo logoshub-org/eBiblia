@@ -1,0 +1,4 @@
+[NoSuffix]
+ModDrv=zText
+DataPath=./modules/texts/ztext/NoSuffix/
+Description=no suffix

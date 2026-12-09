@@ -1,0 +1,144 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (C) 2026 Logos Hub Ltd
+#
+# Builds the native libraries and publishes an eBiblia release on this repository's GitHub releases, as SwordKit's
+# release workflow does:
+#  - Apple: the XCFramework (tools/build_apple.sh), the Swift package's tests on the Mac, its URL and checksum written into
+#    Package.swift (tools/update_manifest.py), the package built for the simulator and a device; the commit is tagged with
+#    the version and released with CEbiblia.xcframework.zip and BUILD-INFO.json.
+#  - Android, after the release exists: the libraries for arm64-v8a and x86_64 and the AARs (tools/build_android.sh),
+#    attached to the same release (the AARs, their Maven folder zipped, the unstripped libraries for crash traces).
+#
+# Run it from the Actions tab (Run workflow) on the default branch, with the version, e.g. 0.1.0. The version must be
+# the ebiblia crate's (crates/ebiblia/Cargo.toml), which the library reports (eb_version): set it there and commit first.
+# For SwiftPM to download the XCFramework without a login the repository must be public.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "eBiblia version (for example 0.1.0): the ebiblia crate's"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  # The Xcode the binaries are built with: one of those installed on the macos-15 image (as SwordKit's release, checked
+  # 2026-11-16 against https://github.com/actions/runner-images/blob/main/images/macos/macos-15-Readme.md). The deployment
+  # target is iOS 17, so a newer Xcode here than on the runner is not a problem; if the name is gone, "Select Xcode" fails first.
+  XCODE_APP: /Applications/Xcode_26.3.app
+  ANDROID_NDK_VERSION: "30.0.16248370"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "version must look like 0.1.0" >&2; exit 1; }
+          CRATE=$(sed -n 's/^version = "\(.*\)"/\1/p' crates/ebiblia/Cargo.toml | head -1)
+          [ "$CRATE" = "$VERSION" ] || { echo "the ebiblia crate is $CRATE: set its version to $VERSION and commit first" >&2; exit 1; }
+
+      - name: Refuse a tag that exists
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$VERSION" >/dev/null 2>&1 || git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
+            echo "$VERSION already exists; releases are not replaced" >&2; exit 1
+          fi
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
+      - name: Rust targets
+        run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin
+
+      - name: Build the XCFramework
+        env:
+          VERSION: ${{ inputs.version }}
+        run: tools/build_apple.sh "$VERSION"
+
+      - name: The Swift package's tests (macOS, the local build)
+        run: EBIBLIA_LOCAL=1 swift test
+
+      - name: Write the URL and checksum into Package.swift
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          CHECKSUM=$(swift package compute-checksum build/apple/CEbiblia.xcframework.zip)
+          tools/update_manifest.py --repo "$GITHUB_REPOSITORY" --version "$VERSION" --checksum "$CHECKSUM"
+          cp build/apple/BUILD-INFO.json BUILD-INFO.json
+          git diff --stat
+
+      - name: Build the package for the simulator and a device (the local build)
+        run: |
+          export EBIBLIA_LOCAL=1
+          xcodebuild -scheme eBiblia -destination 'generic/platform=iOS Simulator' build
+          xcodebuild -scheme eBiblia -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+
+      - name: Commit, tag and release
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Package.swift BUILD-INFO.json
+          git commit -m "eBiblia $VERSION"
+          git tag "$VERSION"
+          git push origin HEAD "refs/tags/$VERSION"
+          gh release create "$VERSION" build/apple/CEbiblia.xcframework.zip BUILD-INFO.json \
+            --title "eBiblia $VERSION" --notes "See BUILD-INFO.json (Apple) and ANDROID-BUILD-INFO.json (Android) for the inputs of this build."
+
+  # Android: after the release exists. A failed run can be re-run on its own ("Re-run failed jobs"): the upload replaces what it made.
+  android:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Android NDK and platform
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ANDROID_NDK_VERSION" "platforms;android-36" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Rust targets
+        run: rustup target add aarch64-linux-android x86_64-linux-android
+
+      - name: Build the libraries and the AARs (arm64-v8a and x86_64)
+        env:
+          VERSION: ${{ inputs.version }}
+        run: tools/build_android.sh "$VERSION"
+
+      - name: Attach to the release
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          OUT=build/android-release
+          cp "$OUT/BUILD-INFO.json" "$OUT/ANDROID-BUILD-INFO.json"
+          gh release upload "$VERSION" --clobber \
+            "$OUT/maven/org/logoshub/ebiblia/$VERSION/ebiblia-$VERSION.aar" \
+            "$OUT/maven/org/logoshub/ebiblia-okhttp/$VERSION/ebiblia-okhttp-$VERSION.aar" \
+            "$OUT/eBiblia-android-$VERSION-maven.zip" \
+            "$OUT/eBiblia-$VERSION-symbols.zip" \
+            "$OUT/ANDROID-BUILD-INFO.json"

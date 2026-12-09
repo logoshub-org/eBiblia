@@ -1,0 +1,1357 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (C) 2026 Logos Hub Ltd
+
+//! USFM Bibles made into text, as ScriptureViewer's `ScriptureTextUSFM` makes them: a folder of
+//! book files, each book indexed by its chapters once, and a chapter parsed through the shared builder the OSIS parser
+//! uses, so both formats get the same breaks, verse numbers, word anchors and notes. Chapter 1 also carries the book's
+//! titles and introduction, as verse 0.
+//!
+//! USFM is a stream of point markers, not a tree: a paragraph marker ends the paragraph before it and every character
+//! style still open in it; `\v` and `\c` are points (a verse runs to the next `\v`; its number is the first word after
+//! the marker: `1-2` a bridge, `3a` a part, `\vp` the printed number); a character style runs to its end marker
+//! (`\nd …\nd*`, nested `\+nd`), with attributes after a `|`; a note starts with a caller and is made of parts;
+//! milestones carry data not shown, except a quotation by Jesus (`\qt-s |who="Jesus"\*`), which is red letter.
+
+use crate::builder::{has_content, is_markup_space, Builder, SpanHandle};
+use crate::model::{Attribute, GateKind, NoteKind, ParagraphRole, ParsedText};
+use crate::unicode;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+// Tokens
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Token {
+    /// `\name` (or `\+name`, nested inside another character style).
+    Marker(String),
+    /// `\name*`; `\*` has the empty name.
+    End(String),
+    Text(String),
+}
+
+fn is_name_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '-'
+}
+
+/// The text as tokens: a marker takes one space or line end after it; a backslash not before a name is text.
+fn tokens(source: &str) -> Vec<Token> {
+    let codes: Vec<char> = source.chars().collect();
+    let n = codes.len();
+    let mut result = Vec::new();
+    let mut text = String::new();
+    let mut index = 0;
+    while index < n {
+        let c = codes[index];
+        if c != '\\' {
+            text.push(c);
+            index += 1;
+            continue;
+        }
+        let mut cursor = index + 1;
+        if cursor < n && codes[cursor] == '+' {
+            cursor += 1;
+        }
+        let name_start = cursor;
+        while cursor < n && is_name_char(codes[cursor]) {
+            cursor += 1;
+        }
+        let name: String = codes[name_start..cursor].iter().collect();
+        if cursor < n && codes[cursor] == '*' {
+            if !text.is_empty() {
+                result.push(Token::Text(std::mem::take(&mut text)));
+            }
+            result.push(Token::End(name));
+            index = cursor + 1;
+            continue;
+        }
+        if cursor == name_start {
+            text.push(c);
+            index += 1;
+            continue;
+        }
+        if !text.is_empty() {
+            result.push(Token::Text(std::mem::take(&mut text)));
+        }
+        result.push(Token::Marker(name));
+        if cursor < n {
+            match codes[cursor] {
+                ' ' | '\t' | '\n' => cursor += 1,
+                '\r' => {
+                    cursor += 1;
+                    if cursor < n && codes[cursor] == '\n' {
+                        cursor += 1;
+                    }
+                }
+                _ => {}
+            }
+        }
+        index = cursor;
+    }
+    if !text.is_empty() {
+        result.push(Token::Text(text));
+    }
+    result
+}
+
+// Markers
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Style {
+    Plain,
+    Italic,
+    Bold,
+    Small,
+    DivineName,
+    RedLetter,
+    Word,
+    Link,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Marker {
+    Identification,
+    Chapter,
+    Verse,
+    Heading(ParagraphRole, bool),
+    Paragraph(Option<ParagraphRole>),
+    NoBreak,
+    BlankLine,
+    Character(Style),
+    Note(bool),
+    NotePart(bool),
+    AlternateVerse,
+    AlternateChapter,
+    PublishedVerse,
+    PublishedChapter,
+    HiddenCharacter,
+    Milestone,
+    SidebarStart,
+    SidebarEnd,
+}
+
+/// What a marker is, by its name (`q2`, `w`, `zaln-s`); numbered markers by their base name, the number as a level.
+/// Unknown markers are character styles shown as plain text.
+fn named(name: &str) -> Marker {
+    use Marker::*;
+    use ParagraphRole as R;
+    if name.ends_with("-s") || name.ends_with("-e") || name == "ts" || name == "zms" {
+        return Milestone;
+    }
+    let digit = name.find(|c: char| c.is_ascii_digit()).unwrap_or(name.len());
+    let base = &name[..digit];
+    let level = name[digit..].parse::<i64>().unwrap_or(1);
+    match base {
+        "id" | "usfm" | "ide" | "sts" | "rem" | "h" | "toc" | "toca" | "periph" => Identification,
+        "c" => Chapter,
+        "v" => Verse,
+        "mt" | "mte" | "imt" | "imte" => Heading(R::Mt, false),
+        "ms" => Heading(R::Ms, false),
+        "mr" | "sr" | "imr" => Heading(R::Mr, false),
+        "s" | "is" => Heading(if level <= 1 { R::S1 } else { R::S2 }, false),
+        "iot" => Heading(R::S1, false),
+        "r" => Heading(R::R, false),
+        "sp" => Heading(R::Sp, true),
+        "d" => Heading(R::D, true),
+        "qa" => Heading(R::Qa, false),
+        "cl" => Heading(R::Cl, false),
+        "cd" => Heading(R::S2, false),
+        "sd" => Paragraph(None),
+        "p" | "m" | "po" | "pr" | "cls" | "pmo" | "pm" | "pmc" | "pmr" | "pi" | "mi" | "pc" | "ph" | "lit" | "tr"
+        | "pb" => Paragraph(None),
+        "nb" => NoBreak,
+        "b" | "ib" => BlankLine,
+        "q" | "qm" | "qc" | "qd" => Paragraph(Some(R::poetry(level))),
+        "qr" => Paragraph(Some(R::Qr)),
+        "li" | "lim" | "lh" | "lf" | "ili" => Paragraph(Some(R::list_item(level.max(0) as usize))),
+        "ip" | "ipi" | "im" | "imi" | "ipq" | "imq" | "ipr" | "iq" | "ie" | "iex" => Paragraph(Some(R::Ip)),
+        "io" => Paragraph(Some(R::Io)),
+        "add" | "tl" | "it" | "em" | "bk" | "sig" | "qs" => Character(Style::Italic),
+        "bd" | "bdit" => Character(Style::Bold),
+        "sc" => Character(Style::Small),
+        "nd" => Character(Style::DivineName),
+        "wj" => Character(Style::RedLetter),
+        "w" | "wa" | "wg" | "wh" => Character(Style::Word),
+        "ref" | "jmp" => Character(Style::Link),
+        "fig" | "cat" => HiddenCharacter,
+        "f" | "fe" | "ef" => Note(false),
+        "x" | "ex" => Note(true),
+        "fr" | "xo" => NotePart(true),
+        "fk" | "fq" | "fqa" | "fl" | "fw" | "fp" | "ft" | "fdc" | "fm" | "xk" | "xq" | "xt" | "xta" | "xop" | "xot"
+        | "xnt" | "xdc" => NotePart(false),
+        "va" => AlternateVerse,
+        "ca" => AlternateChapter,
+        "vp" => PublishedVerse,
+        "cp" => PublishedChapter,
+        "esb" => SidebarStart,
+        "esbe" => SidebarEnd,
+        _ => Character(Style::Plain),
+    }
+}
+
+// Helpers
+
+fn trimmed(s: &str) -> String {
+    s.trim_matches(|c: char| unicode::is_white_space_or_newline(c as u32)).to_string()
+}
+
+fn trimmed_horizontal(s: &str) -> String {
+    s.trim_matches(|c: char| unicode::is_horizontal_white_space(c as u32)).to_string()
+}
+
+/// `key="value"` pairs; text with no `=` is the default attribute (key ""). A key given twice keeps its last value.
+fn attributes(text: &str) -> HashMap<String, String> {
+    let mut result = HashMap::new();
+    let whole = trimmed(text);
+    if whole.is_empty() {
+        return result;
+    }
+    if !whole.contains('=') {
+        result.insert(String::new(), whole);
+        return result;
+    }
+    let codes: Vec<char> = whole.chars().collect();
+    let mut rest = 0;
+    while let Some(equals) = codes[rest..].iter().position(|&c| c == '=').map(|p| p + rest) {
+        let key = trimmed_horizontal(&codes[rest..equals].iter().collect::<String>());
+        rest = equals + 1;
+        let Some(open) = codes[rest..].iter().position(|&c| c == '"').map(|p| p + rest) else { break };
+        let close = codes[open + 1..].iter().position(|&c| c == '"').map(|p| p + open + 1).unwrap_or(codes.len());
+        result.insert(key, codes[open + 1..close].iter().collect());
+        rest = if close < codes.len() { close + 1 } else { codes.len() };
+    }
+    result
+}
+
+/// `text` split at its first `|`.
+fn split_at_bar(text: &str) -> Option<(String, String)> {
+    text.split_once('|').map(|(a, b)| (a.to_string(), b.to_string()))
+}
+
+/// `//` is an optional line break: dropped, except after a colon (a URL); between two words it leaves a space.
+fn without_optional_line_breaks(text: &str) -> String {
+    let codes: Vec<char> = text.chars().collect();
+    let mut result: Vec<char> = Vec::new();
+    let mut index = 0;
+    while index < codes.len() {
+        if !(codes[index] == '/' && index + 1 < codes.len() && codes[index + 1] == '/') {
+            result.push(codes[index]);
+            index += 1;
+            continue;
+        }
+        let before = result.last().copied();
+        if before == Some(':') {
+            result.push('/');
+            result.push('/');
+            index += 2;
+            continue;
+        }
+        index += 2;
+        if before.is_none_or(is_markup_space) {
+            while index < codes.len() && is_markup_space(codes[index]) {
+                index += 1;
+            }
+        } else if index < codes.len() && !is_markup_space(codes[index]) {
+            result.push(' ');
+        }
+    }
+    result.into_iter().collect()
+}
+
+/// The first word of `text`, and the text after the one space that ends it.
+fn first_word(text: &str) -> (String, String) {
+    let codes: Vec<char> = text.chars().collect();
+    let mut start = 0;
+    while start < codes.len() && is_markup_space(codes[start]) {
+        start += 1;
+    }
+    if start >= codes.len() {
+        return (String::new(), String::new());
+    }
+    let mut end = start;
+    while end < codes.len() && !is_markup_space(codes[end]) {
+        end += 1;
+    }
+    let rest = if end < codes.len() { codes[end + 1..].iter().collect() } else { String::new() };
+    (codes[start..end].iter().collect(), rest)
+}
+
+#[derive(Clone, Debug)]
+struct PendingVerse {
+    first: u32,
+    last: Option<u32>,
+    label: Option<String>,
+}
+
+/// `5`, `1-2` (a bridge), `3a` or `12-13a` (printed as written).
+fn verse_number(word: &str) -> Option<PendingVerse> {
+    let codes: Vec<char> = word.chars().collect();
+    let digits = codes.iter().take_while(|c| c.is_ascii_digit()).count();
+    let first: u32 = codes[..digits].iter().collect::<String>().parse().ok()?;
+    let mut rest = digits;
+    let mut last = None;
+    if rest < codes.len() && (codes[rest] == '-' || codes[rest] == '\u{2013}') {
+        let end = rest + 1 + codes[rest + 1..].iter().take_while(|c| c.is_ascii_digit()).count();
+        if let Ok(value) = codes[rest + 1..end].iter().collect::<String>().parse::<u32>() {
+            if value > first {
+                last = Some(value);
+                rest = end;
+            }
+        }
+    }
+    Some(PendingVerse { first, last, label: (rest != codes.len()).then(|| word.to_string()) })
+}
+
+/// A word's lemma tokens as OSIS writes them (`strong:H0430` for each Strong's number, `lemma.usfm:…` for a lexical
+/// form) and its morphology.
+fn word_attributes(text: &str) -> (Option<String>, Option<String>) {
+    let pairs = attributes(text);
+    let mut tokens: Vec<String> = Vec::new();
+    if let Some(strong) = pairs.get("strong") {
+        for piece in strong.split([',', ' ']) {
+            if piece.is_empty() {
+                continue;
+            }
+            let value = trimmed_horizontal(piece);
+            if !value.is_empty() {
+                tokens.push(if value.contains(':') { value } else { format!("strong:{value}") });
+            }
+        }
+    }
+    if let Some(lemma) = pairs.get("lemma").or_else(|| pairs.get("")).filter(|l| !l.is_empty()) {
+        tokens.push(format!("lemma.usfm:{lemma}"));
+    }
+    let morph = pairs.get("x-morph").or_else(|| pairs.get("morph")).filter(|m| !m.is_empty()).cloned();
+    ((!tokens.is_empty()).then(|| tokens.join(" ")), morph)
+}
+
+/// `\ref Gen 1:1|loc="GEN 1:1"\ref*`, `\jmp text|link-href="…"\jmp*`.
+fn link_target(attribute_text: &str, text: &str) -> Option<String> {
+    let pairs = attributes(attribute_text);
+    if let Some(href) = pairs.get("link-href").filter(|h| !h.is_empty()) {
+        return Some(href.clone());
+    }
+    let location = trimmed(pairs.get("loc").or_else(|| pairs.get("")).map(String::as_str).unwrap_or(text));
+    (!location.is_empty()).then(|| format!("passage:{location}"))
+}
+
+// The builder
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Expected {
+    VerseNumber,
+    ChapterNumber,
+    NoteCaller,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+enum Skip {
+    UntilMarker,
+    Until(String),
+    Milestone,
+    Sidebar,
+}
+
+struct ParagraphState {
+    role: Option<ParagraphRole>,
+    handle: Option<SpanHandle>,
+}
+
+struct HeadingState {
+    role: ParagraphRole,
+    handle: Option<SpanHandle>,
+    shown: bool,
+    gated: bool,
+}
+
+struct CharacterFrame {
+    name: String,
+    style: Style,
+    handle: Option<SpanHandle>,
+    in_note: bool,
+    attributes: String,
+    in_attributes: bool,
+    saw_text: bool,
+    placeholder: bool,
+    text: String,
+}
+
+const QUOTATION_FRAME: &str = "\0qt";
+
+struct UsfmBuilder {
+    out: Builder,
+    in_prelude: bool,
+    expected: Option<Expected>,
+    pending_verse: Option<PendingVerse>,
+    paragraph_opening: bool,
+    skip: Option<Skip>,
+    published_label: String,
+    paragraph: Option<ParagraphState>,
+    heading: Option<HeadingState>,
+    characters: Vec<CharacterFrame>,
+    divine_name_depth: usize,
+    quotation_by_jesus: bool,
+    milestone_name: String,
+    milestone_attributes: String,
+    target_text: Option<String>,
+    target_attributes: String,
+    target_in_attributes: bool,
+    note_name: Option<String>,
+    note_id: String,
+    note_is_cross_reference: bool,
+    note_dropping: bool,
+    note_ordinal: usize,
+}
+
+impl UsfmBuilder {
+    fn new() -> UsfmBuilder {
+        let mut out = Builder::new(true);
+        out.begin_verse(0, None, None); // text before the first verse: headings, the introduction
+        UsfmBuilder {
+            out,
+            in_prelude: false,
+            expected: None,
+            pending_verse: None,
+            paragraph_opening: false,
+            skip: None,
+            published_label: String::new(),
+            paragraph: None,
+            heading: None,
+            characters: Vec::new(),
+            divine_name_depth: 0,
+            quotation_by_jesus: false,
+            milestone_name: String::new(),
+            milestone_attributes: String::new(),
+            target_text: None,
+            target_attributes: String::new(),
+            target_in_attributes: false,
+            note_name: None,
+            note_id: String::new(),
+            note_is_cross_reference: false,
+            note_dropping: false,
+            note_ordinal: 0,
+        }
+    }
+
+    fn handle(&mut self, token: &Token) {
+        if self.skip.is_some() && self.consume_skipped(token) {
+            return;
+        }
+        match token {
+            Token::Text(text) => self.text(text),
+            Token::Marker(name) => self.marker(name),
+            Token::End(name) => self.end(name),
+        }
+    }
+
+    fn finish(mut self) -> ParsedText {
+        if self.pending_verse.is_some() {
+            self.begin_pending_verse();
+        }
+        self.end_block();
+        self.out.finish_parsed()
+    }
+
+    fn consume_skipped(&mut self, token: &Token) -> bool {
+        let Some(current) = self.skip.clone() else { return false };
+        match current {
+            Skip::UntilMarker => {
+                if let Token::Text(_) = token {
+                    return true;
+                }
+                self.skip = None;
+                false
+            }
+            Skip::Milestone => match token {
+                Token::End(name) => {
+                    self.finish_milestone();
+                    name.is_empty()
+                }
+                Token::Text(text) => {
+                    self.milestone_attributes += text;
+                    true
+                }
+                Token::Marker(_) => {
+                    self.finish_milestone();
+                    false
+                }
+            },
+            Skip::Until(name) => match token {
+                Token::End(ended) => {
+                    if *ended == name {
+                        self.finish_skip(&name);
+                    }
+                    true
+                }
+                Token::Text(text) => {
+                    if name == "vp" {
+                        self.published_label += text;
+                    }
+                    true
+                }
+                Token::Marker(next) => {
+                    if matches!(
+                        named(next),
+                        Marker::Verse
+                            | Marker::Chapter
+                            | Marker::Heading(..)
+                            | Marker::Paragraph(_)
+                            | Marker::BlankLine
+                            | Marker::NoBreak
+                            | Marker::Note(_)
+                    ) {
+                        self.finish_skip(&name);
+                        return false;
+                    }
+                    true
+                }
+            },
+            Skip::Sidebar => {
+                if let Token::Marker(name) = token {
+                    if name == "esbe" {
+                        self.skip = None;
+                    }
+                }
+                true
+            }
+        }
+    }
+
+    fn finish_milestone(&mut self) {
+        self.skip = None;
+        let name = std::mem::take(&mut self.milestone_name);
+        let attributes_text = std::mem::take(&mut self.milestone_attributes);
+        if !name.starts_with("qt") {
+            return;
+        }
+        if name.ends_with("-s") {
+            let who = attributes(&attributes_text).get("who").cloned().unwrap_or_default();
+            if !who.to_lowercase().contains("jesus") || self.quotation_by_jesus {
+                return;
+            }
+            self.quotation_by_jesus = true;
+            if self.paragraph.is_some() && self.heading.is_none() {
+                self.open_character(QUOTATION_FRAME, Style::RedLetter);
+            }
+        } else if name.ends_with("-e") {
+            self.quotation_by_jesus = false;
+            if let Some(index) = self.characters.iter().rposition(|c| c.name == QUOTATION_FRAME) {
+                while self.characters.len() > index {
+                    self.close_top_character();
+                }
+            }
+        }
+    }
+
+    fn finish_skip(&mut self, name: &str) {
+        if name == "vp" {
+            let label = trimmed(&self.published_label);
+            if !label.is_empty() {
+                if let Some(pending) = self.pending_verse.as_mut() {
+                    pending.label = Some(label);
+                }
+            }
+            self.published_label.clear();
+        }
+        self.skip = None;
+    }
+
+    // Text
+
+    fn text(&mut self, original: &str) {
+        let mut text = original.to_string();
+        if let Some(expecting) = self.expected.take() {
+            let (word, rest) = first_word(&text);
+            match expecting {
+                Expected::VerseNumber => {
+                    if let Some(verse) = verse_number(&word) {
+                        self.pending_verse = Some(verse);
+                        text = rest;
+                    }
+                }
+                Expected::ChapterNumber | Expected::NoteCaller => text = rest,
+            }
+            if text.is_empty() {
+                return;
+            }
+        }
+        if self.paragraph_opening {
+            let codes: Vec<char> = text.chars().collect();
+            let first = codes.iter().take_while(|&&c| is_markup_space(c)).count();
+            if first < codes.len() {
+                self.paragraph_opening = false;
+                if codes[first] == '\u{B6}' {
+                    let after = first + 1 + codes[first + 1..].iter().take_while(|&&c| is_markup_space(c)).count();
+                    text = codes[after..].iter().collect();
+                    if text.is_empty() {
+                        return;
+                    }
+                }
+            }
+        }
+        if self.pending_verse.is_some() && has_content(&text) {
+            self.begin_pending_verse();
+        }
+        if self.target_text.is_some() {
+            if self.target_in_attributes {
+                self.target_attributes += &text;
+                return;
+            }
+            if let Some((before, after)) = split_at_bar(&text) {
+                self.target_attributes = after;
+                self.target_in_attributes = true;
+                text = before;
+            }
+        }
+        if let Some(top) = self.characters.last_mut() {
+            if top.style == Style::Word || top.style == Style::Link {
+                if top.in_attributes {
+                    top.attributes += &text;
+                    return;
+                }
+                if let Some((before, after)) = split_at_bar(&text) {
+                    top.attributes = after;
+                    top.in_attributes = true;
+                    text = before;
+                    if top.style == Style::Word && !top.saw_text && trimmed(&text) == "-" {
+                        top.placeholder = true;
+                        return;
+                    }
+                }
+                if top.style == Style::Word && !text.is_empty() {
+                    top.saw_text = true;
+                }
+            }
+        }
+        self.content(&text);
+    }
+
+    fn content(&mut self, original: &str) {
+        if original.is_empty() {
+            return;
+        }
+        let mut raw = if original.contains('~') { original.replace('~', "\u{A0}") } else { original.to_string() };
+        if raw.contains("//") {
+            raw = without_optional_line_breaks(&raw);
+        }
+        if self.divine_name_depth > 0 {
+            raw = raw.to_uppercase();
+        }
+        if self.out.in_note() {
+            if !self.note_dropping {
+                self.out.append_to_note(&raw);
+            }
+            if let Some(target) = self.target_text.as_mut() {
+                *target += &raw;
+            }
+            return;
+        }
+        for frame in self.characters.iter_mut() {
+            if frame.style == Style::Link && !frame.in_attributes {
+                frame.text += &raw;
+            }
+        }
+        if self.heading.as_ref().is_some_and(|h| !h.shown) {
+            self.out.count_hidden_words(&raw);
+            return;
+        }
+        self.out.emit(&raw);
+    }
+
+    // Markers
+
+    fn marker(&mut self, name: &str) {
+        let marker = named(name);
+        if self.pending_verse.is_some() && marker != Marker::PublishedVerse {
+            self.begin_pending_verse();
+        }
+        self.expected = None;
+        self.flush_target();
+        match marker {
+            Marker::Identification => self.skip = Some(Skip::UntilMarker),
+            Marker::Chapter => self.expected = Some(Expected::ChapterNumber),
+            Marker::Verse => {
+                if self.heading.as_ref().is_some_and(|h| !h.role.is_canonical()) {
+                    self.close_heading();
+                }
+                self.close_short_lived();
+                self.expected = Some(Expected::VerseNumber);
+            }
+            Marker::Heading(role, canonical) => {
+                if self.in_prelude && role == ParagraphRole::Cl {
+                    self.skip = Some(Skip::UntilMarker);
+                    return;
+                }
+                self.start_heading(role, canonical);
+            }
+            Marker::Paragraph(role) => self.start_paragraph(role),
+            Marker::NoBreak => {
+                self.end_block();
+                self.paragraph = Some(ParagraphState { role: None, handle: None });
+            }
+            Marker::BlankLine => {
+                self.end_block();
+                self.out.line_break(true, false);
+                self.out.line_break(true, false);
+            }
+            Marker::Character(style) => self.open_character(name, style),
+            Marker::Note(cross) => self.open_note(name, cross),
+            Marker::NotePart(dropped) => {
+                if self.out.in_note() {
+                    self.note_dropping = dropped;
+                    if name == "xt" {
+                        self.target_text = Some(String::new());
+                        self.target_attributes.clear();
+                        self.target_in_attributes = false;
+                    }
+                }
+            }
+            Marker::AlternateVerse => self.skip = Some(Skip::Until("va".into())),
+            Marker::AlternateChapter => self.skip = Some(Skip::Until("ca".into())),
+            Marker::PublishedVerse => {
+                self.published_label.clear();
+                self.skip = Some(Skip::Until("vp".into()));
+            }
+            Marker::PublishedChapter => self.skip = Some(Skip::UntilMarker),
+            Marker::HiddenCharacter => self.skip = Some(Skip::Until(name.to_string())),
+            Marker::Milestone => {
+                self.milestone_name = name.to_string();
+                self.milestone_attributes.clear();
+                self.skip = Some(Skip::Milestone);
+            }
+            Marker::SidebarStart => self.skip = Some(Skip::Sidebar),
+            Marker::SidebarEnd => {}
+        }
+    }
+
+    fn end(&mut self, name: &str) {
+        if name.is_empty() {
+            return;
+        }
+        match named(name) {
+            Marker::Note(_) => {
+                if self.out.in_note() && self.note_name.as_deref() == Some(name) {
+                    self.close_note();
+                }
+            }
+            Marker::NotePart(_) => {
+                if self.out.in_note() {
+                    self.flush_target();
+                    self.note_dropping = false;
+                }
+            }
+            _ => {
+                if let Some(index) = self.characters.iter().rposition(|c| c.name == name) {
+                    while self.characters.len() > index {
+                        self.close_top_character();
+                    }
+                }
+            }
+        }
+    }
+
+    // Verses
+
+    fn begin_pending_verse(&mut self) {
+        let Some(verse) = self.pending_verse.take() else { return };
+        let end = self.out.content_end();
+        self.out.end_verse(Some(end));
+        self.out.begin_verse(verse.first, verse.last, verse.label);
+    }
+
+    fn close_short_lived(&mut self) {
+        self.close_note();
+        if let Some(index) = self.characters.iter().position(|c| c.style == Style::Word) {
+            while self.characters.len() > index {
+                self.close_top_character();
+            }
+        }
+    }
+
+    // Paragraphs and headings
+
+    fn start_paragraph(&mut self, role: Option<ParagraphRole>) {
+        self.end_block();
+        self.out.line_break(true, false);
+        self.paragraph_opening = true;
+        let handle = role.map(|_| self.out.open_span(true));
+        self.paragraph = Some(ParagraphState { role, handle });
+        if self.quotation_by_jesus {
+            self.open_character(QUOTATION_FRAME, Style::RedLetter);
+        }
+    }
+
+    fn start_heading(&mut self, role: ParagraphRole, canonical: bool) {
+        self.paragraph_opening = false;
+        self.end_block();
+        self.out.block_break();
+        let gated = !canonical;
+        self.out.clear_break_count(gated);
+        self.out.heading_depth += 1;
+        if !role.is_canonical() {
+            self.out.editorial_depth += 1;
+        }
+        if gated {
+            self.out.begin_gate(GateKind::Heading);
+        }
+        let handle = Some(self.out.open_span(false));
+        self.heading = Some(HeadingState { role, handle, shown: true, gated });
+    }
+
+    fn close_heading(&mut self) {
+        if self.heading.is_none() {
+            return;
+        }
+        while !self.characters.is_empty() {
+            self.close_top_character();
+        }
+        let current = self.heading.take().unwrap();
+        if let Some(handle) = current.handle {
+            self.out.close_span(handle, Some(Attribute::Block(current.role)));
+        }
+        self.out.mark_heading_end(current.gated, true);
+        if current.gated {
+            self.out.end_gate();
+        }
+        self.out.heading_depth -= 1;
+        if !current.role.is_canonical() {
+            self.out.editorial_depth -= 1;
+        }
+        self.out.block_break();
+    }
+
+    fn end_paragraph(&mut self) {
+        while !self.characters.is_empty() {
+            self.close_top_character();
+        }
+        if let Some(ParagraphState { role: Some(role), handle: Some(handle) }) = self.paragraph.take() {
+            self.out.close_span(handle, Some(Attribute::Block(role)));
+        }
+    }
+
+    fn end_block(&mut self) {
+        self.close_note();
+        self.close_heading();
+        self.end_paragraph();
+    }
+
+    // Character styles
+
+    fn open_character(&mut self, name: &str, style: Style) {
+        let shown = !self.out.in_note() && self.heading.as_ref().is_none_or(|h| h.shown);
+        let spanned = style != Style::Plain;
+        if style == Style::Word {
+            self.out.word_boundary();
+            self.out.word_depth += 1;
+        }
+        if style == Style::DivineName {
+            self.divine_name_depth += 1;
+        }
+        let handle = (shown && spanned).then(|| self.out.open_span(false));
+        self.characters.push(CharacterFrame {
+            name: name.to_string(),
+            style,
+            handle,
+            in_note: self.out.in_note(),
+            attributes: String::new(),
+            in_attributes: false,
+            saw_text: false,
+            placeholder: false,
+            text: String::new(),
+        });
+    }
+
+    fn close_top_character(&mut self) {
+        let Some(frame) = self.characters.pop() else { return };
+        match frame.style {
+            Style::Word => {
+                self.out.word_depth -= 1;
+                let (lemma, morph) = word_attributes(&frame.attributes);
+                if frame.placeholder {
+                    if let Some(handle) = frame.handle {
+                        self.out.close_span(handle, None);
+                        self.out.emit_word_markers(lemma.as_deref(), morph.as_deref());
+                    }
+                    return;
+                }
+                let started = frame.handle.and_then(|h| {
+                    self.out.close_span(h, Some(Builder::word_attribute(lemma.as_deref(), morph.as_deref())))
+                });
+                if started.is_some() {
+                    self.out.emit_word_markers(lemma.as_deref(), morph.as_deref());
+                }
+            }
+            Style::Link => {
+                let target = link_target(&frame.attributes, &frame.text);
+                if let Some(handle) = frame.handle {
+                    self.out.close_span(handle, target.map(Attribute::Link));
+                }
+            }
+            Style::DivineName => {
+                self.divine_name_depth -= 1;
+                if let Some(handle) = frame.handle {
+                    self.out.close_span(handle, Some(Attribute::DivineName));
+                }
+            }
+            Style::Plain => {}
+            Style::Italic | Style::Bold | Style::Small | Style::RedLetter => {
+                let attribute = match frame.style {
+                    Style::Italic => Attribute::Italic,
+                    Style::Bold => Attribute::Bold,
+                    Style::Small => Attribute::Small,
+                    _ => Attribute::RedLetter,
+                };
+                if let Some(handle) = frame.handle {
+                    self.out.close_span(handle, Some(attribute));
+                }
+            }
+        }
+    }
+
+    // Notes
+
+    fn open_note(&mut self, name: &str, cross_reference: bool) {
+        if self.out.in_note() {
+            return;
+        }
+        self.note_ordinal += 1;
+        self.note_name = Some(name.to_string());
+        self.note_id = format!("{}.{}", self.out.current_verse.unwrap_or(0), self.note_ordinal);
+        self.note_is_cross_reference = cross_reference;
+        self.note_dropping = false;
+        self.out.begin_note();
+        self.expected = Some(Expected::NoteCaller);
+    }
+
+    /// A `\xt` ended: its text (or its `link-href`) is a reference the note cites.
+    fn flush_target(&mut self) {
+        let Some(text) = self.target_text.take() else { return };
+        let trim = |c: char| unicode::is_white_space_or_newline(c as u32) || matches!(c, '.' | ';' | ',' | ':');
+        let mut reference = text.trim_matches(trim).to_string();
+        if reference.is_empty() {
+            let pairs = attributes(&self.target_attributes);
+            reference = pairs.get("link-href").map(|h| h.trim_matches(trim).to_string()).unwrap_or_default();
+        }
+        if !reference.is_empty() {
+            self.out.add_note_reference(reference);
+        }
+    }
+
+    fn close_note(&mut self) {
+        if !self.out.in_note() {
+            return;
+        }
+        self.flush_target();
+        while self.characters.last().is_some_and(|c| c.in_note) {
+            self.close_top_character();
+        }
+        if self.heading.as_ref().is_some_and(|h| !h.shown) {
+            self.out.discard_note();
+        } else {
+            let kind = if self.note_is_cross_reference { NoteKind::CrossReference } else { NoteKind::Footnote };
+            self.out.finish_note(self.note_id.clone(), kind, true);
+        }
+        self.note_name = None;
+        self.note_dropping = false;
+    }
+}
+
+// Books
+
+/// One USFM book file, indexed: its code and names, and where each chapter starts.
+pub struct Book {
+    /// The book's code from `\id` ("GEN").
+    pub code: String,
+    /// `\toc2`, else `\h`: the name for a list of books.
+    pub short_name: Option<String>,
+    /// `\toc1`: the book's full title.
+    pub long_name: Option<String>,
+    /// `\toc3`: its abbreviation.
+    pub abbreviation: Option<String>,
+    /// The chapter numbers in the file's order.
+    pub chapters: Vec<u32>,
+    /// Each chapter's highest verse number (the end of a bridge counts), from the `\v` markers.
+    pub last_verses: HashMap<u32, u32>,
+    prelude: String,
+    chapter_texts: HashMap<u32, String>,
+}
+
+fn number_at(bytes: &[u8], start: usize) -> Option<(u64, usize)> {
+    let mut cursor = start;
+    let mut value: u64 = 0;
+    while cursor < bytes.len() && bytes[cursor].is_ascii_digit() {
+        if cursor - start < 18 {
+            value = value * 10 + (bytes[cursor] - b'0') as u64;
+        }
+        cursor += 1;
+    }
+    (cursor > start).then_some((value, cursor))
+}
+
+impl Book {
+    /// The book in `text`, or None when it has no `\id`.
+    pub fn new(text: &str) -> Option<Book> {
+        let bytes = text.as_bytes();
+        let is_space = |b: u8| matches!(b, b' ' | b'\t' | b'\n' | b'\r');
+        let mut starts: Vec<(u64, usize)> = Vec::new();
+        let mut last_by_chapter: HashMap<u64, u64> = HashMap::new();
+        let mut index = 0;
+        while index < bytes.len() {
+            if bytes[index] != b'\\' {
+                index += 1;
+                continue;
+            }
+            let slash = index;
+            let mut cursor = slash + 1;
+            index = cursor;
+            if cursor >= bytes.len() || (bytes[cursor] != b'c' && bytes[cursor] != b'v') {
+                continue;
+            }
+            let letter = bytes[cursor];
+            cursor += 1;
+            if cursor >= bytes.len() || !is_space(bytes[cursor]) {
+                continue;
+            }
+            while cursor < bytes.len() && is_space(bytes[cursor]) {
+                cursor += 1;
+            }
+            let Some((value, end)) = number_at(bytes, cursor) else { continue };
+            if letter == b'c' {
+                starts.push((value, slash));
+            } else if let Some(&(chapter, _)) = starts.last() {
+                let mut last = value;
+                // a bridge: `1-2`
+                if end < bytes.len() && bytes[end] == b'-' {
+                    if let Some((to, _)) = number_at(bytes, end + 1).filter(|&(to, _)| to > value) {
+                        last = to;
+                    }
+                }
+                let kept = last_by_chapter.entry(chapter).or_insert(0);
+                *kept = (*kept).max(last);
+            }
+        }
+        // a number beyond u32 is a chapter (or verse) no reader asks for
+        let last_verses: HashMap<u32, u32> = last_by_chapter
+            .into_iter()
+            .filter_map(|(c, v)| Some((u32::try_from(c).ok()?, u32::try_from(v).unwrap_or(u32::MAX))))
+            .collect();
+        let mut boundaries: Vec<usize> = vec![0];
+        boundaries.extend(starts.iter().map(|&(_, at)| at));
+        boundaries.push(bytes.len());
+        let mut chapter_texts = HashMap::new();
+        let mut chapters = Vec::new();
+        for (k, &(number, _)) in starts.iter().enumerate() {
+            // a number beyond u32 is a chapter no reader asks for; kept apart from the real ones
+            let Ok(number) = u32::try_from(number) else { continue };
+            if !chapter_texts.contains_key(&number) {
+                chapters.push(number);
+            }
+            chapter_texts.insert(number, text[boundaries[k + 1]..boundaries[k + 2]].to_string());
+        }
+        let prelude = text[..boundaries[1]].to_string();
+
+        let mut fields: HashMap<String, String> = HashMap::new();
+        let mut current: Option<String> = None;
+        for token in tokens(&prelude) {
+            match token {
+                Token::Marker(name) => {
+                    if matches!(name.as_str(), "id" | "h" | "toc1" | "toc2" | "toc3" | "cl")
+                        && !fields.contains_key(&name)
+                    {
+                        fields.insert(name.clone(), String::new());
+                        current = Some(name);
+                    } else {
+                        current = None;
+                    }
+                }
+                Token::Text(value) => {
+                    if let Some(c) = &current {
+                        fields.get_mut(c).unwrap().push_str(&value);
+                    }
+                }
+                Token::End(_) => current = None,
+            }
+        }
+        let field = |name: &str| fields.get(name).map(|v| trimmed(v)).filter(|v| !v.is_empty());
+        let id = field("id")?;
+        let code = id.split(' ').next().filter(|w| !w.is_empty())?.to_uppercase();
+        Some(Book {
+            code,
+            short_name: field("toc2").or_else(|| field("h")),
+            long_name: field("toc1"),
+            abbreviation: field("toc3"),
+            chapters,
+            last_verses,
+            prelude,
+            chapter_texts,
+        })
+    }
+
+    /// One chapter, parsed once (to be presented for the reader's options); None when the book has no such chapter.
+    pub fn chapter(&self, chapter: u32) -> Option<ParsedText> {
+        let text = self.chapter_texts.get(&chapter)?;
+        let mut builder = UsfmBuilder::new();
+        if self.chapters.first() == Some(&chapter) {
+            builder.in_prelude = true;
+            for token in tokens(&self.prelude) {
+                builder.handle(&token);
+            }
+            builder.in_prelude = false;
+        }
+        for token in tokens(text) {
+            builder.handle(&token);
+        }
+        Some(builder.finish())
+    }
+}
+
+/// USFM text with no book around it: every chapter in it, read as one.
+pub fn parse(text: &str) -> ParsedText {
+    let mut builder = UsfmBuilder::new();
+    for token in tokens(text) {
+        builder.handle(&token);
+    }
+    builder.finish()
+}
+
+// Bibles
+
+pub use ebversification::paratext::ParatextBook;
+use ebversification::paratext::{self, BookShape, Versification, VersificationBook};
+pub use ebversification::Testament;
+
+/// A book file of a USFM Bible: its book, its path, and what indexing it found.
+#[derive(Clone, Debug)]
+pub struct BookFile {
+    pub book: &'static ParatextBook,
+    pub path: PathBuf,
+    pub chapters: Vec<u32>,
+    /// Each chapter's highest verse number (the end of a bridge counts), from the `\v` markers.
+    pub last_verses: HashMap<u32, u32>,
+    /// `\toc2`, else `\h`: the name for a list of books.
+    pub short_name: Option<String>,
+    /// `\toc1`: the book's full title.
+    pub long_name: Option<String>,
+    /// `\toc3`: its abbreviation.
+    pub abbreviation: Option<String>,
+}
+
+impl BookFile {
+    /// A chapter's last verse; 0 for one with no verses.
+    pub fn last_verse(&self, chapter: u32) -> u32 {
+        self.last_verses.get(&chapter).copied().unwrap_or(0)
+    }
+}
+
+/// Where a USFM Bible's versification came from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum VersificationSource {
+    /// A Paratext `Settings.xml` (`<Versification>` 1 to 6).
+    Settings,
+    /// A `.vrs` file in the folder, by name.
+    VrsFile(String),
+    /// None was declared: the Paratext system the text fits best.
+    BestFit,
+    /// The one asked for (the Bible's record names one).
+    Chosen,
+}
+
+/// What a Bible's text carries, so a reader is offered only the options that do something.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Features {
+    pub headings: bool,
+    pub footnotes: bool,
+    pub cross_references: bool,
+    pub red_letter: bool,
+    pub strongs: bool,
+    pub morphology: bool,
+}
+
+impl Features {
+    fn complete(&self) -> bool {
+        self.headings && self.footnotes && self.cross_references && self.red_letter && self.strongs && self.morphology
+    }
+
+    fn scan(&mut self, text: &str) {
+        let any = |needles: &[&str]| needles.iter().any(|n| text.contains(n));
+        self.headings = self.headings || any(&["\\s ", "\\s1", "\\s2", "\\ms", "\\mr ", "\\r "]);
+        self.footnotes = self.footnotes || any(&["\\f ", "\\fe ", "\\ef "]);
+        self.cross_references = self.cross_references || any(&["\\x ", "\\ex "]);
+        self.red_letter = self.red_letter || any(&["\\wj ", "who=\"Jesus\""]);
+        self.strongs = self.strongs || text.contains("strong=\"");
+        self.morphology = self.morphology || any(&["x-morph=\"", "morph=\""]);
+    }
+}
+
+/// A USFM Bible: a folder of book files (ScriptureViewer's `USFMBible`): each `.usfm` or `.sfm` file (in name order)
+/// whose `\id` is a book Paratext numbers, the first file of each code kept, in Paratext's order.
+pub struct Bible {
+    pub folder: PathBuf,
+    pub books: Vec<BookFile>,
+}
+
+/// A file's text as Foundation reads UTF-8: None when it is not UTF-8; a byte-order mark at its start dropped.
+fn read_utf8(path: &Path) -> Option<String> {
+    let bytes = std::fs::read(path).ok()?;
+    let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
+    String::from_utf8(bytes.to_vec()).ok()
+}
+
+impl Bible {
+    /// The Bible in `folder`, or None when it holds no book.
+    pub fn open(folder: &Path) -> Option<Bible> {
+        let mut files: Vec<PathBuf> =
+            std::fs::read_dir(folder).ok()?.filter_map(|e| e.ok().map(|e| e.path())).collect();
+        files.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
+        let mut books: Vec<BookFile> = Vec::new();
+        for path in files {
+            let usfm = path
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| e.eq_ignore_ascii_case("usfm") || e.eq_ignore_ascii_case("sfm"));
+            if !usfm {
+                continue;
+            }
+            let Some(text) = read_utf8(&path) else { continue };
+            let Some(book) = Book::new(&text) else { continue };
+            let Some(known) = ParatextBook::by_code(&book.code) else { continue };
+            if books.iter().any(|b| b.book.code == known.code) {
+                continue;
+            }
+            books.push(BookFile {
+                book: known,
+                path,
+                chapters: book.chapters,
+                last_verses: book.last_verses,
+                short_name: book.short_name,
+                long_name: book.long_name,
+                abbreviation: book.abbreviation,
+            });
+        }
+        books.sort_by(|a, b| a.book.order().cmp(&b.book.order()).then(a.book.code.cmp(b.book.code)));
+        (!books.is_empty()).then(|| Bible { folder: folder.to_path_buf(), books })
+    }
+
+    /// A book file's book, read and indexed.
+    pub fn book(&self, file: &BookFile) -> Option<Book> {
+        Book::new(&read_utf8(&file.path)?)
+    }
+
+    /// The Bible's versification (ScriptureViewer's `USFMBible.versification`): its books as its files hold them (each
+    /// chapter's verses up to its highest number), with the mappings and excluded verses of a Paratext system: the one
+    /// `chosen` names (a code or name, `paratext::system`), else the one the folder declares (a `.vrs` file, or a
+    /// `Settings.xml` `<Versification>` of 1 to 6), else the one its text fits best.
+    pub fn versification(&self, chosen: Option<&str>) -> (Versification, VersificationSource) {
+        let (system, source) = match chosen.and_then(paratext::system) {
+            Some(system) => (system.clone(), VersificationSource::Chosen),
+            None => match self.declared() {
+                Some(declared) => declared,
+                None => {
+                    let lasts: Vec<Box<dyn Fn(u32) -> i64 + '_>> =
+                        self.books.iter().map(|b| Box::new(move |c| b.last_verse(c) as i64) as Box<_>).collect();
+                    let shapes: Vec<BookShape> = self
+                        .books
+                        .iter()
+                        .zip(&lasts)
+                        .map(|(b, last)| BookShape {
+                            osis: b.book.osis,
+                            chapters: &b.chapters,
+                            last_verse: last.as_ref(),
+                        })
+                        .collect();
+                    (paratext::best_fit(&shapes).clone(), VersificationSource::BestFit)
+                }
+            },
+        };
+        let books = self
+            .books
+            .iter()
+            .map(|b| {
+                let last = b.chapters.iter().copied().max().unwrap_or(0);
+                VersificationBook {
+                    name: b.book.name.to_string(),
+                    osis: b.book.osis.to_string(),
+                    verses_per_chapter: (1..=last).map(|c| b.last_verse(c) as i64).collect(),
+                    testament: b.book.testament,
+                }
+            })
+            .collect();
+        (Versification { name: system.name, books, mappings: system.mappings, excluded: system.excluded }, source)
+    }
+
+    /// The system the folder declares: a `.vrs` file (the first by name whose books read), else a Paratext
+    /// `Settings.xml`'s `<Versification>`, 1 to 6 in Paratext's numbering.
+    fn declared(&self) -> Option<(Versification, VersificationSource)> {
+        let mut files: Vec<PathBuf> =
+            std::fs::read_dir(&self.folder).ok()?.filter_map(|e| e.ok().map(|e| e.path())).collect();
+        files.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
+        let name = |p: &PathBuf| p.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
+        if let Some(vrs) =
+            files.iter().find(|p| p.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("vrs")))
+        {
+            if let Some(text) = read_utf8(vrs) {
+                let read = paratext::read_vrs(&text, None);
+                if !read.books.is_empty() {
+                    return Some((read, VersificationSource::VrsFile(name(vrs))));
+                }
+            }
+        }
+        let settings = files.iter().find(|p| name(p).to_lowercase() == "settings.xml")?;
+        let text = read_utf8(settings)?;
+        let value = text.split_once("<Versification>")?.1.split_once("</Versification>")?.0;
+        let number: usize = value.trim_matches(|c: char| unicode::is_horizontal_white_space(c as u32)).parse().ok()?;
+        let system = paratext::systems().get(number.checked_sub(1)?)?;
+        Some((system.clone(), VersificationSource::Settings))
+    }
+
+    /// What the books' text carries, found by reading the files (until every feature is found).
+    pub fn features(&self) -> Features {
+        let mut features = Features::default();
+        for file in &self.books {
+            let Some(text) = read_utf8(&file.path) else { continue };
+            features.scan(&text);
+            if features.complete() {
+                break;
+            }
+        }
+        features
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tokenizes() {
+        assert_eq!(
+            tokens("\\v 1 In \\w the|strong=\"H1\"\\w*\\+nd x\\+nd*\\qt-s |who=\"Jesus\"\\*a\\b"),
+            vec![
+                Token::Marker("v".into()),
+                Token::Text("1 In ".into()),
+                Token::Marker("w".into()),
+                Token::Text("the|strong=\"H1\"".into()),
+                Token::End("w".into()),
+                Token::Marker("nd".into()),
+                Token::Text("x".into()),
+                Token::End("nd".into()),
+                Token::Marker("qt-s".into()),
+                Token::Text("|who=\"Jesus\"".into()),
+                Token::End("".into()),
+                Token::Text("a".into()),
+                Token::Marker("b".into()),
+            ]
+        );
+    }
+
+    #[test]
+    fn chapters() {
+        let book =
+            Book::new("\\id GEN test\n\\h Genesis\n\\c 1\n\\p\n\\v 1 In the beginning.\n\\c 2\n\\v 1 Thus.").unwrap();
+        assert_eq!(book.code, "GEN");
+        assert_eq!(book.chapters, vec![1, 2]);
+        let one = book.chapter(1).unwrap();
+        assert_eq!(one.full.text, "1In the beginning.");
+        assert_eq!(book.chapter(2).unwrap().full.text, "1Thus.");
+        assert!(book.chapter(3).is_none());
+    }
+}

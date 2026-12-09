@@ -1,0 +1,15 @@
+[package]
+name = "ebsword"
+version = "0.3.0"
+edition.workspace = true
+rust-version.workspace = true
+license = "Apache-2.0"
+description = "eBiblia's reader of SWORD modules: Bibles and commentaries by chapter, dictionaries by key; byte for byte what SWORD gives"
+publish = false
+
+[dependencies]
+ebmodules = { path = "../ebmodules" }   # the conf parser and the Windows-1252 table
+ebversification = { path = "../ebversification" }   # the versification tables
+bzip2 = "0.6"
+flate2 = "1"   # ZIP (zlib); default backend miniz_oxide: pure Rust
+lzma-rs = "0.3"

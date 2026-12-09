@@ -1,0 +1,3 @@
+module	OsisDict	OSIS	1	dictionary
+entry	1
+0	<title>Headword</title><p>A <hi type="bold">definition</hi> with a <note>note</note> and <q who="Jesus">red letter</q>.</p>

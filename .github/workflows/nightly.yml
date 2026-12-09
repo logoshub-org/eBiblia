@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (C) 2026 Logos Hub Ltd
+#
+# Nightly, on Linux, with the network: ebfetch against CrossWire's and eBible.org's live servers, through the
+# system's curl (crates/ebfetch/tests/network.rs). A failure here may be the servers' (down, or changed): look before
+# changing the code.
+
+name: Nightly
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  network:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Network tests
+        run: cargo test --locked --release -p ebfetch --features curl --test network -- --ignored

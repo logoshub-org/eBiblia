@@ -1,0 +1,6 @@
+module	ThmlComm	ThML	1	commentary
+chapter	Gen	1
+0	<h2>An Introduction</h2><p>Some &nbsp;words &mdash; with &c; entities&hellip;</p>
+1	<p>A comment on <b>verse one</b>, <i>with</i> a <scripRef passage="Gen 1:2">link</scripRef> and <scripRef>Ge 1:3</scripRef>.</p><br/><br/>After two breaks.<note type="x">See <scripRef osisRef="Gen.1.4">Gen 1:4</scripRef> and <scripRef>Ex 1:1</scripRef></note>
+2	<ul><li>One<ul><li>Nested</li></ul></li><li>Two</li></ul><table><tr><td>a</td><td>b</td></tr></table><a href="sword://Dict/Key">a link</a> <a href="#x">not a link</a> <sync type="Strongs" value="H0430"/><sync type="morph" value="N-NSM"/><sync type="lemma" value="3056"/>
+3	<head><title>hidden</title></head><h1>Major</h1><h4>Minor</h4><div><blockquote>Quoted text</blockquote></div><small>small</small> <note>a footnote</note>.  

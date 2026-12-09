@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.89"
+
+[profile.release]
+# no debug info, one codegen unit for size (the native libraries the apps ship use `ship`, below)
+debug = false
+codegen-units = 1
+
+# The native libraries the apps ship (tools/build_apple.sh, tools/build_android.sh): the release profile with link-time
+# optimisation across all the crates, which makes them smaller. Panics still unwind, so every call can catch its own.
+[profile.ship]
+inherits = "release"
+lto = "fat"

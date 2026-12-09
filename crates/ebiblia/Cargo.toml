@@ -1,0 +1,35 @@
+[package]
+name = "ebiblia"
+version = "0.3.0"
+edition.workspace = true
+rust-version.workspace = true
+license = "Apache-2.0"
+description = "eBiblia's one C interface for the apps: the library, reading, versifications, downloads through the platform's HTTP, and the search"
+publish = false
+
+# The static library (iOS) and the shared one (Android) are made with `cargo rustc --crate-type staticlib` and
+# `--crate-type cdylib` (README.md); the tests use the Rust library.
+[lib]
+crate-type = ["lib"]
+
+[dependencies]
+ebsword = { path = "../ebsword" }
+ebmodules = { path = "../ebmodules" }
+ebversification = { path = "../ebversification" }
+ebfetch = { path = "../ebfetch" }
+ebtext = { path = "../ebtext" }
+ebsearch = { path = "../ebsearch" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+jni-sys = { version = "0.4.1", optional = true }   # the JNI glue (`jni` feature): JNI's C interface as it is
+
+[features]
+# The native methods of the Android library's Kotlin `EbNative` (src/jni.rs): on in the Android builds, and in the host
+# build the Kotlin tests load
+jni = ["dep:jni-sys"]
+
+[dev-dependencies]
+# the tests make a repository: a package zip (stored) and mods.d.tar.gz
+zip = { version = "9.9.0", default-features = false }
+flate2 = "1"
+tar = { version = "0.4.46", default-features = false }

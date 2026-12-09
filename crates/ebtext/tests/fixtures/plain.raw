@@ -1,0 +1,18 @@
+module	PlainComm		1	commentary
+chapter	Gen	1	3
+0	53
+An introduction
+  hard-wrapped
+
+in two paragraphs.
+1	66
+A comment on verse one,
+wrapped	and  spaced.
+
+
+A second paragraph.
+2	25
+#Ex 7:20| stays as it is.
+chapter	Gen	2	1
+1	15
+Only one verse.

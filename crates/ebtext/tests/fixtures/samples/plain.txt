@@ -1,0 +1,7 @@
+module	PlainComm		1	commentary
+chapter	Gen	1
+0	An introduction\r\n  hard-wrapped\r\n\r\nin two paragraphs.
+1	A comment on verse one,\nwrapped\tand  spaced.\n\n\nA second paragraph.
+2	#Ex 7:20| stays as it is.
+chapter	Gen	2
+1	Only one verse.

@@ -1,0 +1,20 @@
+module	OsisSample	OSIS	1	bible
+chapter	Gen	1
+0	<div type="introduction"><p>An introduction, written for these tests.</p></div><title type="main">The First Book</title><div type="majorSection"><title>A Major Section</title>
+1	<div type="section"><title>The Start</title><p><w lemma="strong:H07225" morph="oshm:HR/Ncfsa">In the start</w> <w lemma="strong:H0430 lemma.TR:x">God</w> <transChange type="added">made</transChange> all.<note type="study" osisID="Gen.1.1!a">A <hi type="italic">study</hi> note, with <reference osisRef="Gen.2.1">a reference</reference>.</note> Then <divineName>Lord</divineName> spoke:</p>
+2	<q who="Jesus" sID="q1"/>Let there be words,<q eID="q1" who="Jesus"/> and <q level="2">there were</q>; <q marker="">none</q> <q marker="«">quoted</q>.<note type="crossReference"><reference osisRef="John.1.1">Jn 1:1</reference></note>
+3	<seg type="x-variant" subType="x-1">first reading</seg><seg type="x-variant" subType="x-2">second reading<note>dropped</note></seg> stays. <w lemma="strong:G3056" morph="robinson:N-NSM"/>Words—and more—God<w lemma="strong:H0430"/>’s; יוֹם־אֶחָד 起初神創造 <w lemma="strong:G1">日月</w>.
+4	<lg><l level="1">A line of poetry,</l><l level="2">a second line;</l><l type="selah">Selah.</l></lg><lb/>After a break.<milestone type="x-p"/>A new paragraph &amp; &lt;more&gt; &#x3b1;&#946;&unknown; text.
+5	<list><item>One item</item><item><list><item>A nested item</item></list></item></list><hi type="bold">Bold</hi> <hi type="small-caps">small</hi> <foreign>foreign</foreign> <unknown>unknown element</unknown> <reference passage="Gen 1:1">printed</reference>.
+6	<div type="x-milestone" subType="x-preverse" sID="pv1"/><title type="acrostic" canonical="true">ALEPH</title><div type="x-milestone" subType="x-preverse" eID="pv1"/><l sID="l6" level="3"/>A milestone line<l eID="l6"/> <note type="x-strongsMarkup">hidden</note>ends.
+7	<note type="study">A note before anything.</note>Text after the note,<note>second</note>, punctuation after it.
+8	
+9	Text of verse nine.
+10	Text of verse nine.
+11	<title canonical="true" type="psalm">A canonical title</title>Verse eleven <note>open note
+12	cut off <w lemma="strong:H1">here</w> <div eID="
+chapter	Gen	2
+0	</div>
+1	<div type="subSection"><title>A Subsection</title></div><p>The second chapter.</p><speaker>A speaker</speaker>Words.
+2	<chapter eID="Gen.2"/><div type="paragraph">A paragraph div.</div><div type="outline" sID="o1"/>An outline<div eID="o1"/> 1 &lt; 2 and <b>3</b>.
+3	<div type="x-milestone" subType="x-preverse" sID="pv9"/><list> <item type="x-indent-2"><w lemma="strong:H1121">From the sons</w> of Ephraim, <div type="x-milestone" subType="x-preverse" eID="pv9"/>numbered 40,500. </item> </list>

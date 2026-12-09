@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (C) 2026 Logos Hub Ltd
+#
+# Every push and pull request, on Linux, offline: formatting, lints and the tests. The tests read the fixtures in
+# crates/*/tests/fixtures; tests that need the corpus (the private eBiblia-Corpus repository, not checked out here) say they
+# are skipped and pass.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lints
+        run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --locked --release
+      - name: Tests of the curl feature (offline; the network tests run nightly)
+        run: cargo test --locked --release -p ebfetch --features curl --lib

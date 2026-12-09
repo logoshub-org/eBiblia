@@ -1,0 +1,69 @@
+# eBiblia
+
+A Rust library for listing, downloading, and reading Bibles and study modules from CrossWire's and eBible.org's libraries. It indexes content locally for fast, multilingual search and includes Swift and Kotlin APIs for mobile integration.
+
+
+## Crates
+
+| Crate | What it is |
+|---|---|
+| [`ebsword`](crates/ebsword) | The SWORD module reader: Bibles and commentaries by chapter, dictionaries by key |
+| [`ebmodules`](crates/ebmodules) | The installed modules and USFM Bibles, their confs read as SWORD reads them, the About page, installing and removing |
+| [`ebversification`](crates/ebversification) | SWORD's versifications, book names in its 57 languages, references read as SWORD reads them |
+| [`ebfetch`](crates/ebfetch) | Downloads, through the platform's HTTP: CrossWire's repositories (the sources, each source's modules, installing) and eBible.org's USFM Bibles |
+| [`ebtext`](crates/ebtext) | The parsers (OSIS, GBF, ThML, TEI, plain, USFM): the reader's text, presented for its options and encoded for ScriptureViewer, and the search's |
+| [`ebsearch`](crates/ebsearch) | The search: an index per module on Tantivy of the verses' words and Strong's numbers, queried as the apps' search sheets write |
+| [`ebiblia`](crates/ebiblia) | The one C interface the apps call (`include/ebiblia.h`): the library, reading, the reader's texts, versifications, downloads through the app's HTTP, the search; results as JSON, tables or encoded text |
+| [`Package.swift`](Package.swift), [`Apple/`](Apple) | The Swift package: the XCFramework (`tools/build_apple.sh`) and `eBiblia` (calls, errors, progress, the URLSession fetcher) |
+| [`Android/`](Android) | The Kotlin libraries: `ebiblia` (the JNI over the C interface, the `.so` per ABI; `tools/build_android.sh`) and `ebiblia-okhttp` (the OkHttp fetcher) |
+
+
+## Using it
+
+- **Swift:** add `https://github.com/logoshub-org/eBiblia` as a package and `import eBiblia`.
+- **Kotlin:** `org.logoshub:ebiblia` and `org.logoshub:ebiblia-okhttp`, from the release's Maven zip.
+
+
+## Docs
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how it fits together, and how to change it
+- [`docs/API.md`](docs/API.md): the Swift and Kotlin API
+- [`docs/SWORD-FORMAT.md`](docs/SWORD-FORMAT.md): SWORD modules, as read
+
+
+## Building and testing
+
+Run these from the repository's root folder; run from a crate's folder, they cover only that crate.
+
+```
+cargo test --release
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+```
+
+- `cargo test` runs every crate's tests, offline, using the fixtures in `crates/*/tests/fixtures`.
+- `cargo fmt --check` checks that the code is formatted the way `rustfmt` would format it, and changes nothing.
+  `cargo fmt` fixes the formatting.
+- `cargo clippy` runs Rust's linter over the code, tests and examples, and fails on any warning.
+
+CI runs all three on every push.
+
+### Test data
+
+- **Fixtures:** small modules made for the tests, in `crates/*/tests/fixtures`. They are part of this repository, so
+  the tests above always run them.
+- **The corpus:** real SWORD modules and USFM Bibles, each with SWORD's and ScriptureViewer's reading of it, in the
+  separate, private `eBiblia-Corpus` repository (ask for an invitation). Clone it beside this one
+  (`../eBiblia-Corpus`), or anywhere else and point to it:
+
+  ```
+  export EBIBLIA_CORPUS=/path/to/eBiblia-Corpus
+  ```
+
+  `cargo test` then also checks every module of the corpus. Without it, those tests print `skipped: no corpus` and
+  pass. The comparison scripts in `crates/*/tools` read the corpus from the same place.
+
+
+## License
+
+This project is licensed under the [Apache 2.0 License](LICENSE).

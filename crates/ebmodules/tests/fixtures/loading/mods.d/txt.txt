@@ -1,0 +1,4 @@
+[Txt]
+ModDrv=zText
+DataPath=./modules/texts/ztext/Txt/
+Description=txt suffix

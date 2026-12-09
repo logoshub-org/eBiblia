@@ -1,0 +1,17 @@
+[package]
+name = "ebsearch"
+version = "0.3.0"
+edition.workspace = true
+rust-version.workspace = true
+license = "Apache-2.0"
+description = "eBiblia's search: an index per Bible or commentary on Tantivy, of the verses' words and Strong's numbers, queried as the apps' search sheets write"
+publish = false
+
+[dependencies]
+ebtext = { path = "../ebtext" }
+# pure Rust; without the default zstd (C), the stemmer and the stop words
+tantivy = { version = "0.27", default-features = false, features = ["mmap", "lz4-compression"] }
+unicode-normalization = "0.1"   # accents and points folded (NFD, marks dropped), for the index and the query alike
+
+[dev-dependencies]
+ebsword = { path = "../ebsword" }   # the example indexes the local modules (a tool, never linked into the library)

@@ -1,0 +1,40 @@
+﻿\id GEN A sample book, written for these tests
+\ide UTF-8
+\h Genesis
+\toc1 The First Book
+\toc2 Genesis
+\toc3 Gen
+\mt1 The First Book
+\imt2 An Introduction
+\ip An introduction paragraph, with \bk a book\bk* named.
+\c 1
+\cl Chapter One
+\s1 The Beginning
+\r (John 1:1–3)
+\p
+\v 1 ¶ In the \w beginning|strong="H7225" x-morph="He,Ncfsa"\w* \w God|lemma="אֱלֹהִים" strong="H430"\w* made~all.\f + \fr 1:1 \ft A note, \fq made\fq*.\f*
+\v 2-3 The second and third, a bridge,\x - \xo 1:2 \xt John 1:1; Ps 33:6.\x* with the \nd Lord\nd* \wj speaking\wj*.
+\q1
+\v 4a A line in parts,
+\q2 a second line \add added\add*;
+\b
+\q1
+\v 5 \vp 5b\vp* \va 6\va* Printed as 5b, and \w -|strong="H853"\w* a placeholder.
+\p
+\v 6 \qt-s |who="Jesus"\*Words of Jesus,
+\p across a paragraph\qt-e\* and after. A long//word and https://example.org stay \+it nested\+it*.
+\nb
+\v 7 No break. \fig A picture|src="x.png"\fig* \ref Gen 1:1|loc="GEN 1:1"\ref* and \jmp a link|link-href="https://example.org"\jmp*.
+\li1 A list item
+\li2 a nested one \zaln-s |x-strong="H1"\*aligned\zaln-e\*
+\v 4b The other part of verse four.
+\esb
+\p A sidebar, not shown.
+\esbe
+\ts\*
+\c 2
+\ca 3\ca*
+\cp B
+\s1 A Second Chapter
+\p
+\v 1 The second chapter, \em emphasised\em* and \sc small\sc*.

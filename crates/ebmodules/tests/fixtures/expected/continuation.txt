@@ -1,0 +1,233 @@
+module E1
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x  B=y
+entry ModDrv zText
+entry Z end
+module E2
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x\xc2\xa0   B=y
+entry ModDrv zText
+entry Z end
+module E3
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x  Keyonly   more
+entry ModDrv zText
+entry Z end
+module E4
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry B y
+entry ModDrv zText
+entry Z end
+entry zA x
+module E5
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x mid  B=y
+entry ModDrv zText
+entry Z end
+module E6
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x   B=y
+entry ModDrv zText
+entry Z end
+module E7
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x   B=y
+entry ModDrv zText
+entry Z end
+module E8
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x \tB=y
+entry ModDrv zText
+entry Z end
+module E9
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x foo=bar  B=y
+entry ModDrv zText
+entry Z end
+module F1
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x\xc2\xa0  B=y
+entry ModDrv zText
+entry Z end
+module F2
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x\xa0  B=y
+entry ModDrv zText
+entry Z end
+module F3
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x  B=y
+entry ModDrv zText
+entry Z end
+module F4
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x\xc3\xa9  B=y
+entry ModDrv zText
+entry Z end
+module F5
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x\xc2\xa0 C B=y
+entry ModDrv zText
+entry Z end
+module F6
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x\xc2\xa0 B=y
+entry ModDrv zText
+entry Z end
+module F7
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x\xc2\xa0   B=y
+entry ModDrv zText
+entry Z end
+module F8
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A \xc2\xa0B=y
+entry ModDrv zText
+entry Z end
+module F9
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x q\xc2\xa0  B=y
+entry ModDrv zText
+entry Z end
+module Lone
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry B b
+entry Key\x20only\x20more 
+entry ModDrv zText
+entry Notes x
+entry \\ 
+entry zA one two
+module Long253
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry B y
+entry ModDrv zText
+entry zA xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx next last
+module Long254
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry B y
+entry ModDrv zText
+entry next\x20last 
+entry zA xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+module Long255
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry B y
+entry ModDrv zText
+entry next\x20last 
+entry zA xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+module Long256
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry B y
+entry ModDrv zText
+entry zA xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx next last
+module Long508
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry B y
+entry ModDrv zText
+entry next\x20last 
+entry zA xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+module Long509
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry B y
+entry ModDrv zText
+entry next\x20last 
+entry zA xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+module Long510
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry B y
+entry ModDrv zText
+entry zA xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx next last
+module LongCRLF
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry B y
+entry ModDrv zText
+entry next 
+entry zA xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+module LongIndented
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry B y
+entry ModDrv zText
+entry zA xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx next

@@ -1,0 +1,10 @@
+module	OsisComm	OSIS	0	commentary
+chapter	John	3	4
+0	24
+<title>On John 3</title>
+1	104
+<p>A note on <q>the first verse</q>, with <hi type="italic">emphasis</hi>.</p><p>A second paragraph.</p>
+2	56
+<reference osisRef="John.3.1">See verse one</reference>.
+3	56
+<reference osisRef="John.3.1">See verse one</reference>.

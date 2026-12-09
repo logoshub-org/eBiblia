@@ -1,0 +1,171 @@
+module Bom
+type Biblical Texts
+description bom
+unicode 0
+versekeyed 1
+entry Description bom
+entry ModDrv zText
+module Cont
+type Biblical Texts
+description d# not a comment
+unicode 0
+versekeyed 1
+entry About one [two]   three
+entry After x
+entry Description d# not a comment
+entry ModDrv zText
+module Crlf
+type Biblical Texts
+description crlf   next
+unicode 0
+versekeyed 1
+entry About a
+entry Description crlf   next
+entry ModDrv zText
+module Dup
+type Biblical Texts
+description dup second file b
+unicode 0
+versekeyed 1
+entry DataPath ./modules/texts/ztext/Dup/
+entry Description dup second file b
+entry ModDrv zText
+module Enc
+type Biblical Texts
+description 
+unicode 1
+versekeyed 1
+entry Encoding SCSU
+entry ModDrv zText
+module Enc16
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry Encoding UTF-16
+entry ModDrv zText
+module EncLow
+type Biblical Texts
+description 
+unicode 1
+versekeyed 1
+entry Encoding utf-8
+entry ModDrv zText
+module Glossary
+type Lexicons / Dictionaries
+description g
+unicode 0
+versekeyed 0
+entry Category Glossaries
+entry Description g
+entry ModDrv RawLD
+module HREF
+type Commentaries
+description 
+unicode 0
+versekeyed 1
+entry ModDrv HREFCom
+module Hidden
+type Biblical Texts
+description hidden
+unicode 0
+versekeyed 1
+entry DataPath ./modules/texts/ztext/Hidden/
+entry Description hidden
+entry ModDrv zText
+module Indented
+type Biblical Texts
+description indented header
+unicode 0
+versekeyed 1
+entry Description indented header
+entry ModDrv zText
+module LD4
+type Lexicons / Dictionaries
+description 
+unicode 0
+versekeyed 0
+entry ModDrv RawLD4
+module Latin
+type Biblical Texts
+description caf\xe9 \x93q\x94
+unicode 0
+versekeyed 1
+entry Description caf\xe9 \x93q\x94
+entry ModDrv zText
+module LowerDrv
+type Biblical Texts
+description lower driver
+unicode 0
+versekeyed 1
+entry Description lower driver
+entry ModDrv ztext
+module Merged
+type Biblical Texts
+description from z.conf
+unicode 0
+versekeyed 1
+entry Description from z.conf
+entry ModDrv zText
+entry Only_a 1
+entry Only_m 1
+entry Only_z 1
+module Plain
+type Biblical Texts
+description plain conf
+unicode 0
+versekeyed 1
+entry DataPath ./modules/texts/ztext/Plain/
+entry Description plain conf
+entry ModDrv zText
+module RC4
+type Commentaries
+description 
+unicode 0
+versekeyed 1
+entry ModDrv RawCom4
+module RT4
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry ModDrv RawText4
+module RawFiles
+type Commentaries
+description 
+unicode 0
+versekeyed 1
+entry ModDrv RawFiles
+module Repeat
+type Biblical Texts
+description first
+unicode 0
+versekeyed 1
+entry Description first
+entry Feature one
+entry Feature two
+entry ModDrv zText
+entry ModDrv RawCom
+module Two1
+type Biblical Texts
+description first
+unicode 0
+versekeyed 1
+entry Description first
+entry ModDrv zText
+module Two2
+type Commentaries
+description second
+unicode 0
+versekeyed 1
+entry Description second
+entry ModDrv RawCom
+module Util
+utility
+type Biblical Texts
+description util
+unicode 0
+versekeyed 1
+entry Category Utility
+entry Description util
+entry ModDrv zText

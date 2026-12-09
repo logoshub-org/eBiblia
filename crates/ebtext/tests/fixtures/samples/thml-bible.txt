@@ -1,0 +1,4 @@
+module	ThmlBible	ThML	1	bible
+chapter	John	1
+1	In the beginning <i>was</i> the Word,<note>a note</note>
+2	and the Word was with God.

@@ -1,0 +1,7 @@
+module	GbfSample	GBF	1	bible
+chapter	Matt	1
+0	<TS>A Heading<Ts>
+1	<FR>Words<WG3056> of<WTG5719> Jesus<Fr><WG2424>, and <FI>added<Fi> text<RF>a note on it<Rf>.<CM>
+2	A hard-wrapped line\nthat goes on\n\nand a new paragraph,<CL>a line break, <WH 430> after a space, #Mt 4:12 Mr 1:14| and #Lu 3:19,20|.
+3	<FO>quoted<Fo> <FB>bold<Fb> <CT>tag<CG> <CA65> <CA-1> <head>hidden</head> <I>italic</I> <JR>right<WTN-NSM> text<WTHEB>
+4	<TT>A Title<Tt><TH>A Psalm Title<Th>Plain text\n        A centred line\nafter it.

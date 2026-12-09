@@ -1,0 +1,4 @@
+module	PlainBible	Plaintext	1	bible
+chapter	Gen	1
+1	In the beginning.
+2	And then\nmore.

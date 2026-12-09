@@ -1,0 +1,109 @@
+module \x20SpacedName\x20
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry ModDrv zText
+module Bracket
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry ModDrv zText
+module Cont2
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x B=yC=zD=w
+entry ModDrv zText
+module Cont3
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x  B=inside
+entry C z
+entry ModDrv zText
+module Cont5
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x\\B=after double backslash
+entry ModDrv zText
+module Cont6
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x[Next]
+entry B b
+entry ModDrv zText
+module Dup
+type Biblical Texts
+description x
+unicode 0
+versekeyed 1
+entry Description x
+entry ModDrv zText
+module Hash
+type Biblical Texts
+description d # not comment
+unicode 0
+versekeyed 1
+entry Description d # not comment
+entry ModDrv zText
+module Lead
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A two spaces
+entry B tab
+entry C mixed
+entry D x\t tabbed continuation
+entry ModDrv zText
+module Name\x20With\x20Space
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry ModDrv zText
+module Nul
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry A x
+entry B b
+entry ModDrv zText
+module Same
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry GlobalOptionFilter OSISHeadings
+entry GlobalOptionFilter OSISFootnotes
+entry ModDrv zText
+module Spaces
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry ;semi 1
+entry Description\x20 spaced desc
+entry Empty 
+entry Key a=b
+entry Last end
+entry Lead\x20\x20 spaced value
+entry ModDrv zText
+entry Tabs x
+entry Trail\x20 x
+entry noequals 
+module Tail
+type Biblical Texts
+description 
+unicode 0
+versekeyed 1
+entry ModDrv zText

@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (C) 2026 Logos Hub Ltd
+
+//! Book names and preferred abbreviations in every locale, for every book of every versification, as SWORD 1.9 gives
+//! them (`tests/fixtures/books.txt`, made by `tools/make_fixtures.sh`). Offline.
+
+use std::collections::BTreeSet;
+
+use ebversification::{canon::SYSTEMS, locales};
+
+#[test]
+fn every_locales_names_and_abbreviations_are_swords() {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/books.txt")).unwrap();
+    let sword: BTreeSet<&str> = text.lines().filter(|l| !l.starts_with('#')).collect();
+    let mut ours = BTreeSet::new();
+    for locale in locales() {
+        for system in SYSTEMS {
+            for book in system.books {
+                ours.insert(format!(
+                    "{} {} {} {}",
+                    locale.name,
+                    book.osis,
+                    locale.book_name(book),
+                    locale.book_abbrev(book)
+                ));
+            }
+        }
+    }
+    let ours: BTreeSet<&str> = ours.iter().map(String::as_str).collect();
+    let missing: Vec<_> = sword.difference(&ours).take(5).collect();
+    let extra: Vec<_> = ours.difference(&sword).take(5).collect();
+    assert!(missing.is_empty() && extra.is_empty(), "SWORD's, not ours: {missing:?}\nours, not SWORD's: {extra:?}");
+    assert_eq!(sword.len(), 5187);
+}
+
+/// FNV-1a 64 of the OSIS ids, each followed by a line feed (as `tools/make_fixtures.sh` hashes SWORD's).
+fn fnv(ids: &[String]) -> String {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for id in ids {
+        for b in id.bytes().chain(std::iter::once(b'\n')) {
+            h = (h ^ b as u64).wrapping_mul(0x100000001b3);
+        }
+    }
+    format!("{h:016x}")
+}
+
+/// References written for the purpose and taken from public-domain modules, read as SWORD reads them
+/// (`verses_as_sword`, its accidents included) in the KJV and the Vulgate: the same verses as SWORD 1.9 gave
+/// (`tests/fixtures/references.txt`). The reading the apps get departs from this only in the Quirks `reference.rs` names.
+#[test]
+fn references_read_as_sword_reads_them() {
+    use ebversification::reference::verses_as_sword;
+    use ebversification::{system, ENGLISH};
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/references.txt")).unwrap();
+    let systems = [system(Some("KJV")).unwrap(), system(Some("Vulg")).unwrap()];
+    let mut differ = Vec::new();
+    let mut checked = 0;
+    for line in text.lines().filter(|l| !l.starts_with('#')) {
+        let fields: Vec<&str> = line.split('\t').collect();
+        let (reference, expected) = (fields[0], [(fields[1], fields[2]), (fields[3], fields[4])]);
+        for (system, (count, hash)) in systems.iter().zip(expected) {
+            let ids: Vec<String> =
+                verses_as_sword(reference, system, &ENGLISH).iter().map(|v| v.osis(system)).collect();
+            if ids.len().to_string() != count || fnv(&ids) != hash {
+                differ.push(format!("{} in {}: SWORD {count} verses, ours {}", reference, system.name, ids.len()));
+            }
+            checked += 1;
+        }
+    }
+    assert!(differ.is_empty(), "{} of {checked} differ:\n{}", differ.len(), differ[..differ.len().min(10)].join("\n"));
+    assert_eq!(checked, 2956);
+}

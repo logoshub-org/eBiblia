@@ -1,0 +1,312 @@
+# eBiblia architecture
+
+eBiblia is a Rust library, with a C interface and Swift and Kotlin APIs, that reads SWORD modules and eBible.org USFM
+Bibles where they are installed, keeps the list of them, downloads and installs them through the app's own HTTP, knows
+the versifications and reads references, parses each chapter for the reader, and searches with a Tantivy index per
+work. It contains no SWORD code. Each layer is checked against an oracle: SWORD 1.9, SwordKit 0.2.0 or ScriptureViewer
+0.3.3.
+
+This is the map: what the parts are, how they fit, the rules they keep and where to make a change. A crate's own
+`README.md` has its detail; `SWORD-FORMAT.md` is the format as read; `API.md` is the Swift and Kotlin API.
+
+Keep it current: a change to a boundary, a data flow, an invariant, the files on the device or the C contract changes
+this document in the same commit.
+
+## 1. Around it
+
+```
+ the app (SwiftUI / Compose)
+     │  hands encoded text to ─────────►  ScriptureViewer (decodes it into ScriptureText and draws it)
+     ▼
+ eBiblia (Swift)  /  org.logoshub.ebiblia (Kotlin)      Apple/, Android/
+     │  JSON, a table or encoded text per call; the app's HTTP plugs in as a fetcher
+     ▼
+ ebiblia.h ── ebiblia (Rust staticlib / .so)
+     ▼
+ the crates (below)  ──reads/writes──►  module folders on the device
+
+ Oracles, used only to check it, never linked in:
+   SWORD 1.9 (~/swordbuild), SwordKit 0.2.0 (frozen), ScriptureViewer 0.3.3 (its last release with parsers)
+```
+
+Drawing is not eBiblia's job. It hands each chapter to ScriptureViewer already parsed and presented, as encoded text
+(§5); ScriptureViewer has no parsers. Modules stay in SWORD's format.
+
+## 2. The crates
+
+| Crate | Depends on | Owns |
+|---|---|---|
+| `ebversification` | nothing | Versification tables, book names per locale, reading references; Paratext's versifications for USFM Bibles |
+| `ebmodules` | nothing | The conf parser, the module list and facts, the About page, install and remove, USFM Bibles on disk, cipher keys in confs |
+| `ebsword` | ebmodules, ebversification | Reading module data: decompressing, deciphering, preparing entries, dictionary lookup |
+| `ebfetch` | ebmodules | Repository sources (`InstallMgr.conf`), refreshing, comparing versions, installing; eBible.org's catalogue and downloads; the `Fetch` trait |
+| `ebtext` | ebversification | The parsers (OSIS, GBF, ThML, TEI, plain, USFM) → `ParsedText`; presenting it (`present`); encoding it (§5); the search's words and Strong's numbers |
+| `ebsearch` | ebtext | Word analysis, the Tantivy schema, building, queries, searching, suggestions |
+| `ebiblia` | all of them | The C ABI, handles, threads, results, the index layout and stamps, the bridge to the app's HTTP, the JNI glue |
+
+Where they meet:
+
+- **One conf parser.** ebsword reads confs through ebmodules. `ebmodules::Module::support` says whether ebsword reads a
+  module, and a test checks the two agree.
+- **ebsearch does not read modules.** `ebiblia` reads a chapter with ebsword, parses it with ebtext and hands the verses to
+  `IndexBuilder`. USFM Bibles are indexed from their folder (`index_usfm`).
+- **ebfetch installs through ebmodules**, so a module from a repository, a zip or an upload lands on disk the same way.
+
+Above the crates:
+
+- **`Apple/`** (the Swift package `eBiblia`, from the root `Package.swift`): `EbCall` makes a C call and decodes it,
+  `EbTable` reads a table in place, `URLSessionFetcher` is the app's HTTP; `EbLibrary`, `EbInstallManager`,
+  `EbVersification` and `EbText.swift` are the API.
+- **`Android/ebiblia`**: `EbNative` has an `external fun` per C call (its JNI glue is `crates/ebiblia/src/jni.rs`, the
+  `jni` feature); `EbTable`, `EbLibrary`, `EbInstallManager`, `EbVersification` and `EbText.kt` mirror the Swift side.
+  **`Android/ebiblia-okhttp`**: `OkHttpFetcher`.
+
+## 3. How the main operations flow
+
+### A chapter for the reader
+
+```
+app ─ EbLibrary.text(forModule: "KJV", reference: "John 3", options: [.headings, .footnotes, …])
+    ─► eb_library_text(lib, "KJV", "John", 3, EB_OPTION_*)
+         `ebiblia` reads the chapter's entries (a USFM Bible: its book file)
+         ebtext::parse_chapter (by the conf's SourceType) → ParsedText
+             → present(Presentation::for_options(...)) → ScriptureText → encoded::encode
+         ◄─ eb_buffer: encoded text
+app ─ ScriptureText(encoded:) ─► ScriptureViewer draws it
+```
+
+A change of option is a new call. A dictionary entry (`eb_library_entry_text`), a commentary on one verse
+(`eb_library_commentary_text`) and a quoted verse (`eb_library_verse_text`) go the same way.
+
+### Raw entries and plain text
+
+`eb_library_chapter` gives a chapter's entries in the module's own markup, as SWORD prepares them (a table: verse, text
+start and length, linked flag). It is for tools and tests. Plain text (`strippedText`, `passage`, result rows) goes
+through `ebtext::verse_texts`: the words alone, exactly as the reader shows them. That is not SWORD's stripped text;
+`SWORD-FORMAT.md` §10b lists the differences.
+
+### The module list
+
+`eb_library_open(sword_folder, usfm_folder, index_folder?)` reads every conf in `mods.d` and every USFM Bible folder.
+Before each call it checks whether the confs changed (`Library::is_current`) and reads them again if so, so another
+process or the installer can change the folder safely.
+
+### Installing from a repository
+
+```
+eb_installer_open(dir, fetcher)     sources from InstallMgr.conf (or the five defaults)
+eb_installer_refresh(source)        mods.d.tar.gz → the confs, kept under dir, a folder per source
+eb_installer_offered(source, lib)   each offered module against the installed one: new, updated, older, same
+eb_installer_install(module, ...)   refused before fetching if ebsword can't read it
+                                    → packages/<Module>.zip, or the folder listing and each file
+                                    → ebmodules installs it (older copy replaced, the user's key kept)
+```
+
+Each URL goes through the app's fetcher. Its `fetch` runs on the calling thread, passes the body back through
+`eb_fetch_append` (all at once or as it arrives), reports progress with `eb_fetch_progress` and checks
+`eb_fetch_cancelled`. eBible.org (`eb_usfm_*`, `eb_installer_usfm_*`) works the same way: a CSV catalogue, then a zip
+unpacked into the USFM folder with an `ebible.json` record.
+
+### Search
+
+```
+eb_library_build_index(lib, "KJV", progress)
+   each chapter: ebsword reads → ebtext parses → search_items → IndexBuilder.add_verses → write the stamp
+eb_library_search(lib, "KJV", "faith && love", range)
+   stamp current? → open the index (cached) → query::parse → Tantivy → hits in the module's order → eb_table
+```
+
+What a "verse" is in the index: a bridge is one document; a canonical psalm title is its own document, flagged as a
+title; a repeated or linked entry is one document at its first verse. Headings, notes and markers are not indexed.
+Possessives are also indexed as their root word, and Strong's numbers on unrendered words are indexed.
+
+## 4. On the device
+
+| What | Where | Written by |
+|---|---|---|
+| SWORD confs | `<sword>/mods.d/*.conf` | ebmodules |
+| SWORD module data | `<sword>/<DataPath>` (for example `modules/texts/ztext/<name>/`) | ebmodules |
+| A module's index | `<module data folder>/ebiblia-index/<name>/` and `<name>.stamp` | `ebiblia` |
+| A USFM Bible | `<usfm>/<id>/`: the book files and `ebible.json` | ebmodules |
+| A USFM Bible's index | `<usfm>/<id>/ebiblia-index/<id>/` and its stamp | `ebiblia` |
+| Indexes in a folder the app names | `<index>/sword/<name>/`, `<index>/usfm/<name>/` | `ebiblia` |
+| Repository sources | `<installer dir>/InstallMgr.conf` (SWORD's format) | ebfetch |
+| A source's offered confs | `<installer dir>/<source uid>/mods.d/` | ebfetch |
+| eBible.org's catalogue | beside the sources file | ebfetch |
+
+A cipher key is kept in the module's conf (`CipherKey=`), as SWORD keeps it. Deciphered text is never written.
+
+An index's stamp lists the module's files with their sizes and times, and `ebsearch::FORMAT`. A stamp that doesn't
+match means no index (`EB_ERR_NO_INDEX`) and the app builds it again. An index lives in its module's folder, so
+removing or replacing the module removes it.
+
+## 5. Encoded text
+
+The reader's texts cross to ScriptureViewer as **encoded text**: a `ScriptureText` laid out as bytes and read in place.
+It is the contract between the two, which don't depend on each other: `ebtext::encoded` writes it,
+ScriptureViewer's `ScriptureText(encoded:)` reads it, field for field. This is version 1.
+
+**Layout.** Little-endian. Every section starts at a multiple of 8 from the start.
+
+- **Header** (16 bytes): `EBTX`; the version (u16, 1); flags (u16, 0); the number of sections (u32); 0 (u32). Then the
+  section table: for each section its id, offset and length in bytes (three u32).
+- **TEXT** (1): the text in UTF-16LE. Every offset and length elsewhere counts UTF-16 units of it.
+- **SPANS** (2): the count (u32), then four columns of that many: `start` (u32), `length` (u32), `value` (u32), `kind`
+  (u16):
+
+  | Kind | Span | Value |
+  |---|---|---|
+  | 1 | a paragraph role | USFM's markers in the order `mt cl ms mr s1 s2 r d qa sp q1 q2 q3 q4 qr li1 li2 ip io`, from 0 |
+  | 2 | a verse number | the verse |
+  | 3, 4, 5, 6, 12 | red letter, small capitals, bold, italic, the divine name | 0 |
+  | 7 | a Strong's number marker | a number of LEX |
+  | 8 | a morphology marker | a code of LEX |
+  | 9 | a word with lexical data | a datum of LEX |
+  | 10 | a footnote's marker | its id, a string |
+  | 11 | a link | its target, a string |
+
+- **VERSES** (3): the count, then per verse five u32: the verse, its start and length, the last verse of a bridge (0 for
+  none), its label (a string, or none).
+- **NOTES** (4): the count, then per note five u32: its id and text (strings); its kind (0 a footnote, 1 a cross
+  reference); its references, a range of REFS (first, count).
+- **WORDS** (5): the count, then per word four u32: the verse, the word's index in it, its start and length.
+- **STRINGS** (6): the count (u32); where each string starts and where the last ends (count + 1 u32, byte offsets into
+  the blob); the UTF-8 blob. Each distinct string is stored once and named by its index.
+- **LEX** (7): four counts (u32: numbers, codes, data, list); the Strong's numbers, three u32 each (the language: 0 none,
+  1 Greek, 2 Hebrew; the number; the suffix, a string or none); the morphology codes, four u32 each (the scheme: 0
+  another, named by the next field, 1 Robinson, 2 OSHM, 3 Packard, 4 Strong's tense numbers, 5 unfoldingWord; the other
+  scheme's name, a string or none; the code, a string; the language, a string or none); the words' data, six u32 each
+  (its numbers, its codes and its unrecognised tokens, each a range of the list); the list (u32 indexes and strings).
+- **REFS** (8): the count, then that many strings: the notes' references.
+- **IDENTITY** (9), when the text has one: four u32: the work, the versification and the book (strings), and the chapter
+  (none for none).
+
+"None" is `u32::MAX` (`encoded::NONE`).
+
+**Changing it.** A reader skips a section it doesn't know and draws a span of a kind it doesn't know as plain text, so
+a new section or span kind keeps the version. Changing what is already there raises the version; a reader refuses a
+version it doesn't know. The encoder and ScriptureViewer's decoder change together, with the version in both.
+
+**Checked by** `encoded`'s round trip on every fixture (`cargo test`); ScriptureViewer's decoder on fixtures the library
+writes (`examples/encoded_fixtures.rs`), in Swift and in Kotlin; and `parity_encoded.sh` over the corpus against
+ScriptureViewer 0.3.3.
+
+## 6. The C interface (`crates/ebiblia/include/ebiblia.h`)
+
+The header is the contract; each function's comment there is authoritative. In outline:
+
+- **Handles.** `eb_library_*` take a library handle; `eb_installer_*` an installer handle holding the app's
+  `eb_fetcher` (`fetch`, `size`, `release`). Versification calls need no handle. The locale is passed in each call:
+  there is no process-wide state.
+- **Results.** A status (`EB_OK` or a negative `EB_ERR_*`) and an `eb_buffer` the library owns, freed with
+  `eb_buffer_free`. Small results are JSON (camelCase keys). The four bulky ones are an `eb_table` (u32 cells row by row,
+  then the UTF-8 text they point into; columns `EB_CHAPTER_*`, `EB_KEY_*`, `EB_VERSE_*`, `EB_HIT_*`): a chapter, a
+  dictionary's keys, a chapter's verse texts, search hits. The reader's texts are encoded text (§5), the options
+  `EB_OPTION_*` bits. A failure is `{"error", "message"}`, a download's also `swordCode` and `httpStatus`.
+- **Errors.** `EB_ERR_ARGUMENT`, `NOT_FOUND`, `LOCKED`, `WRONG_KEY`, `UNSUPPORTED`, `IO`, `CANCELLED`, `FETCH`,
+  `CORRUPT`, `NO_INDEX`, and `PANIC`: every call catches panics, so nothing unwinds into C (the `ship` profile keeps
+  `panic = unwind` for this).
+- **Threads.** Any handle from any thread, several at once. Each open module has its own lock; install, remove and
+  setting a key use a separate `Library` over the same folders, one at a time; index building has its own reader. So no
+  long operation blocks reading. Long calls run on the calling thread, with progress and cancelling.
+- **Kept in step** by `tests/header.rs`: every export declared and nothing else exported; every constant (Kotlin's `Eb`
+  too) and struct size; a Kotlin `external fun` for every C call, matching a JNI export; the header compiles as C and
+  C++.
+
+## 7. Invariants
+
+Don't break these without the owner's agreement.
+
+1. **Reading is byte for byte what SWORD returns**, entry preparation and decoding included. Each deliberate departure
+   is marked **Quirk** in `SWORD-FORMAT.md`, with its reason.
+2. **Confs and the module list match SWORD 1.9**, edge cases included. The only departures are where SWORD would harm
+   the app: every module is listed; install replaces the old copy; remove takes only the module's own section and files.
+3. **The reader's text and the search's are one parse.** `ebtext` is the only parser; the search indexes the words the
+   reader shows. ScriptureViewer 0.3.3 is the oracle; a deliberate change from it is recorded, with its reason, in
+   ebtext's README.
+4. **What eBiblia can't read is refused at install, with the reason, before anything is downloaded**: LZSS, the `*4`
+   drivers, RawFiles, modules with their own `v11n.xml`, general books (RawGenBook). Such modules already installed are
+   still listed and can be removed.
+5. **An index is rebuilt when what it was built from changes.** A change to analysis, the schema, what is indexed or
+   ebtext's output bumps `ebsearch::FORMAT`.
+6. **No TLS or HTTP code in the apps' builds.** The app does the HTTP. ebfetch's `curl` feature is for the command line
+   and the nightly tests only.
+7. **Pure Rust, no C toolchain for the phones.** zip, bzip2 and xz are pure Rust; Tantivy is built without zstd.
+8. **No module text that isn't freely redistributable is committed.**
+9. **Clean-room.** New code is written from `SWORD-FORMAT.md`, published descriptions and SWORD's observed output, never
+   from SWORD's or rsword's source. Data (versification tables, locales) is generated, with a note of where it came from.
+
+## 8. How it is checked
+
+Each layer against an oracle, not against our own expectations.
+
+The corpus is the separate, private `eBiblia-Corpus` repository: real SWORD modules and USFM Bibles (`modules/`),
+PocketSword's bundled modules (`bundled/`), the repositories' confs (`repositories/`), fixed copies of the parts of
+crosswire.org and ebible.org the fetch comparisons use (`web/`), and each module's readings saved beside it
+(`expected/`): SWORD's (`parity_corpus.sh --save`) and ScriptureViewer's (`parity_text.sh --save`). The tests and the scripts find it at
+`EBIBLIA_CORPUS`, or beside this repository (`../eBiblia-Corpus`); without it, the tests that need it skip.
+
+| Layer | Oracle | Every push (offline) | Locally (needs the oracle and the corpus) |
+|---|---|---|---|
+| Reading (`ebsword`) | SWORD 1.9 | `tests/fixtures.rs`: 13 fixture modules and SWORD's reading; with the corpus, `tests/corpus.rs`: every corpus module and SWORD's saved reading | `parity_corpus.sh` |
+| Confs, module list | SWORD 1.9; SwordKit's C layer | `tests/sword.rs` | `parity_library.sh`, `tools/parity_swordkit.sh` |
+| Versification, references | SWORD 1.9; SwordKit's C layer | `tests/sword.rs` | `parity_names.sh`, `parity_refs.sh`, `tools/parity_swordkit.sh` |
+| Downloads | SwordKit's install manager; the apps' eBible.org code | `tests/installer.rs`, `tests/usfm.rs` | `tools/parity_fetch.sh`, `tools/parity_usfm.sh` (on the corpus's `web/`); nightly `tests/network.rs` |
+| Plain text (`ebtext`) | ScriptureViewer 0.3.3; SWORD's stripped text | `tests/scripture_viewer.rs`; with the corpus, `tests/corpus.rs`: every corpus module and USFM Bible and ScriptureViewer's saved reading | `parity_text.sh`, `parity_stripped.sh` |
+| The reader's text | ScriptureViewer 0.3.3's parse, against the library's encoded text through ScriptureViewer's decoder | `encoded`'s round trip | `parity_encoded.sh` |
+| Search | SWORD's search without an index | `tests/search.rs` | `parity_search.sh` |
+| C interface | the crates | `tests/ffi.rs`, `tests/header.rs` | |
+| Swift, Kotlin | the C interface | | `tools/test_bindings.sh`, `tools/run_android_tests.sh` |
+
+The commands are in `CLAUDE.md`. CI runs `cargo test`, `fmt` and `clippy` on Linux on every push.
+
+## 9. Making changes
+
+"Fixtures" means a small module made with SWORD's tools and SWORD's saved reading of it, in the crate's
+`tests/fixtures`.
+
+**Read a new kind of module** (a compression, a driver):
+1. `ebsword`: `src/blocks.rs` for a compression, `src/verses.rs` or `src/lex.rs` for a driver.
+2. `ebmodules` `src/module.rs`: mark it supported in `Module::support` (ebsword's agreement test fails until both match).
+3. `SWORD-FORMAT.md`: describe it, in the same change.
+4. A fixture with `crates/ebsword/tools/make_fixtures.sh`; then `parity_corpus.sh`.
+
+**Change how confs or the module list are read:** `ebmodules` (`src/conf.rs`, `src/library.rs`, `src/module.rs`) and
+`SWORD-FORMAT.md` §1–2; run `parity_library.sh` and `tools/parity_swordkit.sh`.
+
+**Add a download source:** a module in `ebfetch` beside `src/usfm.rs`, reaching the network only through `Fetch` and
+installing through `ebmodules`; offline tests serving it from a folder (`FolderFetch`) and a case in `tests/network.rs`;
+then a C call (below).
+
+**Add a C call:**
+1. The function in the right `crates/ebiblia/src/*.rs`, inside `src/lib.rs`'s panic catch and error handling.
+2. Its declaration and contract comment in `include/ebiblia.h`.
+3. The Kotlin `external fun` in `EbNative.kt` and the JNI export in `src/jni.rs`.
+4. The Swift and Kotlin wrappers (`EbLibrary`, `EbInstallManager` or `EbVersification`), and `API.md`.
+5. Tests in `tests/ffi.rs`, `EbLibraryTests` (Swift) and `EbLibraryTest` (Kotlin). `tests/header.rs` fails until 2
+   and 3 agree. A new JSON field is backward compatible; a new table column changes the constants in all three places.
+
+**Change how text is parsed or presented:** `ebtext` (`src/`, `src/present.rs`, `src/transforms.rs`); run
+`parity_text.sh` and `parity_encoded.sh`. Record a deliberate difference from ScriptureViewer 0.3.3 in ebtext's README;
+any other is a bug. If the indexed text changes, bump `ebsearch::FORMAT`.
+
+**Change the encoded text:** `ebtext::encoded`, §5 and ScriptureViewer's decoder together, raising the version for any
+change to what is there; remake ScriptureViewer's fixtures (`examples/encoded_fixtures.rs`) and run its tests. The apps
+pin both exactly.
+
+**Change the search:** `ebsearch` (`src/analysis.rs`, `src/index.rs`, `src/query.rs`); bump `FORMAT` if the stored
+index changes; run `tests/search.rs` and `parity_search.sh`. The query syntax is what the apps' search sheets write, so
+changing it changes the apps.
+
+**Add a dependency:** permissive (MIT, BSD, Zlib, Apache-2.0), preferably pure Rust; record it in the crate's
+`THIRD_PARTY_LICENSES.md`.
+
+**Release:** set the `ebiblia` crate's version in `crates/ebiblia/Cargo.toml` and commit; run `release.yml` with that version. It
+builds with `tools/build_apple.sh` and `tools/build_android.sh` (the `ship` profile, fat LTO), publishes the
+XCFramework and the Android Maven zip on GitHub, and writes the URL and checksum into `Package.swift`.
+
+## 10. Known limits
+
+- General books (RawGenBook), modules with their own `v11n.xml`, the `*4` drivers, RawFiles and LZSS are not read.
+- Search needs an index, and matches whole words or prefixes, never text inside a word.
+- Speed has been measured on a Mac, the iOS simulator and the Android emulator, not yet on phones.

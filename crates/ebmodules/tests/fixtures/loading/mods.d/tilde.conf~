@@ -1,0 +1,4 @@
+[Tilde]
+ModDrv=zText
+DataPath=./modules/texts/ztext/Tilde/
+Description=tilde

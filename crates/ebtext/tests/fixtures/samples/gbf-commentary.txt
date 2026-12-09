@@ -1,0 +1,4 @@
+module	GbfComm	GBF	1	commentary
+chapter	Matt	1
+1	A comment\non verse one, #Mt 1:1|.
+2	Another comment.\n\nIn two paragraphs.

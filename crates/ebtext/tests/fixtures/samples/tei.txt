@@ -1,0 +1,5 @@
+module	TeiDict	TEI	1	dictionary
+entry	1
+0	<entryFree n="G3056"><orth>λόγος</orth> <pron>lógos</pron><lb/><def>a word; <hi rend="italic">speech</hi>, see <ref target="TeiDict:G3004">G3004</ref> and <ref osisRef="John.1.1">Jn 1:1</ref>.</def><sense n="1">first sense</sense><sense n="2">second<note>a note</note></sense></entryFree>
+entry	2
+0	<entryFree n="Key"><p>A paragraph.</p><p>Another.</p><list><item>one</item><item>two</item></list><table><row><cell>a</cell><cell>b</cell></row></table><ref target="key with space">x</ref></entryFree>  

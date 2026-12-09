@@ -1,0 +1,15 @@
+[package]
+name = "ebtext"
+version = "0.3.0"
+edition.workspace = true
+rust-version.workspace = true
+license = "Apache-2.0"
+description = "eBiblia's plain text of a module's markup: a port of ScriptureViewer's parsers' text-making parts (OSIS, GBF, ThML, TEI, plain), for the search"
+publish = false
+
+[dependencies]
+ebversification = { path = "../ebversification" }   # Paratext's books and versifications, for USFM Bibles
+
+[dev-dependencies]
+ebsword = { path = "../ebsword" }   # the parity example and the corpus test read the modules (never linked into the library)
+flate2 = "1"   # the corpus test reads ScriptureViewer's saved readings, gzipped (MIT; pure Rust)

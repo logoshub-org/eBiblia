@@ -1,0 +1,52 @@
+# ebsearch
+
+The search. An index per Bible or commentary, built once on the device, of each verse's words and Strong's numbers as
+the reader shows them (`ebtext`), searched with the queries the apps' search sheets write. On Tantivy (MIT, pure Rust,
+without zstd).
+
+## What it does
+
+- **Building** (`IndexBuilder`): a document per verse or bridge, with its words, Strong's numbers, book, chapter and
+  verse. A canonical psalm title is its own document; a repeated or linked entry is one document at its first verse;
+  headings, notes and markers are not indexed. SWORD modules are given chapter by chapter (`add_chapter`); a USFM Bible
+  is indexed from its folder (`index_usfm`). The index records its format (`FORMAT`); one in another format is built
+  again.
+- **Words** (`analysis`): the reader's words, lower-cased, accents and points folded, so "λογος" finds "λόγος" and
+  unpointed Hebrew finds pointed. A possessive is also indexed as its word ("love’s" is found by "love").
+- **Strong's numbers** from the whole parse, including markers on words the translation doesn't render.
+- **Queries** (`query`): `&&`, `||`, a phrase in quotes, `word*` for a prefix, `lemma:G26`, parentheses, `AND`, `OR`;
+  words side by side are any of them. A Strong's number matches without leading zeros or a sense letter.
+- **Ranges** (`Range`): all, Old Testament, New Testament, one book. Hits in the module's order, each verse once.
+- **Scripts without spaces** (Thai, Lao, Khmer, Myanmar, Tibetan, Japanese kana, …): a word is looked for inside the
+  runs between spaces.
+- **"Did you mean …?"**: `suggestions(query, limit)` gives the closest indexed words for each word the index lacks;
+  `did_you_mean(query)` the query with them put in.
+
+## Checked
+
+On every push, `tests/search.rs`: ebsword's KJV fixture and ebtext's USFM sample indexed and searched (words, all,
+any, phrases, prefixes, Strong's numbers, ranges, order, titles, headings not found, an index reopened, one in another
+format refused). Locally, `tools/parity_search.sh`: 47 Bibles and commentaries, 385 queries each, against SWORD's
+search without an index, every difference sorted by rule (SWORD matches inside words and reads notes and headings; the
+index folds accents). A whole Bible indexes in about a second on a Mac, into about 3 MB; queries take milliseconds.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/lib.rs` | `index_usfm` |
+| `src/index.rs` | `IndexBuilder`, `SearchIndex`, `Range`, `Hit`, the schema, `FORMAT` |
+| `src/analysis.rs` | The words, folded; Tantivy's tokenizer |
+| `src/query.rs` | The apps' queries parsed |
+| `examples/search.rs` | A module or USFM Bible indexed, timed and searched |
+| `tests/search.rs` | The fixtures indexed and searched |
+| `tools/parity_search.sh`, `tools/compare_search.py` | Against SWORD's search, the differences sorted (in `target/searchparity`) |
+
+## Commands
+
+```
+cargo test --release -p ebsearch
+cargo run --release -p ebsearch --example search -- <module root> <conf> <index folder> [query ...]
+cargo run --release -p ebsearch --example search -- --usfm <folder> <index folder> [--range ot|nt|<book>] [query ...]
+crates/ebsearch/tools/parity_search.sh   # against SWORD's search (needs ~/source/SwordKit, ~/swordbuild)
+```

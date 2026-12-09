@@ -1,0 +1,15 @@
+.DS_Store
+/target/
+# the native libraries and their release assets (tools/build_apple.sh, tools/build_android.sh)
+/build/
+# the Swift package
+/.build/
+/.swiftpm/
+# Android
+/Android/.gradle/
+/Android/build/
+/Android/*/build/
+/Android/local.properties
+.kotlin/
+*.iml
+.idea/

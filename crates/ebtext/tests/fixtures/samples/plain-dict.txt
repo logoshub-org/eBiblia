@@ -1,0 +1,3 @@
+module	PlainDict		1	dictionary
+entry	1
+0	 A hard-wrapped\r\n entry of the Strong's kind,\r\n wrapped.\r\n\r\n A second paragraph.

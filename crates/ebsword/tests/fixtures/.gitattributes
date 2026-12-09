@@ -1,0 +1,2 @@
+# Module files and SWORD's saved output are data, byte for byte: no end-of-line conversion, no text diff.
+* -text -diff

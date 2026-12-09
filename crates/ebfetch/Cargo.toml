@@ -1,0 +1,23 @@
+[package]
+name = "ebfetch"
+version = "0.3.0"
+edition.workspace = true
+rust-version.workspace = true
+license = "Apache-2.0"
+description = "eBiblia's downloads: CrossWire's repositories (the sources, each source's modules, installing), through the platform's HTTP"
+publish = false
+
+[dependencies]
+ebmodules = { path = "../ebmodules" }
+flate2 = "1"   # mods.d.tar.gz; default backend miniz_oxide: pure Rust
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tar = { version = "0.4.46", default-features = false }   # mods.d.tar.gz (no xattr)
+
+[features]
+# Fetch through the system's curl program (`CurlFetch`): the command line and the nightly network tests only; the apps'
+# builds leave it off and give their own Fetch
+curl = []
+
+[dev-dependencies]
+zip = { version = "9.9.0", default-features = false }   # the tests make package zips (stored)
