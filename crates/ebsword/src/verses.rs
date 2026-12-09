@@ -149,8 +149,9 @@ impl TestamentFiles {
             stamps.add(&dir.join(format!("{prefix}.{block}{ext}")));
         }
         let raw = std::fs::read(bzs)?;
-        let blocks = raw
-            .chunks_exact(BLOCK_RECORD)
+        let (records, _) = raw.as_chunks::<BLOCK_RECORD>();
+        let blocks = records
+            .iter()
             .map(|r| BlockRecord { offset: u32le(&r[0..4]), size: u32le(&r[4..8]), full_size: u32le(&r[8..12]) })
             .collect();
         let index = File::open(dir.join(format!("{prefix}.{block}zv")))?;
