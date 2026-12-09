@@ -7,7 +7,7 @@ plugins {
 }
 
 // The native library is built by tools/build_android.sh (ebiblia with its JNI glue, one .so per ABI); Gradle packages what it
-// leaves in build/android/jniLibs/<abi>/, or in the folder -PslJniLibs names.
+// leaves in build/android/jniLibs/<abi>/, or in the folder -PebibliaJniLibs names.
 val repository = rootProject.projectDir.parentFile
 val jniLibs = (findProperty("ebibliaJniLibs") as String?)?.let { file(it) } ?: File(repository, "build/android/jniLibs")
 val ebibliaVersion = (findProperty("ebibliaVersion") as String?) ?: "0.0.0-local"

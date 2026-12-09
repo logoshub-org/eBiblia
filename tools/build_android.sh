@@ -52,7 +52,7 @@ for ABI in arm64-v8a x86_64; do
 done
 
 rm -rf "$ROOT/Android/build/maven"
-(cd "$ROOT/Android" && ./gradlew --no-daemon -q -PslJniLibs="$ROOT/build/android/jniLibs" -PslVersion="$VERSION" \
+(cd "$ROOT/Android" && ./gradlew --no-daemon -q -PebibliaJniLibs="$ROOT/build/android/jniLibs" -PebibliaVersion="$VERSION" \
 	:ebiblia:publishReleasePublicationToReleaseRepository :ebiblia-okhttp:publishReleasePublicationToReleaseRepository)
 cp -R "$ROOT/Android/build/maven" "$OUT/maven"
 (cd "$ROOT/build/android/symbols" && zip -qr "$OUT/eBiblia-$VERSION-symbols.zip" .)
