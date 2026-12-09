@@ -11,7 +11,7 @@ import Foundation
 // The XCFramework is built by tools/build_apple.sh and attached to each release; `release` below names the release and its
 // zip's checksum (the script prints it). Until the first release, or with EBIBLIA_LOCAL=1 set, the package uses the local
 // build in build/apple/CEbiblia.xcframework.
-let release: (url: String, checksum: String)? = (url: "https://github.com/logoshub-org/eBiblia/releases/download/0.3.0/CEbiblia.xcframework.zip", checksum: "1a2adc078ab304068d5abbc8b13dfdd65129ef4e0b07c91a863c211cf357f7be")
+let release: (url: String, checksum: String)? = (url: "https://github.com/logoshub-org/eBiblia/releases/download/0.3.0/CEbiblia.xcframework.zip", checksum: "ad69f2f579de384503040e3c0146ca74960c09f52a76e04dbd077b534ca64b4f")
 let local = ProcessInfo.processInfo.environment["EBIBLIA_LOCAL"] != nil
 
 let ffi: Target = {
