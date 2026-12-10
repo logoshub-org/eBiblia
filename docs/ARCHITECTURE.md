@@ -3,8 +3,9 @@
 eBiblia is a Rust library, with a C interface and Swift and Kotlin APIs, that reads SWORD modules and eBible.org USFM
 Bibles where they are installed, keeps the list of them, downloads and installs them through the app's own HTTP, knows
 the versifications and reads references, parses each chapter for the reader, and searches with a Tantivy index per
-work. It contains no SWORD code. Each layer is checked against an oracle: SWORD 1.9, SwordKit 0.2.0 or ScriptureViewer
-0.3.3.
+work. It contains no SWORD code. Reading, confs, versification, downloads and search are checked against an oracle
+(SWORD 1.9 or SwordKit 0.2.0); the encoded text against ScriptureViewer's decoder; the parsed text, which has no
+outside oracle, against its own reviewed reading (§8).
 
 This is the map: what the parts are, how they fit, the rules they keep and where to make a change. A crate's own
 `README.md` has its detail; `SWORD-FORMAT.md` is the format as read; `API.md` is the Swift and Kotlin API.
@@ -26,7 +27,7 @@ this document in the same commit.
  the crates (below)  ──reads/writes──►  module folders on the device
 
  Oracles, used only to check it, never linked in:
-   SWORD 1.9 (~/swordbuild), SwordKit 0.2.0 (frozen), ScriptureViewer 0.3.3 (its last release with parsers)
+   SWORD 1.9 (~/swordbuild), SwordKit 0.2.0 (frozen), ScriptureViewer's decoder (~/source/ScriptureViewer)
 ```
 
 Drawing is not eBiblia's job. It hands each chapter to ScriptureViewer already parsed and presented, as encoded text
@@ -144,11 +145,11 @@ removing or replacing the module removes it.
 
 The reader's texts cross to ScriptureViewer as **encoded text**: a `ScriptureText` laid out as bytes and read in place.
 It is the contract between the two, which don't depend on each other: `ebtext::encoded` writes it,
-ScriptureViewer's `ScriptureText(encoded:)` reads it, field for field. This is version 1.
+ScriptureViewer's `ScriptureText(encoded:)` reads it, field for field. This is version 2.
 
 **Layout.** Little-endian. Every section starts at a multiple of 8 from the start.
 
-- **Header** (16 bytes): `EBTX`; the version (u16, 1); flags (u16, 0); the number of sections (u32); 0 (u32). Then the
+- **Header** (16 bytes): `EBTX`; the version (u16, 2); flags (u16, 0); the number of sections (u32); 0 (u32). Then the
   section table: for each section its id, offset and length in bytes (three u32).
 - **TEXT** (1): the text in UTF-16LE. Every offset and length elsewhere counts UTF-16 units of it.
 - **SPANS** (2): the count (u32), then four columns of that many: `start` (u32), `length` (u32), `value` (u32), `kind`
@@ -156,7 +157,7 @@ ScriptureViewer's `ScriptureText(encoded:)` reads it, field for field. This is v
 
   | Kind | Span | Value |
   |---|---|---|
-  | 1 | a paragraph role | USFM's markers in the order `mt cl ms mr s1 s2 r d qa sp q1 q2 q3 q4 qr li1 li2 ip io`, from 0 |
+  | 1 | a paragraph role | its name, a string: USFM 3's paragraph marker (`q2`, `pi1`, `s1`; `ParagraphRole::name`) |
   | 2 | a verse number | the verse |
   | 3, 4, 5, 6, 12 | red letter, small capitals, bold, italic, the divine name | 0 |
   | 7 | a Strong's number marker | a number of LEX |
@@ -164,6 +165,8 @@ ScriptureViewer's `ScriptureText(encoded:)` reads it, field for field. This is v
   | 9 | a word with lexical data | a datum of LEX |
   | 10 | a footnote's marker | its id, a string |
   | 11 | a link | its target, a string |
+  | 13 | superscript | 0 |
+  | 14 | ruby | its gloss, a string |
 
 - **VERSES** (3): the count, then per verse five u32: the verse, its start and length, the last verse of a bridge (0 for
   none), its label (a string, or none).
@@ -183,13 +186,14 @@ ScriptureViewer's `ScriptureText(encoded:)` reads it, field for field. This is v
 
 "None" is `u32::MAX` (`encoded::NONE`).
 
-**Changing it.** A reader skips a section it doesn't know and draws a span of a kind it doesn't know as plain text, so
-a new section or span kind keeps the version. Changing what is already there raises the version; a reader refuses a
+**Changing it.** A reader skips a section it doesn't know, draws a span of a kind it doesn't know as plain text, and a
+role it doesn't know as an ordinary paragraph, so a new section, span kind or role keeps the version. Changing what is already there raises the version; a reader refuses a
 version it doesn't know. The encoder and ScriptureViewer's decoder change together, with the version in both.
 
 **Checked by** `encoded`'s round trip on every fixture (`cargo test`); ScriptureViewer's decoder on fixtures the library
-writes (`examples/encoded_fixtures.rs`), in Swift and in Kotlin; and `parity_encoded.sh` over the corpus against
-ScriptureViewer 0.3.3.
+writes (`examples/encoded_fixtures.rs`), in Swift and in Kotlin; over the corpus, every chapter and entry's round trip,
+in `tests/corpus.rs`; and `parity_decoder.sh`: every chapter and entry of the corpus, for four sets of options,
+encoded here and decoded by ScriptureViewer, must dump the same as ebtext's own text.
 
 ## 6. The C interface (`crates/ebiblia/include/ebiblia.h`)
 
@@ -222,8 +226,8 @@ Don't break these without the owner's agreement.
 2. **Confs and the module list match SWORD 1.9**, edge cases included. The only departures are where SWORD would harm
    the app: every module is listed; install replaces the old copy; remove takes only the module's own section and files.
 3. **The reader's text and the search's are one parse.** `ebtext` is the only parser; the search indexes the words the
-   reader shows. ScriptureViewer 0.3.3 is the oracle; a deliberate change from it is recorded, with its reason, in
-   ebtext's README.
+   reader shows. Its reading of the fixtures and the corpus is the accepted one (§8): a change to it is deliberate,
+   reviewed and saved, with its reason in ebtext's README.
 4. **What eBiblia can't read is refused at install, with the reason, before anything is downloaded**: LZSS, the `*4`
    drivers, RawFiles, modules with their own `v11n.xml`, general books (RawGenBook). Such modules already installed are
    still listed and can be removed.
@@ -238,12 +242,13 @@ Don't break these without the owner's agreement.
 
 ## 8. How it is checked
 
-Each layer against an oracle, not against our own expectations.
+Each layer against an oracle where there is one, not against our own expectations. The parsed text has none: it is
+checked against its accepted reading (below).
 
 The corpus is the separate, private `eBiblia-Corpus` repository: real SWORD modules and USFM Bibles (`modules/`),
 PocketSword's bundled modules (`bundled/`), the repositories' confs (`repositories/`), fixed copies of the parts of
 crosswire.org and ebible.org the fetch comparisons use (`web/`), and each module's readings saved beside it
-(`expected/`): SWORD's (`parity_corpus.sh --save`) and ScriptureViewer's (`parity_text.sh --save`). The tests and the scripts find it at
+(`expected/`): SWORD's (`parity_corpus.sh --save`) and ebtext's accepted reading (`EBTEXT_SAVE=1`, below). The tests and the scripts find it at
 `EBIBLIA_CORPUS`, or beside this repository (`../eBiblia-Corpus`); without it, the tests that need it skip.
 
 | Layer | Oracle | Every push (offline) | Locally (needs the oracle and the corpus) |
@@ -252,11 +257,19 @@ crosswire.org and ebible.org the fetch comparisons use (`web/`), and each module
 | Confs, module list | SWORD 1.9; SwordKit's C layer | `tests/sword.rs` | `parity_library.sh`, `tools/parity_swordkit.sh` |
 | Versification, references | SWORD 1.9; SwordKit's C layer | `tests/sword.rs` | `parity_names.sh`, `parity_refs.sh`, `tools/parity_swordkit.sh` |
 | Downloads | SwordKit's install manager; the apps' eBible.org code | `tests/installer.rs`, `tests/usfm.rs` | `tools/parity_fetch.sh`, `tools/parity_usfm.sh` (on the corpus's `web/`); nightly `tests/network.rs` |
-| Plain text (`ebtext`) | ScriptureViewer 0.3.3; SWORD's stripped text | `tests/scripture_viewer.rs`; with the corpus, `tests/corpus.rs`: every corpus module and USFM Bible and ScriptureViewer's saved reading | `parity_text.sh`, `parity_stripped.sh` |
-| The reader's text | ScriptureViewer 0.3.3's parse, against the library's encoded text through ScriptureViewer's decoder | `encoded`'s round trip | `parity_encoded.sh` |
+| Parsed text (`ebtext`) | its accepted reading (below); SWORD's stripped text | `tests/fixtures.rs`; with the corpus, `tests/corpus.rs`: every corpus module and USFM Bible and its saved reading, and the encoded round trip | `parity_stripped.sh` |
+| The encoded text | ScriptureViewer's decoder | `encoded`'s round trip; ScriptureViewer's decoder tests on the fixtures the library writes | `parity_decoder.sh` (the working copy, or `--tag` the release the apps pin) |
 | Search | SWORD's search without an index | `tests/search.rs` | `parity_search.sh` |
 | C interface | the crates | `tests/ffi.rs`, `tests/header.rs` | |
 | Swift, Kotlin | the C interface | | `tools/test_bindings.sh`, `tools/run_android_tests.sh` |
+
+**The parsed text's accepted reading.** No other program parses modules as ebtext does, so its reading of the fixtures
+(`tests/fixtures/*.dump`) and of every chapter and entry of the corpus (`expected/*.text.gz`) is saved and is the
+reference: the tests fail on any difference from it. A change to it is deliberate: `tools/make_fixtures.sh`, or
+`EBTEXT_SAVE=1` with `tests/corpus.rs`, saves the new reading; its diff is reviewed, and the change and its reason are
+recorded in ebtext's README. A difference no one meant is a bug. The reading came from ScriptureViewer 0.3.3's parsers,
+which ebtext ports: it matched 0.3.3 run unchanged over the whole corpus, and the detail added since (ebtext's README)
+was checked to differ from 0.3.3 in nothing else, and inspected drawn by ScriptureViewer, before it was saved.
 
 The commands are in `CLAUDE.md`. CI runs `cargo test`, `fmt` and `clippy` on Linux on every push.
 
@@ -286,13 +299,15 @@ then a C call (below).
 5. Tests in `tests/ffi.rs`, `EbLibraryTests` (Swift) and `EbLibraryTest` (Kotlin). `tests/header.rs` fails until 2
    and 3 agree. A new JSON field is backward compatible; a new table column changes the constants in all three places.
 
-**Change how text is parsed or presented:** `ebtext` (`src/`, `src/present.rs`, `src/transforms.rs`); run
-`parity_text.sh` and `parity_encoded.sh`. Record a deliberate difference from ScriptureViewer 0.3.3 in ebtext's README;
-any other is a bug. If the indexed text changes, bump `ebsearch::FORMAT`.
+**Change how text is parsed or presented:** `ebtext` (`src/`, `src/present.rs`, `src/transforms.rs`); add or change a
+fixture for it; run `cargo test`. Where the reading changes on purpose, save it (`tools/make_fixtures.sh`; with the
+corpus, `EBTEXT_SAVE=1 cargo test --release -p ebtext --test corpus`), review the diff, and record the change and its
+reason in ebtext's README; any other change is a bug. If the indexed text changes, bump `ebsearch::FORMAT`.
 
 **Change the encoded text:** `ebtext::encoded`, §5 and ScriptureViewer's decoder together, raising the version for any
-change to what is there; remake ScriptureViewer's fixtures (`examples/encoded_fixtures.rs`) and run its tests. The apps
-pin both exactly.
+change to what is there; remake ScriptureViewer's fixtures (`examples/encoded_fixtures.rs`) and run its tests, then
+`parity_decoder.sh` against its working copy. The apps pin both exactly; before a release, run it with `--tag` for the
+ScriptureViewer release they pin.
 
 **Change the search:** `ebsearch` (`src/analysis.rs`, `src/index.rs`, `src/query.rs`); bump `FORMAT` if the stored
 index changes; run `tests/search.rs` and `parity_search.sh`. The query syntax is what the apps' search sheets write, so

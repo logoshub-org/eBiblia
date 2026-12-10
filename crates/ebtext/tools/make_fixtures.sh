@@ -2,18 +2,17 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (C) 2026 Logos Hub Ltd
 #
-# Remakes tests/fixtures: each module's raw entries (as examples/text_parity.rs writes them for the probe) and
-# ScriptureViewer's reading of them (tools/text_probe.swift --dumps, ScriptureViewer run unchanged), which
-# tests/scripture_viewer.rs checks ebtext against on every push:
+# Remakes tests/fixtures: each module's raw entries (as examples/text_parity.rs writes them) and ebtext's reading of
+# them (<name>.dump: every chapter or entry dumped), which tests/fixtures.rs checks ebtext against on every push:
 #   - ebsword's fixtures KJVZip (the chapters with text: CrossWire's KJV, distributed "for any purpose") and DictZip
 #     (written for those fixtures);
 #   - a USFM Bible written for these tests (tests/fixtures/usfm-sample: a byte-order mark, CR LF line ends, a file that is
-#     not a Bible book), read by ScriptureViewer's USFMBible (text_probe --usfm), every chapter;
+#     not a Bible book), every chapter (usfm-sample.dump);
 #   - the samples in tests/fixtures/samples (written for these tests, under the crate's licence), in a readable form:
 #     "module TAB name TAB SourceType TAB OSISqToTick (0 or 1) TAB bible|commentary|dictionary", then "chapter TAB book
 #     TAB n" or "entry TAB n", each followed by its entries, "verse TAB text" a line each, with \n, \r and \t escaped.
 #
-# Needs what tools/parity_text.sh needs (swiftc, ScriptureViewer with its tag 0.3.3).
+# A reading saved here is accepted, not checked: a change to one is reviewed in its diff before it is committed.
 #
 # Usage: crates/ebtext/tools/make_fixtures.sh
 
@@ -22,8 +21,7 @@ CRATE=$(cd "$(dirname "$0")/.." && pwd)
 WS=$(cd "$CRATE/../.." && pwd)
 FIX="$CRATE/tests/fixtures"
 EB="$WS/crates/ebsword/tests/fixtures"
-"$CRATE/tools/parity_text.sh" --build
-PROBE="$WS/target/textparity/text_probe"
+(cd "$WS" && cargo build --release --quiet -p ebtext --example text_parity)
 OURS="$WS/target/release/examples/text_parity"
 
 "$OURS" "$EB" "$EB/mods.d/kjvzip.conf" "$FIX/KJVZip.raw" --nonempty > /dev/null
@@ -63,13 +61,9 @@ for part in parts[1:]:
 open(target, "wb").write(result)
 PY
 done
-# the USFM sample (written for these tests): every chapter, as ScriptureViewer's USFMBible reads it
-"$PROBE" --usfm "$FIX/usfm-sample" | while IFS="$(printf '\t')" read -r book chapter hash; do
-	echo "== $book $chapter"
-	"$PROBE" --usfm "$FIX/usfm-sample" --full "$book" "$chapter"
-done > "$FIX/usfm-sample.sv"
-echo "usfm-sample: $(grep -c '^== ' "$FIX/usfm-sample.sv") chapters"
-for raw in "$FIX"/*.raw; do
-	"$PROBE" "$raw" --dumps > "${raw%.raw}.sv"
-	echo "$(basename "$raw" .raw): $(grep -c '^== ' "${raw%.raw}.sv") chapters or entries"
+# ebtext's reading of every fixture, saved by tests/fixtures.rs
+rm -f "$FIX"/*.dump
+(cd "$WS" && EBTEXT_SAVE=1 cargo test --release --quiet -p ebtext --test fixtures)
+for dump in "$FIX"/*.dump; do
+	echo "$(basename "$dump" .dump): $(grep -c '^== ' "$dump") chapters or entries"
 done

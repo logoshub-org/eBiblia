@@ -25,7 +25,7 @@ span	213	5	word:;robinson|N-NSM|-;
 span	218	7	morph:robinson|N-NSM|-
 span	226	4	word:;robinson|HEB|-;
 span	230	5	morph:robinson|HEB|-
-span	236	7	block:mt
+span	236	7	block:mt1
 span	244	13	block:d
 span	258	1	verseNumber:4
 verse	1	10	53		
@@ -110,7 +110,7 @@ span	170	4	bold
 span	183	6	italic
 span	190	5	word:;robinson|N-NSM|-;
 span	196	4	word:;robinson|HEB|-;
-span	201	7	block:mt
+span	201	7	block:mt1
 span	209	13	block:d
 span	223	1	verseNumber:4
 verse	1	10	35		

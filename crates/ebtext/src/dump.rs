@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Logos Hub Ltd
 
-//! The model written out as text, a line per item, for comparing with ScriptureViewer: `tools/text_probe.swift` writes
-//! ScriptureViewer's own models in exactly this form. Fields are apart by tabs; text has `\`, line ends and tabs escaped.
+//! The model written out as text, a line per item, for the checks: the fixtures' and the corpus's saved readings are
+//! these dumps, or hashes of them (`tests/support`), and `tools/decoder_probe.swift` writes ScriptureViewer's decoded
+//! text in exactly this form. Fields are apart by tabs; text has `\`, line ends and tabs escaped.
 
 use crate::model::{Attribute, Language, MorphologyCode, NoteKind, ParsedText, Scheme, ScriptureText, StrongsNumber};
 use std::fmt::Write;
@@ -57,6 +58,8 @@ pub fn attribute(a: &Attribute) -> String {
         ),
         Attribute::Footnote(id) => format!("footnote:{}", escaped(id)),
         Attribute::Link(target) => format!("link:{}", escaped(target)),
+        Attribute::Superscript => "superscript".into(),
+        Attribute::Ruby(gloss) => format!("ruby:{}", escaped(gloss)),
     }
 }
 
@@ -64,6 +67,16 @@ pub fn attribute(a: &Attribute) -> String {
 pub fn text(t: &ScriptureText) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "text\t{}", escaped(&t.text));
+    if let Some(i) = &t.identity {
+        let chapter = i.chapter.map_or("-".to_string(), |c| c.to_string());
+        let _ = writeln!(
+            out,
+            "identity\t{}\t{}\t{}\t{chapter}",
+            escaped(&i.work),
+            escaped(&i.versification),
+            escaped(&i.book)
+        );
+    }
     for s in &t.spans {
         let _ = writeln!(out, "span\t{}\t{}\t{}", s.start, s.length, attribute(&s.attribute));
     }

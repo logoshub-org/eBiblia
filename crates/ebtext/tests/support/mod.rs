@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Logos Hub Ltd
 
-//! What the comparison with ScriptureViewer shares (`tests/scripture_viewer.rs`, `examples/text_parity.rs`): a module's
-//! raw entries as `text_parity` writes them for `tools/text_probe.swift`, and a chapter's or entry's dump, made as the
-//! probe makes ScriptureViewer's.
+//! What the checks against ebtext's accepted reading share (`tests/fixtures.rs`, `tests/corpus.rs`,
+//! `examples/text_parity.rs`): a module's raw entries as `text_parity` writes them for the fixtures, a chapter's or
+//! entry's dump, and the saving of a reading (`EBTEXT_SAVE`).
 
 #![allow(dead_code)]
 
@@ -177,7 +177,7 @@ impl RawModule {
         RawModule { name: header[1].clone(), source, facts, kind, units }
     }
 
-    /// Every unit's dump, each after a line "== book n" (what `text_probe --dumps` prints).
+    /// Every unit's dump, each after a line "== book n" (a fixture's saved reading).
     pub fn dumps(&self) -> String {
         let mut out = String::new();
         for (book, n, entries) in &self.units {
@@ -189,8 +189,7 @@ impl RawModule {
     }
 }
 
-/// A USFM Bible's every chapter, each dump after a line "== book chapter" (what `tools/make_fixtures.sh` saves from
-/// `text_probe --usfm`).
+/// A USFM Bible's every chapter, each dump after a line "== book chapter" (the USFM fixture's saved reading).
 pub fn usfm_dumps(folder: &std::path::Path) -> String {
     let bible = ebtext::usfm::Bible::open(folder).expect("a USFM Bible");
     let mut out = String::new();
@@ -277,8 +276,7 @@ pub fn each_unit(
     Ok(())
 }
 
-/// Every chapter of a USFM Bible (`ebtext::usfm`) for each `wanted`, with its dump, as `text_probe --usfm` makes them:
-/// `each(OSIS book, chapter, dump)`. None: the folder holds no books.
+/// Every chapter of a USFM Bible (`ebtext::usfm`) for each `wanted`, with its dump: `each(OSIS book, chapter, dump)`. None: the folder holds no books.
 pub fn each_usfm_chapter(
     folder: &Path,
     wanted: impl Fn(&str, u32) -> bool,
@@ -293,12 +291,15 @@ pub fn each_usfm_chapter(
             }
             let d = match book.as_ref().and_then(|b| b.chapter(chapter)) {
                 None => "none\n".to_string(),
-                Some(parsed) => format!(
-                    "parsed\n{}shown\n{}words\n{}",
-                    dump::parsed(&parsed),
-                    dump::text(&parsed.present(&Presentation::default())),
-                    dump::text(&parsed.present(&Presentation::words_only()))
-                ),
+                Some(parsed) => {
+                    round_trip_all_options(&parsed);
+                    format!(
+                        "parsed\n{}shown\n{}words\n{}",
+                        dump::parsed(&parsed),
+                        dump::text(&presented(&parsed, &Presentation::default())),
+                        dump::text(&presented(&parsed, &Presentation::words_only()))
+                    )
+                }
             };
             each(file.book.osis, chapter, d);
         }
@@ -306,7 +307,53 @@ pub fn each_usfm_chapter(
     Some(())
 }
 
-/// A chapter's (or entry's) line in what `text_parity` and `text_probe` print: "book TAB n TAB hash of its dump".
+/// A chapter's (or entry's) line in what `text_parity` prints and the corpus keeps: "book TAB n TAB hash of its dump".
 pub fn hash_line(book: &str, n: impl std::fmt::Display, dump: &str) -> String {
     format!("{book}\t{n}\t{:016x}\n", dump::fnv(dump))
+}
+
+/// Checks `ours` against the reading saved at `path`, or with `EBTEXT_SAVE` set, saves it there (gzipped when the path
+/// ends in `.gz`, with no name or time in it, so the same reading makes the same file). Err: what differs, or that
+/// nothing is saved.
+pub fn check_or_save(path: &Path, ours: &str) -> Result<(), String> {
+    use std::io::{Read, Write};
+    let gz = path.extension().is_some_and(|e| e == "gz");
+    if std::env::var_os("EBTEXT_SAVE").is_some() {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let bytes = if gz {
+            let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+            e.write_all(ours.as_bytes()).unwrap();
+            e.finish().unwrap()
+        } else {
+            ours.as_bytes().to_vec()
+        };
+        std::fs::write(path, bytes).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        return Ok(());
+    }
+    let Ok(bytes) = std::fs::read(path) else {
+        return Err(format!("no saved reading at {} (save it with EBTEXT_SAVE=1)", path.display()));
+    };
+    let mut saved = String::new();
+    if gz {
+        flate2::read::GzDecoder::new(&bytes[..])
+            .read_to_string(&mut saved)
+            .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    } else {
+        saved = String::from_utf8(bytes).unwrap();
+    }
+    if ours == saved {
+        return Ok(());
+    }
+    let line = ours.lines().zip(saved.lines()).position(|(a, b)| a != b);
+    let changed = ours.lines().zip(saved.lines()).filter(|(a, b)| a != b).count();
+    Err(match line {
+        Some(n) => format!(
+            "{} lines differ, first line {}\n  now:   {}\n  saved: {}",
+            changed,
+            n + 1,
+            ours.lines().nth(n).unwrap(),
+            saved.lines().nth(n).unwrap()
+        ),
+        None => format!("{} lines now, {} saved", ours.lines().count(), saved.lines().count()),
+    })
 }

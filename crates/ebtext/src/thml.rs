@@ -457,6 +457,7 @@ impl MarkupSink for ThmlBuilder {
             "head" | "ThML.head" | "script" | "style" | "insertIndex" => self.push(name, Kind::Skipped, self_closing),
             "b" | "strong" => self.push(name, Kind::Span(Attribute::Bold), self_closing),
             "i" | "em" | "added" => self.push(name, Kind::Span(Attribute::Italic), self_closing),
+            "sup" => self.push(name, Kind::Span(Attribute::Superscript), self_closing),
             "small" => self.push(name, Kind::Span(Attribute::Small), self_closing),
             "br" | "hr" => self.line_break(),
             "p" => {
@@ -468,9 +469,11 @@ impl MarkupSink for ThmlBuilder {
                 self.block_edge();
                 self.push_frame(name, Kind::Plain, self_closing, true, false, false);
             }
-            "h1" => self.heading(name, ParagraphRole::Ms, self_closing),
+            "h1" => self.heading(name, ParagraphRole::Ms1, self_closing),
             "h2" => self.heading(name, ParagraphRole::S1, self_closing),
-            "h3" | "h4" | "h5" | "h6" => self.heading(name, ParagraphRole::S2, self_closing),
+            "h3" => self.heading(name, ParagraphRole::S2, self_closing),
+            "h4" => self.heading(name, ParagraphRole::S3, self_closing),
+            "h5" | "h6" => self.heading(name, ParagraphRole::S4, self_closing),
             "li" => {
                 self.block_edge();
                 self.split_open_list_item();

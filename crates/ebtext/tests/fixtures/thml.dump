@@ -17,8 +17,8 @@ span	159	6	strongs:H430/
 span	165	7	morph:robinson|N-NSM|-
 span	172	6	strongs:?3056/
 span	179	1	verseNumber:3
-span	181	5	block:ms
-span	187	5	block:s2
+span	181	5	block:ms1
+span	187	5	block:s3
 span	205	5	small
 span	211	1	footnote:2
 verse	1	50	69		
@@ -47,8 +47,8 @@ span	126	6	block:li2
 span	133	3	block:li1
 span	141	6	link:sword://Dict/Key
 span	159	1	verseNumber:3
-span	161	5	block:ms
-span	167	5	block:s2
+span	161	5	block:ms1
+span	167	5	block:s3
 span	185	5	small
 span	191	1	footnote:2
 verse	1	50	69		
@@ -70,8 +70,8 @@ span	125	6	block:li2
 span	132	3	block:li1
 span	140	6	link:sword://Dict/Key
 span	158	1	verseNumber:3
-span	160	5	block:ms
-span	166	5	block:s2
+span	160	5	block:ms1
+span	166	5	block:s3
 span	184	5	small
 verse	1	50	68		
 verse	2	119	38		

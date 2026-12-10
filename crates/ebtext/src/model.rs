@@ -5,80 +5,167 @@
 //! string and labelled ranges of it, with every offset in UTF-16 code units, so an offset here means what it means to the
 //! apps' viewers. Only what the parsers write is kept; the viewers' own parts (taps, highlights, copying) are not ported.
 
-/// What a paragraph is, named after USFM's paragraph markers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum ParagraphRole {
-    Mt,
-    Cl,
-    Ms,
-    Mr,
-    S1,
-    S2,
-    R,
-    D,
-    Qa,
-    Sp,
-    Q1,
-    Q2,
-    Q3,
-    Q4,
-    Qr,
-    Li1,
-    Li2,
-    Ip,
-    Io,
+/// The paragraph roles: each role's variant, USFM marker name, whether it is Bible text, and whether it is a heading.
+/// An ordinary paragraph (`\p`, OSIS `<p>`) has no role. Marker names, levels and groups are USFM 3's (USFM 3.0.11,
+/// `usfm_sb.sty`); a numbered marker's role always carries its number (`\s` is `s1`).
+macro_rules! roles {
+    ($($variant:ident $name:literal $canonical:literal $heading:literal,)*) => {
+        /// What a paragraph is, named after USFM's paragraph markers. Text with no role is an ordinary paragraph.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+        pub enum ParagraphRole {
+            $($variant,)*
+        }
+
+        impl ParagraphRole {
+            /// Every role, in USFM's groups.
+            pub const ALL: &'static [ParagraphRole] = &[$(ParagraphRole::$variant,)*];
+
+            /// The USFM marker's name ("s1"), what the encoded text and the style sheet key on.
+            pub fn name(self) -> &'static str {
+                match self {
+                    $(ParagraphRole::$variant => $name,)*
+                }
+            }
+
+            /// The role a name stands for ("q2"); None for a name that is not a role.
+            pub fn from_name(name: &str) -> Option<ParagraphRole> {
+                match name {
+                    $($name => Some(ParagraphRole::$variant),)*
+                    _ => None,
+                }
+            }
+
+            /// Bible text, as opposed to editorial additions: only canonical text has word anchors.
+            pub fn is_canonical(self) -> bool {
+                match self {
+                    $(ParagraphRole::$variant => $canonical,)*
+                }
+            }
+
+            /// A title-like role: set apart from the text around it, and never the place for a verse number.
+            pub fn is_heading(self) -> bool {
+                match self {
+                    $(ParagraphRole::$variant => $heading,)*
+                }
+            }
+        }
+    };
+}
+
+roles! {
+    // Titles and headings
+    Mt1 "mt1" false true,
+    Mt2 "mt2" false true,
+    Mt3 "mt3" false true,
+    Mt4 "mt4" false true,
+    Mte1 "mte1" false true,
+    Mte2 "mte2" false true,
+    Cl "cl" false true,
+    Cd "cd" false true,
+    Ms1 "ms1" false true,
+    Ms2 "ms2" false true,
+    Ms3 "ms3" false true,
+    Mr "mr" false true,
+    S1 "s1" false true,
+    S2 "s2" false true,
+    S3 "s3" false true,
+    S4 "s4" false true,
+    Sr "sr" false true,
+    R "r" false true,
+    D "d" true true,
+    Sp "sp" false true,
+    Qa "qa" false true,
+    // Paragraphs
+    M "m" true false,
+    Pi1 "pi1" true false,
+    Pi2 "pi2" true false,
+    Pi3 "pi3" true false,
+    Mi "mi" true false,
+    Pc "pc" true false,
+    Pr "pr" true false,
+    Po "po" true false,
+    Cls "cls" true false,
+    Pmo "pmo" true false,
+    Pm "pm" true false,
+    Pmc "pmc" true false,
+    Pmr "pmr" true false,
+    Ph1 "ph1" true false,
+    Ph2 "ph2" true false,
+    Ph3 "ph3" true false,
+    Lit "lit" true false,
+    // Poetry
+    Q1 "q1" true false,
+    Q2 "q2" true false,
+    Q3 "q3" true false,
+    Q4 "q4" true false,
+    Qc "qc" true false,
+    Qr "qr" true false,
+    Qm1 "qm1" true false,
+    Qm2 "qm2" true false,
+    Qm3 "qm3" true false,
+    Qd "qd" true false,
+    // Lists
+    Li1 "li1" true false,
+    Li2 "li2" true false,
+    Li3 "li3" true false,
+    Li4 "li4" true false,
+    Lim1 "lim1" true false,
+    Lim2 "lim2" true false,
+    Lim3 "lim3" true false,
+    Lim4 "lim4" true false,
+    Lh "lh" true false,
+    Lf "lf" true false,
+    // Introductions
+    Imt1 "imt1" false true,
+    Imt2 "imt2" false true,
+    Imt3 "imt3" false true,
+    Imt4 "imt4" false true,
+    Imte1 "imte1" false true,
+    Imte2 "imte2" false true,
+    Is1 "is1" false true,
+    Is2 "is2" false true,
+    Iot "iot" false true,
+    Io1 "io1" false false,
+    Io2 "io2" false false,
+    Io3 "io3" false false,
+    Io4 "io4" false false,
+    Ip "ip" false false,
+    Ipi "ipi" false false,
+    Im "im" false false,
+    Imi "imi" false false,
+    Ipq "ipq" false false,
+    Imq "imq" false false,
+    Ipr "ipr" false false,
+    Iq1 "iq1" false false,
+    Iq2 "iq2" false false,
+    Iq3 "iq3" false false,
+    Ili1 "ili1" false false,
+    Ili2 "ili2" false false,
+    Iex "iex" false false,
 }
 
 impl ParagraphRole {
-    /// The USFM marker's name ("s1").
-    pub fn name(self) -> &'static str {
-        use ParagraphRole::*;
-        match self {
-            Mt => "mt",
-            Cl => "cl",
-            Ms => "ms",
-            Mr => "mr",
-            S1 => "s1",
-            S2 => "s2",
-            R => "r",
-            D => "d",
-            Qa => "qa",
-            Sp => "sp",
-            Q1 => "q1",
-            Q2 => "q2",
-            Q3 => "q3",
-            Q4 => "q4",
-            Qr => "qr",
-            Li1 => "li1",
-            Li2 => "li2",
-            Ip => "ip",
-            Io => "io",
+    /// The role for a numbered marker's base name and level ("q", 2): a level past the last clamps to it, one below 1
+    /// is 1; None when `base` is not a numbered role's.
+    pub fn numbered(base: &str, level: i64) -> Option<ParagraphRole> {
+        let mut level = level.clamp(1, 9);
+        while level >= 1 {
+            if let Some(role) = ParagraphRole::from_name(&format!("{base}{level}")) {
+                return Some(role);
+            }
+            level -= 1;
         }
-    }
-
-    /// Bible text, as opposed to editorial additions: only canonical text has word anchors.
-    pub fn is_canonical(self) -> bool {
-        use ParagraphRole::*;
-        matches!(self, D | Q1 | Q2 | Q3 | Q4 | Qr | Li1 | Li2)
+        None
     }
 
     /// The poetry role for an OSIS `level` (out of range clamps).
     pub fn poetry(level: i64) -> ParagraphRole {
-        match level {
-            i64::MIN..=1 => ParagraphRole::Q1,
-            2 => ParagraphRole::Q2,
-            3 => ParagraphRole::Q3,
-            _ => ParagraphRole::Q4,
-        }
+        ParagraphRole::numbered("q", level).unwrap()
     }
 
-    /// The list item's role for a nesting depth (1 is the outermost list).
+    /// The list item's role for a nesting depth (1 is the outermost list; deeper clamps).
     pub fn list_item(depth: usize) -> ParagraphRole {
-        if depth <= 1 {
-            ParagraphRole::Li1
-        } else {
-            ParagraphRole::Li2
-        }
+        ParagraphRole::numbered("li", depth.min(9) as i64).unwrap()
     }
 }
 
@@ -307,6 +394,10 @@ pub enum Attribute {
     Footnote(String),
     Link(String),
     DivineName,
+    /// Raised text (USFM `\sup`, OSIS `<hi type="super">`).
+    Superscript,
+    /// Base text with a gloss set over it (USFM `\rb`): the gloss.
+    Ruby(String),
 }
 
 impl Attribute {

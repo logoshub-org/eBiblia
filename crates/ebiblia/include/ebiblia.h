@@ -201,7 +201,7 @@ int32_t eb_library_verse_texts(const eb_library *library, const char *name, cons
 /* ---- Texts for the reader ---------------------------------------------------------------------------------------- */
 
 // A text parsed and presented for the reader, as "encoded text" (ScriptureViewer's ScriptureText(encoded:) reads it;
-// the layout is version 1 of docs/ARCHITECTURE.md §5, "Encoded text"): little-endian, read in place; "EBTX", a version,
+// the layout is version 2 of docs/ARCHITECTURE.md §5, "Encoded text"): little-endian, read in place; "EBTX", a version,
 // a table of sections (the text in UTF-16, its spans, verses, notes, word anchors, strings, lexical data, the notes'
 // references, the passage's identity). `options` is the reader's choice, a sum of EB_OPTION_*: what to show, and which
 // marks to keep. A module's accents and points are taken out only when its conf declares the filter

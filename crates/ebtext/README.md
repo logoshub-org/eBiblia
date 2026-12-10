@@ -21,28 +21,53 @@ data (`tools/gen_unicode.swift`), so a character is classed as ScriptureViewer c
 - **`entry_text`**, **`quoted_verse`**: a dictionary's entry as the study pages show it; one verse quoted on its own.
 - **`verse_texts`**, **`search_items`**: a chapter's verses as words and Strong's numbers, for the index and result
   rows. A canonical psalm title is its own item; a repeated or linked entry is one item, at its first verse.
-- **`encoded`**: a `ScriptureText` as bytes, version 1, and a decoder for the tests.
-- **`dump`**: the model a line per item, for the comparisons.
+- **`encoded`**: a `ScriptureText` as bytes, version 2, and a decoder for the tests.
+- **`dump`**: the model a line per item, for the checks.
 
 ## Departures from ScriptureViewer 0.3.3
 
-None. A deliberate change from 0.3.3's text is recorded here with its reason; any other difference is a bug.
+A deliberate change from 0.3.3's text, or from the accepted reading since, is recorded here with its reason; any other
+difference is a bug.
+
+- **The paragraph roles are USFM 3's paragraph markers** (USFM 3.0.11), so a reader can tell them apart:
+  `ParagraphRole` has every body paragraph (`m`, `pi1`–`pi3`, `mi`, `pc`, `pr`, `po`, `cls`, `pm…`, `ph1`–`ph3`,
+  `lit`), every level of title, heading, poetry and list (`mt1`–`mt4`, `ms1`–`ms3`, `s1`–`s4`, `q1`–`q4`, `qm1`–`qm3`,
+  `li1`–`li4`, `lim1`–`lim4`), and the introduction's own (`imt…`, `is1`–`is2`, `iot`, `ipi`, `im`, `iq1`–`iq3`,
+  `io1`–`io4`, …). 0.3.3 had 19 roles: these paragraphs had none or shared one, and levels stopped at `s2`, `q4`, `li2`.
+  A numbered marker's role carries its number (`\s` is `s1`, `mt` is `mt1`); a level past the last clamps. An ordinary
+  paragraph (`\p`, OSIS `<p>`) still has no role. ThML's `h4`–`h6` are `s3`, `s4`.
+- **Bold italic** (`\bdit`) is a bold span and an italic span (0.3.3: bold). **Superscript** (`\sup`, OSIS
+  `<hi type="super">`, ThML `<sup>`) and **ruby** (`\rb`, its `gloss`) are spans (0.3.3: plain text).
+- **What is not for publication is hidden**: `\restore`, `\pubinfo`, `\pro` (0.3.3 showed their text).
+- **A character style's attributes are not text**, whatever the style (`\pn Abram|x-id="7"\pn*`); 0.3.3 split them
+  off only for `\w`, `\ref` and `\jmp`.
+- **USFM 3's other paragraph markers are paragraphs**: `ps`, `psi`, `phi`, `k1`, `k2`, the peripherals' divisions
+  (`pub`, `pref`, `intro`, `conc`, `glo`, `idx`, `maps`, `cov`, `spine`), `erq`, `erqe`, and the section endings
+  `mse`, `s1e`–`s4e`, `ms2e`, `ms3e` at their own level (0.3.3: plain text, or level 1); `efe` is a note.
+- **`\nb` goes on in the paragraph before it**: the one open, or at a chapter's start the previous chapter's last
+  (0.3.3: a paragraph with no role, closing the open one).
 
 ## Checked
 
-On every push, `tests/scripture_viewer.rs`: the fixtures read as ScriptureViewer read them, byte for byte, and the
-encoded text's round trip. With the corpus (eBiblia-Corpus, at `EBIBLIA_CORPUS` or beside the repository),
-`tests/corpus.rs`: every chapter and entry of its modules, bundled modules and USFM Bibles (its folders and its copy of
-eBible.org's zips) against ScriptureViewer's reading saved in it, a hash of each chapter's dump. Locally:
+Against ebtext's accepted reading, which was established from ScriptureViewer 0.3.3 run unchanged and then accepted
+with the departures above (`docs/ARCHITECTURE.md` §8). On every push, `tests/fixtures.rs`: each fixture's dump against
+the one saved beside it (`.dump`), byte for byte, and the encoded text's round trip. With the corpus (eBiblia-Corpus, at
+`EBIBLIA_CORPUS` or beside the repository), `tests/corpus.rs`: every chapter and entry of its modules, bundled modules
+and USFM Bibles (its folders and its copy of eBible.org's zips) against the reading saved in it, a hash of each one's
+dump, each through the encoded round trip. The new detail itself is checked by `usfm`'s and `lib`'s unit
+tests, from USFM 3's marker descriptions.
 
-- `tools/parity_text.sh`: the same against ScriptureViewer 0.3.3 run unchanged, all the same, showing any difference in
-  full; `--save` keeps ScriptureViewer's reading in the corpus for `tests/corpus.rs`.
-- `tools/parity_encoded.sh`: the same works for four sets of options, encoded here and decoded by ScriptureViewer
-  0.4.0, against 0.3.3's own parse and presentation: all the same.
+A change to the reading is saved on purpose: `tools/make_fixtures.sh` for the fixtures, `EBTEXT_SAVE=1` with
+`tests/corpus.rs` for the corpus. Review the diff before it is committed (for the corpus, `text_parity --full` shows a
+chapter's dump), and record a deliberate change above.
+
+Locally:
+
+- `tools/parity_decoder.sh`: every chapter and entry of the corpus, for four sets of options and each chapter's first
+  verse quoted, encoded here and decoded by ScriptureViewer (its working copy, or `--tag` a release), must dump the same
+  as ebtext's text. It leaves its work in `target/decoderparity`.
 - `tools/parity_stripped.sh`: every verse against SWORD's stripped text; the differences are sorted in
-  `docs/SWORD-FORMAT.md` §10b.
-
-The comparisons leave their work in `target/textparity`.
+  `docs/SWORD-FORMAT.md` §10b. It leaves its work in `target/textparity`.
 
 ## Layout
 
@@ -57,22 +82,21 @@ The comparisons leave their work in `target/textparity`.
 | `src/osis.rs`, `src/gbf.rs`, `src/thml.rs`, `src/tei.rs`, `src/plain.rs`, `src/usfm.rs` | The formats |
 | `src/unicode.rs`, `src/unicode_tables.rs` | The Unicode classes; the tables, generated |
 | `src/dump.rs` | The model written out |
-| `examples/text_parity.rs`, `examples/encoded_parity.rs` | A module dumped or encoded, for the comparisons |
+| `examples/text_parity.rs` | A module's raw entries and dumps, or its verses as the search reads them |
+| `examples/decoder_parity.rs`, `tools/decoder_probe.swift` | The two sides of `parity_decoder.sh`: encoded here, decoded by ScriptureViewer |
 | `examples/encoded_fixtures.rs` | ScriptureViewer's encoded fixtures |
-| `tests/scripture_viewer.rs`, `tests/support`, `tests/fixtures` | The fixtures and ScriptureViewer's reading (`.sv`) |
-| `tests/corpus.rs` | Every corpus module and USFM Bible against ScriptureViewer's reading saved in the corpus |
-| `tools/text_probe.swift`, `tools/encoded_probe.swift` | ScriptureViewer's side of the comparisons |
-| `tools/parity_*.sh`, `tools/sort_stripped.py`, `tools/make_fixtures.sh` | The comparisons and the fixtures |
+| `tests/fixtures.rs`, `tests/support`, `tests/fixtures` | The fixtures (`.raw`) and their accepted reading (`.dump`) |
+| `tests/corpus.rs` | Every corpus module and USFM Bible against the accepted reading saved in the corpus |
+| `tools/parity_decoder.sh`, `tools/parity_stripped.sh`, `tools/sort_stripped.py`, `tools/make_fixtures.sh` | The comparisons and the fixtures |
 
 ## Commands
 
 ```
 cargo test --release -p ebtext
-crates/ebtext/tools/parity_text.sh        # against ScriptureViewer 0.3.3 (needs swiftc, ~/source/ScriptureViewer)
-crates/ebtext/tools/parity_text.sh --save # the same, keeping ScriptureViewer's reading in the corpus
-crates/ebtext/tools/parity_encoded.sh     # the reader's text, encoded (after parity_text.sh)
+EBTEXT_SAVE=1 cargo test --release -p ebtext --test corpus   # save the corpus's reading as accepted (review the diff)
+crates/ebtext/tools/parity_decoder.sh     # the encoded text against ScriptureViewer's decoder (needs swiftc, ~/source/ScriptureViewer)
 crates/ebtext/tools/parity_stripped.sh    # against SWORD's stripped text (needs ~/source/SwordKit, ~/swordbuild)
-crates/ebtext/tools/make_fixtures.sh      # remake the fixtures' expected readings with ScriptureViewer 0.3.3
+crates/ebtext/tools/make_fixtures.sh      # remake the fixtures and save their reading as accepted (review the diff)
 cargo run --release -p ebtext --example encoded_fixtures -- ~/source/ScriptureViewer   # remake ScriptureViewer's encoded fixtures
 swift crates/ebtext/tools/gen_unicode.swift > crates/ebtext/src/unicode_tables.rs      # the Unicode tables
 ```

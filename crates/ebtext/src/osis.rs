@@ -215,14 +215,14 @@ impl OsisBuilder {
 
     fn title_role(&self, a: &Attributes) -> ParagraphRole {
         match a.get("type") {
-            Some("main") => ParagraphRole::Mt,
+            Some("main") => ParagraphRole::Mt1,
             Some("chapter") => ParagraphRole::Cl,
             Some("scope") => ParagraphRole::Mr,
             Some("parallel") => ParagraphRole::R,
             Some("psalm") => ParagraphRole::D,
             Some("acrostic") => ParagraphRole::Qa,
             _ => match self.section_kind.as_deref() {
-                Some("majorSection") => ParagraphRole::Ms,
+                Some("majorSection") => ParagraphRole::Ms1,
                 Some("subSection") => ParagraphRole::S2,
                 _ => ParagraphRole::S1,
             },
@@ -245,7 +245,7 @@ impl OsisBuilder {
         let paragraph = ty == "x-p" || ty == "paragraph";
         let role = match ty {
             "introduction" => Some(ParagraphRole::Ip),
-            "outline" => Some(ParagraphRole::Io),
+            "outline" => Some(ParagraphRole::Io1),
             _ => None,
         };
 
@@ -579,6 +579,7 @@ impl MarkupSink for OsisBuilder {
                     Some("italic") | Some("emphasis") => Kind::Span(Attribute::Italic, false),
                     Some("bold") => Kind::Span(Attribute::Bold, false),
                     Some("small-caps") | Some("small") => Kind::Span(Attribute::Small, false),
+                    Some("super") | Some("superscript") => Kind::Span(Attribute::Superscript, false),
                     _ => Kind::Plain,
                 };
                 self.push(Frame::new(name, kind, false));

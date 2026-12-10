@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Logos Hub Ltd
 
-//! A `ScriptureText` as bytes, read in place: "encoded text", version 1. The library parses and
+//! A `ScriptureText` as bytes, read in place: "encoded text", version 2. The library parses and
 //! presents a text; ScriptureViewer's `ScriptureText(encoded:)` reads these bytes into its model, field for field. The
 //! layout is the contract between the two, which do not depend on each other; it is described in full in
 //! `docs/ARCHITECTURE.md` §5 ("Encoded text"), and in short here.
 //!
 //! Little-endian; every section starts at a multiple of 8 from the start of the bytes.
 //!
-//! - **Header** (16 bytes): `EBTX`, the version (u16, 1), flags (u16, 0), the number of sections (u32), 0 (u32). Then a
+//! - **Header** (16 bytes): `EBTX`, the version (u16, 2), flags (u16, 0), the number of sections (u32), 0 (u32). Then a
 //!   section table: per section its id, its offset from the start and its length in bytes (three u32). A reader skips a
 //!   section it does not know; a section it needs and does not find is empty.
 //! - **TEXT** (1): the text, UTF-16LE: the unit every offset counts.
@@ -42,7 +42,7 @@ use std::hash::Hash;
 /// The first four bytes.
 pub const MAGIC: [u8; 4] = *b"EBTX";
 /// The version written.
-pub const VERSION: u16 = 1;
+pub const VERSION: u16 = 2;
 /// No string, no chapter.
 pub const NONE: u32 = u32::MAX;
 
@@ -61,7 +61,7 @@ pub mod section {
 
 /// A span's kind (u16), and what its value holds.
 pub mod span_kind {
-    /// A paragraph role: the value is the role's number (`role_number`).
+    /// A paragraph role: the value is its name (a string: `ParagraphRole::name`, USFM's marker, "q2").
     pub const BLOCK: u16 = 1;
     /// The value is the verse.
     pub const VERSE_NUMBER: u16 = 2;
@@ -80,16 +80,9 @@ pub mod span_kind {
     /// A link: the value is its target (a string).
     pub const LINK: u16 = 11;
     pub const DIVINE_NAME: u16 = 12;
-}
-
-/// The roles in their numbering: the order of USFM's markers as `ParagraphRole` lists them, from 0.
-pub const ROLES: [ParagraphRole; 19] = {
-    use ParagraphRole::*;
-    [Mt, Cl, Ms, Mr, S1, S2, R, D, Qa, Sp, Q1, Q2, Q3, Q4, Qr, Li1, Li2, Ip, Io]
-};
-
-pub fn role_number(role: ParagraphRole) -> u32 {
-    ROLES.iter().position(|&r| r == role).expect("every role is numbered") as u32
+    pub const SUPERSCRIPT: u16 = 13;
+    /// Ruby: the value is the gloss (a string).
+    pub const RUBY: u16 = 14;
 }
 
 /// A scheme's number: 0 another (by its name), 1 Robinson, 2 OSHM, 3 Packard, 4 Strong's tense numbers, 5 unfoldingWord.
@@ -167,7 +160,7 @@ pub fn encode(text: &ScriptureText) -> Vec<u8> {
     for span in &text.spans {
         use span_kind::*;
         let (kind, value) = match &span.attribute {
-            Attribute::Block(role) => (BLOCK, role_number(*role)),
+            Attribute::Block(role) => (BLOCK, strings.add(&role.name().to_string())),
             Attribute::VerseNumber(verse) => (VERSE_NUMBER, *verse),
             Attribute::RedLetter => (RED_LETTER, 0),
             Attribute::Small => (SMALL, 0),
@@ -179,6 +172,8 @@ pub fn encode(text: &ScriptureText) -> Vec<u8> {
             Attribute::Footnote(id) => (FOOTNOTE, strings.add(id)),
             Attribute::Link(target) => (LINK, strings.add(target)),
             Attribute::DivineName => (DIVINE_NAME, 0),
+            Attribute::Superscript => (SUPERSCRIPT, 0),
+            Attribute::Ruby(gloss) => (RUBY, strings.add(gloss)),
         };
         kinds.push(kind);
         values.push(value);
@@ -496,7 +491,10 @@ pub fn decode(bytes: &[u8]) -> Result<ScriptureText, DecodeError> {
             let value = r.u32(values + 4 * i)?;
             use span_kind::*;
             let attribute = match r.u16(kinds + 2 * i)? {
-                BLOCK => Attribute::Block(*ROLES.get(value as usize).ok_or(DecodeError::Corrupt("a role"))?),
+                BLOCK => match ParagraphRole::from_name(&string(value)?) {
+                    Some(role) => Attribute::Block(role),
+                    None => continue, // a role this reader does not know: an ordinary paragraph
+                },
                 VERSE_NUMBER => Attribute::VerseNumber(value),
                 RED_LETTER => Attribute::RedLetter,
                 SMALL => Attribute::Small,
@@ -510,6 +508,8 @@ pub fn decode(bytes: &[u8]) -> Result<ScriptureText, DecodeError> {
                 FOOTNOTE => Attribute::Footnote(string(value)?),
                 LINK => Attribute::Link(string(value)?),
                 DIVINE_NAME => Attribute::DivineName,
+                SUPERSCRIPT => Attribute::Superscript,
+                RUBY => Attribute::Ruby(string(value)?),
                 _ => continue, // a kind this reader does not know: plain text
             };
             spans.push(Span {
@@ -637,7 +637,7 @@ mod tests {
 
     #[test]
     fn every_kind_and_label() {
-        let roles: Vec<Span> = ROLES
+        let roles: Vec<Span> = ParagraphRole::ALL
             .iter()
             .enumerate()
             .map(|(i, &role)| Span { start: i, length: 1, attribute: Attribute::Block(role) })
@@ -658,14 +658,16 @@ mod tests {
             Attribute::Footnote("n1".into()),
             Attribute::Link("bible:///John%203:16".into()),
             Attribute::DivineName,
+            Attribute::Superscript,
+            Attribute::Ruby("kàn".into()),
         ]
         .into_iter()
         .enumerate()
         {
-            spans.push(Span { start: 20 + i, length: 2, attribute: a });
+            spans.push(Span { start: 100 + i, length: 2, attribute: a });
         }
         let text = ScriptureText::new(
-            "x".repeat(40) + "𝔊é",
+            "x".repeat(120) + "𝔊é",
             spans,
             vec![VerseRange::new(14, 0, 3, None, Some("14a".into())), VerseRange::new(1, 3, 4, Some(2), None)],
             vec![],

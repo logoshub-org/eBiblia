@@ -2,8 +2,8 @@
 parsed
 text	An introduction, written for these tests.\nThe First Book\nA Major Section\nThe Start\n\n1In the start<07225>(HR/Ncfsa) God<0430> made all.⁠n Then LORD spoke:\n2"Let there be words," and 'there were'; none «quoted«.⁠x 3first reading stays. <3056>(N-NSM)Words—and more—God<0430>’s; יוֹם־אֶחָד 起初神創造 日月<1>.\n4A line of poetry,\na second line;\nSelah.\n\nAfter a break.\nA new paragraph & <more> αβ&unknown; text.\n5One item\nA nested item\nBold small foreign unknown element printed.\nALEPH\n6A milestone line\nends. 7⁠nText after the note,⁠n⁠, punctuation after it. 9Text of verse nine.\nA canonical title\n11Verse eleven n 12cut off here<1>
 span	0	41	block:ip
-span	42	14	block:mt
-span	57	15	block:ms
+span	42	14	block:mt1
+span	57	15	block:ms1
 span	73	9	block:s1
 span	84	1	verseNumber:1
 span	85	12	word:H7225/;oshm|HR/Ncfsa|-;
@@ -170,8 +170,8 @@ breaks	211,496,546,602
 shown
 text	An introduction, written for these tests.\nThe First Book\nA Major Section\nThe Start\n1In the start God made all.⁠n Then LORD spoke:\n2"Let there be words," and 'there were'; none «quoted«.⁠x 3first reading stays. Words—and more—God’s; יוֹם־אֶחָד 起初神創造 日月.\n4A line of poetry,\na second line;\nSelah.\n\nAfter a break.\nA new paragraph & <more> αβ&unknown; text.\n5One item\nA nested item\nBold small foreign unknown element printed.\nALEPH\n6A milestone line\nends. 7⁠nText after the note,⁠n⁠, punctuation after it. 9Text of verse nine.\nA canonical title\n11Verse eleven n 12cut off here
 span	0	41	block:ip
-span	42	14	block:mt
-span	57	15	block:ms
+span	42	14	block:mt1
+span	57	15	block:ms1
 span	73	9	block:s1
 span	83	1	verseNumber:1
 span	84	12	word:H7225/;oshm|HR/Ncfsa|-;
@@ -440,7 +440,7 @@ span	0	12	block:s2
 span	13	1	verseNumber:1
 span	34	9	block:sp
 span	51	1	verseNumber:2
-span	69	10	block:io
+span	69	10	block:io1
 span	93	49	block:li1
 span	93	1	verseNumber:3
 span	94	13	word:H1121/;;
@@ -477,7 +477,7 @@ span	0	12	block:s2
 span	13	1	verseNumber:1
 span	34	9	block:sp
 span	51	1	verseNumber:2
-span	69	10	block:io
+span	69	10	block:io1
 span	93	43	block:li1
 span	93	1	verseNumber:3
 span	94	13	word:H1121/;;
@@ -509,7 +509,7 @@ text	1The second chapter.\nA speaker\nWords.\n2A paragraph div.\nAn outline\n1 <
 span	0	1	verseNumber:1
 span	21	9	block:sp
 span	38	1	verseNumber:2
-span	56	10	block:io
+span	56	10	block:io1
 span	80	43	block:li1
 span	80	1	verseNumber:3
 span	81	13	word:H1121/;;

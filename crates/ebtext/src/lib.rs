@@ -10,8 +10,8 @@
 //! apps get it as encoded text (`encoded`), and the search indexes the words of the same parse. What only draws
 //! (styling, taps, highlights) stays in ScriptureViewer.
 //!
-//! Checked against ScriptureViewer 0.3.3 run unchanged over every chapter and entry of the corpus's modules and USFM Bibles
-//! (`tools/parity_text.sh` for the words, `tools/parity_encoded.sh` for the reader's text). ScriptureViewer is Logos
+//! Checked against its accepted reading of the fixtures and of every chapter and entry of the corpus's modules and USFM
+//! Bibles, established from ScriptureViewer 0.3.3 run unchanged (`docs/ARCHITECTURE.md` §8). ScriptureViewer is Logos
 //! Hub's own (MPL-2.0); this port is Apache-2.0.
 
 pub mod builder;
@@ -343,6 +343,23 @@ mod tests {
     fn shown() {
         let entries = [(0, ""), (1, "a"), (2, " a"), (3, "\t"), (4, "a"), (5, "b")];
         assert_eq!(shown_entries(&entries), vec![(1, "a"), (4, "a"), (5, "b")]);
+    }
+
+    #[test]
+    fn superscript() {
+        let raised = |parsed: &ParsedText| -> Vec<String> {
+            let t = &parsed.full;
+            t.spans
+                .iter()
+                .filter(|s| s.attribute == Attribute::Superscript)
+                .map(|s| t.substring(s.start, s.length).unwrap())
+                .collect()
+        };
+        let osis = osis::parse("1<hi type=\"super\">st</hi> day", OsisOptions::default());
+        assert_eq!(osis.full.text, "1st day");
+        assert_eq!(raised(&osis), vec!["st"]);
+        let thml = thml::parse("x<sup>2</sup>");
+        assert_eq!(raised(&thml), vec!["2"]);
     }
 
     #[test]

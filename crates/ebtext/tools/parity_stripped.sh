@@ -12,7 +12,7 @@
 #
 # Needs what tools/parity_swordkit.sh needs (SwordKit at 0.2.0, a Mac build of SWORD).
 #
-# Usage: crates/ebtext/tools/parity_stripped.sh [<module root> ...]   (default: as parity_text.sh)
+# Usage: crates/ebtext/tools/parity_stripped.sh [<module root> ...]   (default: the corpus's modules and its bundled ones, unpacked under target/textparity/bundled)
 
 set -eu
 CRATE=$(cd "$(dirname "$0")/.." && pwd)
@@ -39,6 +39,12 @@ if [ ! -x "$PROBE" ] || [ "$WS/tools/swordkit_probe.cpp" -nt "$PROBE" ] || [ "$S
 fi
 
 if [ $# -eq 0 ]; then
+	# the corpus's bundled modules (PocketSword's), unpacked once
+	for z in "$CORPUS"/bundled/*.zip; do
+		[ -f "$z" ] || continue
+		b="$WS/target/textparity/bundled/$(basename "$z" .zip)"
+		[ -d "$b" ] || { mkdir -p "$b" && unzip -q "$z" -d "$b"; }
+	done
 	set --
 	for d in "$WS/target/textparity/bundled" "$CORPUS/modules"; do
 		[ -d "$d" ] || continue

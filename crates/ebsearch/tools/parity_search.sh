@@ -40,6 +40,12 @@ SEARCH="$WS/target/release/examples/search"
 TEXT="$WS/target/release/examples/text_parity"
 
 if [ $# -eq 0 ]; then
+	# the corpus's bundled modules (PocketSword's), unpacked once
+	for z in "$CORPUS"/bundled/*.zip; do
+		[ -f "$z" ] || continue
+		b="$WS/target/textparity/bundled/$(basename "$z" .zip)"
+		[ -d "$b" ] || { mkdir -p "$b" && unzip -q "$z" -d "$b"; }
+	done
 	set --
 	for d in "$WS/target/textparity/bundled" "$CORPUS/modules"; do
 		[ -d "$d" ] || continue

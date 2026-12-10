@@ -1,28 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Logos Hub Ltd
 
-//! Every module and USFM Bible of the corpus (eBiblia-Corpus; ebsword's `tests/common`) parsed as ScriptureViewer 0.3.3
-//! parsed it, without ScriptureViewer: its reading of each, a line per chapter or entry with the hash of the dump
-//! (`tests/support`), is saved in the corpus by `tools/parity_text.sh --save`. A difference is shown in full by
-//! `tools/parity_text.sh` itself. Without the corpus, it says so and passes.
+//! Every module and USFM Bible of the corpus (eBiblia-Corpus; ebsword's `tests/common`) against ebtext's accepted reading
+//! of it: a line per chapter or entry with the hash of its dump (`tests/support`), saved in the corpus beside the module
+//! (`expected/<Name>.text.gz`, `expected/usfm.text.gz`, or for eBible.org's zips `expected/<id>_usfm.text.gz`).
+//! `EBTEXT_SAVE=1` saves the reading instead (`cargo test --release -p ebtext --test corpus`). A chapter that differs is
+//! shown in full by `examples/text_parity.rs --full`. Without the corpus, it says so and passes.
+//!
+//! The reading is the reference because no other program parses as ebtext does (`docs/ARCHITECTURE.md` §8).
 
 #[path = "../../ebsword/tests/common/mod.rs"]
 mod common;
 mod support;
 
-use std::io::Read;
 use std::path::{Path, PathBuf};
-use support::{dumped, each_unit, each_usfm_chapter, hash_line, sword_facts, Unread};
-
-/// A saved reading, gunzipped; None when it was not saved.
-fn saved(path: &Path) -> Option<String> {
-    let bytes = std::fs::read(path).ok()?;
-    let mut out = String::new();
-    flate2::read::GzDecoder::new(&bytes[..])
-        .read_to_string(&mut out)
-        .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    Some(out)
-}
+use support::{check_or_save, dumped, each_unit, each_usfm_chapter, hash_line, sword_facts, Unread};
 
 #[derive(Default)]
 struct Tally {
@@ -33,38 +25,19 @@ struct Tally {
 }
 
 impl Tally {
-    /// ebtext's lines (None: not read) against ScriptureViewer's saved at `expected`.
+    /// ebtext's lines (or why the module is not read) against the reading saved at `expected`.
     fn check(&mut self, what: &str, ours: Result<String, Unread>, expected: &Path) {
-        let theirs = saved(expected);
-        match (ours, theirs) {
-            (Err(Unread::Refused(_)), None) => self.skipped += 1,
-            (Err(Unread::Refused(e)), Some(_)) => self
-                .failures
-                .push(format!("{what}: ScriptureViewer's reading is saved, but ebtext does not read it: {e}")),
-            (Err(Unread::Failed(e)), _) => self.failures.push(format!("{what}: {e}")),
-            (Ok(_), None) => self.failures.push(format!(
-                "{what}: no saved reading at {} (run crates/ebtext/tools/parity_text.sh --save)",
-                expected.display()
-            )),
-            (Ok(ours), Some(theirs)) => {
+        match ours {
+            Err(Unread::Refused(_)) if !expected.exists() => self.skipped += 1,
+            Err(Unread::Refused(e)) => {
+                self.failures.push(format!("{what}: a reading is saved, but ebtext does not read it: {e}"))
+            }
+            Err(Unread::Failed(e)) => self.failures.push(format!("{what}: {e}")),
+            Ok(ours) => {
                 self.units += ours.lines().count();
-                if ours == theirs {
-                    self.same += 1;
-                } else {
-                    let differ: Vec<String> = ours
-                        .lines()
-                        .zip(theirs.lines())
-                        .filter(|(a, b)| a != b)
-                        .map(|(a, _)| a.rsplit_once('\t').map_or(a, |(unit, _)| unit).replace('\t', " "))
-                        .collect();
-                    self.failures.push(format!(
-                        "{what}: {} of {} chapters or entries differ (first: {}); {} lines here, {} in ScriptureViewer's",
-                        differ.len(),
-                        ours.lines().count(),
-                        differ.first().map_or("-", String::as_str),
-                        ours.lines().count(),
-                        theirs.lines().count()
-                    ));
+                match check_or_save(expected, &ours) {
+                    Ok(()) => self.same += 1,
+                    Err(e) => self.failures.push(format!("{what}: {e}")),
                 }
             }
         }
@@ -96,7 +69,7 @@ fn usfm_lines(folder: &Path) -> Result<String, Unread> {
     Ok(lines)
 }
 
-/// Every conf of a module root whose driver the comparison reads (as `parity_text.sh` chooses them).
+/// Every conf of a module root whose driver the comparison reads (Bibles, commentaries and dictionaries).
 fn check_root(root: &Path, expected: &Path, tally: &mut Tally) {
     let mut confs: Vec<PathBuf> = std::fs::read_dir(root.join("mods.d"))
         .unwrap()
@@ -112,7 +85,7 @@ fn check_root(root: &Path, expected: &Path, tally: &mut Tally) {
             continue;
         }
         let what = format!("{} ({})", conf.name, root.display());
-        tally.check(&what, sword_lines(root, &conf_path), &expected.join(format!("{}.sv.gz", conf.name)));
+        tally.check(&what, sword_lines(root, &conf_path), &expected.join(format!("{}.text.gz", conf.name)));
     }
 }
 
@@ -166,7 +139,7 @@ impl Job {
 }
 
 #[test]
-fn every_corpus_module_parses_as_scripture_viewer_parses_it() {
+fn every_corpus_module_reads_as_accepted() {
     let Some(corpus) = common::corpus() else { return };
     let mut jobs = Vec::new();
     // the SWORD modules: the corpus's and the bundled ones
@@ -183,13 +156,13 @@ fn every_corpus_module_parses_as_scripture_viewer_parses_it() {
     }
     // the USFM Bibles: the corpus's folders, and its copy of eBible.org's zips
     for folder in ending(&corpus.join("modules"), "_usfm") {
-        let expected = folder.join("expected/usfm.sv.gz");
+        let expected = folder.join("expected/usfm.text.gz");
         jobs.push(Job::Usfm { folder, zipped: false, expected });
     }
     let ebible = corpus.join("web/ebible.org/Scriptures");
     for zip in ending(&ebible, "_usfm.zip") {
         let stem = zip.file_stem().unwrap().to_string_lossy().to_string();
-        jobs.push(Job::Usfm { folder: zip, zipped: true, expected: ebible.join(format!("expected/{stem}.sv.gz")) });
+        jobs.push(Job::Usfm { folder: zip, zipped: true, expected: ebible.join(format!("expected/{stem}.text.gz")) });
     }
     // a thread a core, each taking the next job
     let jobs = std::sync::Mutex::new(jobs);
@@ -220,9 +193,6 @@ fn every_corpus_module_parses_as_scripture_viewer_parses_it() {
     let skipped: usize = tallies.iter().map(|t| t.skipped).sum();
     let mut failures: Vec<String> = tallies.into_iter().flat_map(|t| t.failures).collect();
     failures.sort();
-    eprintln!(
-        "{same} the same as ScriptureViewer ({units} chapters and entries), {skipped} not read, {} failed",
-        failures.len()
-    );
+    eprintln!("{same} as accepted ({units} chapters and entries), {skipped} not read, {} failed", failures.len());
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
 }

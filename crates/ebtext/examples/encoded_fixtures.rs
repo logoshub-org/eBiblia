@@ -16,7 +16,8 @@
 //!    Psalm 119 tests, whose expected digests the decoded fixtures must still give);
 //!  - `tfg_matt1.ebtx`: the Fourfold Gospel's Matthew 1, the default presentation;
 //!  - `usfm_kjv_john3.ebtx`: John 3 from the KJV 2006 USFM Bible, every option on;
-//!  - `psalm23_titles.ebtx`, `lexical_words.ebtx`, `lexical_two_words.ebtx`: the iOS styler's other tests (`SNIPPETS`).
+//!  - `psalm23_titles.ebtx`, `lexical_words.ebtx`, `lexical_two_words.ebtx`: the iOS styler's other tests (`SNIPPETS`);
+//!  - `usfm_roles.ebtx` (in both): an invented USFM chapter with USFM 3's roles, superscript, ruby and bold italic.
 
 use ebsword::VerseModule;
 use ebtext::{encoded, parse_chapter, ModuleFacts, PassageIdentity, Presentation, Profile, ScriptureText, SourceType};
@@ -38,6 +39,14 @@ const BASIC: [(u32, &str); 5] = [
         "Second paragraph \u{1D50A} with <hi type=\"bold\">bold<hi type=\"italic\">both</hi></hi><hi type=\"italic\">italic</hi> repair, <hi type=\"small\">small print</hi>, and a <reference osisRef=\"John.3.16\">link</reference>.",
     ),
 ];
+
+/// An invented USFM chapter (our own text): a heading of each level, the paragraphs and poetry USFM 3 tells apart, a list's
+/// levels, superscript, ruby (with a named and a default gloss) and bold italic.
+const USFM_ROLES: &str = "\\id GEN\n\\c 1\n\\ms1 Major\n\\s1 Section\n\\s2 Subsection\n\\s3 Third\n\\p\n\\v 1 Prose, the 1\\sup st\\sup* day.\n\
+\\q1\n\\v 2 A line of poetry,\n\\q2 indented further,\n\\qc centred,\n\\m and prose goes on after it.\n\
+\\pi1\n\\v 3 An indented paragraph with \\rb 漢|gloss=\"hàn\"\\rb* and \\rb 字|zì\\rb*.\n\\pc \\v 4 A centred inscription.\n\
+\\pr \\v 5 A refrain on the right.\n\\li1 \\v 6 An item,\n\\li2 an item within it,\n\\li3 and one deeper.\n\
+\\ph1 \\v 7 A hanging paragraph \\bdit both bold and italic\\bdit* that wraps under its own first line.\n";
 
 /// The styler's other tests (our own text, and the KJV's first words of Psalm 23), the default presentation: a chapter's and
 /// a psalm's titles; words with a Strong's number or a morphology code beside one with neither; two tagged words a space
@@ -119,6 +128,9 @@ fn main() {
     for (name, entries) in SNIPPETS {
         write(&ios, name, &osis(entries).present(&Presentation::default()));
     }
+    let roles = ebtext::usfm::parse(USFM_ROLES).present(&Presentation::default());
+    write(&ios, "usfm_roles.ebtx", &roles);
+    write(&out, "usfm_roles.ebtx", &roles);
 
     // ScriptureViewer's Psalm 119 variants: ScriptureDisplayOptions with only these on
     let none = Presentation {

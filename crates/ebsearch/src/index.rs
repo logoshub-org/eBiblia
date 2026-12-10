@@ -17,7 +17,7 @@ use tantivy::schema::{
 use tantivy::{doc, Index, IndexReader, IndexWriter, ReloadPolicy, TantivyDocument, Term};
 
 /// The index's format. An index in another (an older eBiblia's) is built again.
-pub const FORMAT: u32 = 3;
+pub const FORMAT: u32 = 4;
 const FORMAT_FILE: &str = "ebsearch-format";
 
 /// The memory the writer may use while building (Tantivy needs at least 15 MB per thread; one thread on a phone).

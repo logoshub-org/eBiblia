@@ -76,10 +76,10 @@ crates/ebversification/tools/make_fixtures.sh # remake its fixtures
 tools/parity_swordkit.sh                      # ebmodules and ebversification against SwordKit 0.2.0's C layer (~/source/SwordKit)
 tools/parity_fetch.sh                         # ebfetch against SwordKit 0.2.0's install manager (the corpus's copy of CrossWire)
 tools/parity_usfm.sh                          # ebfetch's eBible.org part against the apps' own (~/source/pocketsword, swiftc; the corpus's copy of eBible.org)
-crates/ebtext/tools/parity_text.sh            # every corpus module's text against ScriptureViewer 0.3.3 (~/source/ScriptureViewer, swiftc); --save keeps its reading in the corpus
-crates/ebtext/tools/parity_encoded.sh         # the reader's text, encoded, against 0.3.3 (after parity_text.sh)
+crates/ebtext/tools/parity_decoder.sh         # every corpus text, encoded, against ScriptureViewer's decoder (~/source/ScriptureViewer, swiftc); --tag <tag> for a release
 crates/ebtext/tools/parity_stripped.sh        # every local Bible's verses against SWORD's stripped text
-crates/ebtext/tools/make_fixtures.sh          # remake ebtext's fixtures' expected readings
+crates/ebtext/tools/make_fixtures.sh          # remake ebtext's fixtures and save their reading as accepted (review the diff)
+EBTEXT_SAVE=1 cargo test --release -p ebtext --test corpus   # save ebtext's reading of the corpus as accepted (review the diff)
 crates/ebsearch/tools/parity_search.sh        # every local Bible's search against SWORD's
 cargo run --release -p ebtext --example encoded_fixtures -- <ScriptureViewer>   # remake ScriptureViewer's encoded fixtures
 cargo run --release -p ebsearch --example search -- <root> <conf> <index folder> [query ...]
@@ -93,13 +93,13 @@ GitHub and writes it into `Package.swift`.
 
 - `~/source/pocketsword`: the apps (Swift and SwiftUI, Kotlin and Compose), which use eBiblia and ScriptureViewer.
 - `~/source/ScriptureViewer`: the text model (`ScriptureText`) and the viewers. It has no parsers: it decodes the
-  encoded text eBiblia gives. Its 0.3.3 (built from `git archive 0.3.3`), the last release with parsers, is the oracle
-  for `ebtext`.
+  encoded text eBiblia gives; its decoder is the oracle for the encoded text (`parity_decoder.sh`). Its 0.3.3, the last
+  release with parsers, is where ebtext's accepted reading came from (`docs/ARCHITECTURE.md` §8).
 - `~/source/SwordKit`: frozen at 0.2.0 (cfc0f32), an oracle. Don't change it.
 - `~/swordbuild` (built from `~/source/sword-git`): SWORD 1.9.0 and its utilities (`mod2imp`, `imp2vs`, `imp2ld`,
   `mod2zmod`), the black-box oracle.
 - `~/source/eBiblia-Corpus` (the private `eBiblia-Corpus` repository; elsewhere, `EBIBLIA_CORPUS`): the test corpus,
-  real modules and USFM Bibles with SWORD's and ScriptureViewer's readings of each, the bundled modules, the
+  real modules and USFM Bibles with SWORD's and ebtext's accepted readings of each, the bundled modules, the
   repositories' confs, and fixed copies of the parts of crosswire.org and ebible.org the fetch comparisons use. Never
   committed here.
 - `~/source/pocketsword-dumps`: where the corpus came from, and the repository survey (`module-survey/`).

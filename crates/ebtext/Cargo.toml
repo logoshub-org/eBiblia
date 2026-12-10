@@ -12,4 +12,4 @@ ebversification = { path = "../ebversification" }   # Paratext's books and versi
 
 [dev-dependencies]
 ebsword = { path = "../ebsword" }   # the parity example and the corpus test read the modules (never linked into the library)
-flate2 = "1"   # the corpus test reads ScriptureViewer's saved readings, gzipped (MIT; pure Rust)
+flate2 = "1"   # the corpus test reads and saves ebtext's readings, gzipped (MIT; pure Rust)

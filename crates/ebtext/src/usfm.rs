@@ -100,11 +100,14 @@ enum Style {
     Plain,
     Italic,
     Bold,
+    BoldItalic,
     Small,
+    Superscript,
     DivineName,
     RedLetter,
     Word,
     Link,
+    Ruby,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -129,8 +132,8 @@ enum Marker {
     SidebarEnd,
 }
 
-/// What a marker is, by its name (`q2`, `w`, `zaln-s`); numbered markers by their base name, the number as a level.
-/// Unknown markers are character styles shown as plain text.
+/// What a marker is, by its name (`q2`, `w`, `zaln-s`); numbered markers by their base name, the number as a level
+/// (`s2e`, a section's ending, is level 2). Unknown markers are character styles shown as plain text.
 fn named(name: &str) -> Marker {
     use Marker::*;
     use ParagraphRole as R;
@@ -139,41 +142,72 @@ fn named(name: &str) -> Marker {
     }
     let digit = name.find(|c: char| c.is_ascii_digit()).unwrap_or(name.len());
     let base = &name[..digit];
-    let level = name[digit..].parse::<i64>().unwrap_or(1);
+    let numbered = digit < name.len();
+    let level = name[digit..].trim_end_matches('e').parse::<i64>().unwrap_or(1);
+    let role = |base: &str| R::numbered(base, level).expect("a numbered role");
     match base {
-        "id" | "usfm" | "ide" | "sts" | "rem" | "h" | "toc" | "toca" | "periph" => Identification,
+        "id" | "usfm" | "ide" | "sts" | "rem" | "h" | "toc" | "toca" | "periph" | "restore" | "pubinfo" => {
+            Identification
+        }
         "c" => Chapter,
         "v" => Verse,
-        "mt" | "mte" | "imt" | "imte" => Heading(R::Mt, false),
-        "ms" => Heading(R::Ms, false),
-        "mr" | "sr" | "imr" => Heading(R::Mr, false),
-        "s" | "is" => Heading(if level <= 1 { R::S1 } else { R::S2 }, false),
-        "iot" => Heading(R::S1, false),
+        "mt" | "mte" | "imt" | "imte" | "ms" | "s" | "is" => Heading(role(base), false),
+        "mse" => Heading(R::Ms1, false),
+        "mr" | "imr" => Heading(R::Mr, false),
+        "sr" => Heading(R::Sr, false),
+        "iot" => Heading(R::Iot, false),
         "r" => Heading(R::R, false),
         "sp" => Heading(R::Sp, true),
         "d" => Heading(R::D, true),
         "qa" => Heading(R::Qa, false),
         "cl" => Heading(R::Cl, false),
-        "cd" => Heading(R::S2, false),
-        "sd" => Paragraph(None),
-        "p" | "m" | "po" | "pr" | "cls" | "pmo" | "pm" | "pmc" | "pmr" | "pi" | "mi" | "pc" | "ph" | "lit" | "tr"
-        | "pb" => Paragraph(None),
+        "cd" => Heading(R::Cd, false),
+        // ordinary paragraphs; `k1`, `k2` are a concordance's (`\k` alone is a character style)
+        "p" | "ps" | "sd" | "tr" | "pb" | "erq" | "erqe" | "pub" | "pref" | "intro" | "conc" | "glo" | "idx"
+        | "maps" | "cov" | "spine" => Paragraph(None),
+        "k" if numbered => Paragraph(None),
+        "m" => Paragraph(Some(R::M)),
+        "pi" | "ph" => Paragraph(Some(role(base))),
+        "psi" => Paragraph(Some(R::Pi1)),
+        "phi" => Paragraph(Some(R::Ph1)),
+        "mi" => Paragraph(Some(R::Mi)),
+        "pc" => Paragraph(Some(R::Pc)),
+        "pr" => Paragraph(Some(R::Pr)),
+        "po" => Paragraph(Some(R::Po)),
+        "cls" => Paragraph(Some(R::Cls)),
+        "pmo" => Paragraph(Some(R::Pmo)),
+        "pm" => Paragraph(Some(R::Pm)),
+        "pmc" => Paragraph(Some(R::Pmc)),
+        "pmr" => Paragraph(Some(R::Pmr)),
+        "lit" => Paragraph(Some(R::Lit)),
         "nb" => NoBreak,
         "b" | "ib" => BlankLine,
-        "q" | "qm" | "qc" | "qd" => Paragraph(Some(R::poetry(level))),
+        "q" | "qm" | "li" | "lim" | "ili" | "iq" | "io" => Paragraph(Some(role(base))),
+        "qc" => Paragraph(Some(R::Qc)),
+        "qd" => Paragraph(Some(R::Qd)),
         "qr" => Paragraph(Some(R::Qr)),
-        "li" | "lim" | "lh" | "lf" | "ili" => Paragraph(Some(R::list_item(level.max(0) as usize))),
-        "ip" | "ipi" | "im" | "imi" | "ipq" | "imq" | "ipr" | "iq" | "ie" | "iex" => Paragraph(Some(R::Ip)),
-        "io" => Paragraph(Some(R::Io)),
+        "lh" => Paragraph(Some(R::Lh)),
+        "lf" => Paragraph(Some(R::Lf)),
+        "ip" | "ie" => Paragraph(Some(R::Ip)),
+        "ipi" => Paragraph(Some(R::Ipi)),
+        "im" => Paragraph(Some(R::Im)),
+        "imi" => Paragraph(Some(R::Imi)),
+        "ipq" => Paragraph(Some(R::Ipq)),
+        "imq" => Paragraph(Some(R::Imq)),
+        "ipr" => Paragraph(Some(R::Ipr)),
+        "iex" => Paragraph(Some(R::Iex)),
         "add" | "tl" | "it" | "em" | "bk" | "sig" | "qs" => Character(Style::Italic),
-        "bd" | "bdit" => Character(Style::Bold),
+        "bd" => Character(Style::Bold),
+        "bdit" => Character(Style::BoldItalic),
         "sc" => Character(Style::Small),
+        "sup" => Character(Style::Superscript),
         "nd" => Character(Style::DivineName),
         "wj" => Character(Style::RedLetter),
         "w" | "wa" | "wg" | "wh" => Character(Style::Word),
         "ref" | "jmp" => Character(Style::Link),
-        "fig" | "cat" => HiddenCharacter,
-        "f" | "fe" | "ef" => Note(false),
+        "rb" => Character(Style::Ruby),
+        "fig" | "cat" | "pro" => HiddenCharacter,
+        "f" | "fe" | "ef" | "efe" => Note(false),
         "x" | "ex" => Note(true),
         "fr" | "xo" => NotePart(true),
         "fk" | "fq" | "fqa" | "fl" | "fw" | "fp" | "ft" | "fdc" | "fm" | "xk" | "xq" | "xt" | "xta" | "xop" | "xot"
@@ -367,6 +401,8 @@ struct CharacterFrame {
     name: String,
     style: Style,
     handle: Option<SpanHandle>,
+    /// Bold italic's second span (italic).
+    second: Option<SpanHandle>,
     in_note: bool,
     attributes: String,
     in_attributes: bool,
@@ -386,6 +422,8 @@ struct UsfmBuilder {
     skip: Option<Skip>,
     published_label: String,
     paragraph: Option<ParagraphState>,
+    /// The kind of the last paragraph begun, which `\nb` goes on in.
+    last_paragraph_role: Option<ParagraphRole>,
     heading: Option<HeadingState>,
     characters: Vec<CharacterFrame>,
     divine_name_depth: usize,
@@ -415,6 +453,7 @@ impl UsfmBuilder {
             skip: None,
             published_label: String::new(),
             paragraph: None,
+            last_paragraph_role: None,
             heading: None,
             characters: Vec::new(),
             divine_name_depth: 0,
@@ -603,7 +642,7 @@ impl UsfmBuilder {
             }
         }
         if let Some(top) = self.characters.last_mut() {
-            if top.style == Style::Word || top.style == Style::Link {
+            if matches!(top.style, Style::Word | Style::Link | Style::Ruby) {
                 if top.in_attributes {
                     top.attributes += &text;
                     return;
@@ -619,6 +658,11 @@ impl UsfmBuilder {
                 }
                 if top.style == Style::Word && !text.is_empty() {
                     top.saw_text = true;
+                }
+            } else if top.name != QUOTATION_FRAME {
+                // a character style's attributes (`|…` before its end marker) are not text
+                if let Some((before, _)) = split_at_bar(&text) {
+                    text = before;
                 }
             }
         }
@@ -684,10 +728,7 @@ impl UsfmBuilder {
                 self.start_heading(role, canonical);
             }
             Marker::Paragraph(role) => self.start_paragraph(role),
-            Marker::NoBreak => {
-                self.end_block();
-                self.paragraph = Some(ParagraphState { role: None, handle: None });
-            }
+            Marker::NoBreak => self.continue_paragraph(),
             Marker::BlankLine => {
                 self.end_block();
                 self.out.line_break(true, false);
@@ -773,8 +814,28 @@ impl UsfmBuilder {
         self.end_block();
         self.out.line_break(true, false);
         self.paragraph_opening = true;
+        self.last_paragraph_role = role;
         let handle = role.map(|_| self.out.open_span(true));
         self.paragraph = Some(ParagraphState { role, handle });
+        if self.quotation_by_jesus {
+            self.open_character(QUOTATION_FRAME, Style::RedLetter);
+        }
+    }
+
+    /// `\nb`: no break. The paragraph open goes on (its character styles end, as at any paragraph marker); with none
+    /// open, the text goes on in the last paragraph's kind, the previous chapter's at a chapter's start.
+    fn continue_paragraph(&mut self) {
+        if self.paragraph.is_some() && self.heading.is_none() {
+            self.close_note();
+            while !self.characters.is_empty() {
+                self.close_top_character();
+            }
+        } else {
+            self.end_block();
+            let role = self.last_paragraph_role;
+            let handle = role.map(|_| self.out.open_span(true));
+            self.paragraph = Some(ParagraphState { role, handle });
+        }
         if self.quotation_by_jesus {
             self.open_character(QUOTATION_FRAME, Style::RedLetter);
         }
@@ -847,10 +908,12 @@ impl UsfmBuilder {
             self.divine_name_depth += 1;
         }
         let handle = (shown && spanned).then(|| self.out.open_span(false));
+        let second = (shown && style == Style::BoldItalic).then(|| self.out.open_span(false));
         self.characters.push(CharacterFrame {
             name: name.to_string(),
             style,
             handle,
+            second,
             in_note: self.out.in_note(),
             attributes: String::new(),
             in_attributes: false,
@@ -893,11 +956,27 @@ impl UsfmBuilder {
                 }
             }
             Style::Plain => {}
-            Style::Italic | Style::Bold | Style::Small | Style::RedLetter => {
+            Style::Ruby => {
+                let pairs = attributes(&frame.attributes);
+                let gloss = pairs.get("gloss").or_else(|| pairs.get("")).map(|g| trimmed(g)).filter(|g| !g.is_empty());
+                if let Some(handle) = frame.handle {
+                    self.out.close_span(handle, gloss.map(Attribute::Ruby));
+                }
+            }
+            Style::BoldItalic => {
+                if let Some(handle) = frame.second {
+                    self.out.close_span(handle, Some(Attribute::Italic));
+                }
+                if let Some(handle) = frame.handle {
+                    self.out.close_span(handle, Some(Attribute::Bold));
+                }
+            }
+            Style::Italic | Style::Bold | Style::Small | Style::Superscript | Style::RedLetter => {
                 let attribute = match frame.style {
                     Style::Italic => Attribute::Italic,
                     Style::Bold => Attribute::Bold,
                     Style::Small => Attribute::Small,
+                    Style::Superscript => Attribute::Superscript,
                     _ => Attribute::RedLetter,
                 };
                 if let Some(handle) = frame.handle {
@@ -1090,6 +1169,9 @@ impl Book {
     pub fn chapter(&self, chapter: u32) -> Option<ParsedText> {
         let text = self.chapter_texts.get(&chapter)?;
         let mut builder = UsfmBuilder::new();
+        let previous =
+            self.chapters.iter().position(|&c| c == chapter).filter(|&i| i > 0).map(|i| self.chapters[i - 1]);
+        builder.last_paragraph_role = previous.and_then(|p| closing_role(&self.chapter_texts[&p]));
         if self.chapters.first() == Some(&chapter) {
             builder.in_prelude = true;
             for token in tokens(&self.prelude) {
@@ -1105,6 +1187,22 @@ impl Book {
 }
 
 /// USFM text with no book around it: every chapter in it, read as one.
+/// The kind of the paragraph a chapter's text ends in, which a `\nb` at the next chapter's start goes on in; None for
+/// an ordinary paragraph, or a heading last.
+fn closing_role(text: &str) -> Option<ParagraphRole> {
+    let mut role = None;
+    for token in tokens(text) {
+        if let Token::Marker(name) = token {
+            match named(&name) {
+                Marker::Paragraph(r) => role = r,
+                Marker::Heading(..) => role = None,
+                _ => {}
+            }
+        }
+    }
+    role
+}
+
 pub fn parse(text: &str) -> ParsedText {
     let mut builder = UsfmBuilder::new();
     for token in tokens(text) {
@@ -1353,5 +1451,123 @@ mod tests {
         assert_eq!(one.full.text, "1In the beginning.");
         assert_eq!(book.chapter(2).unwrap().full.text, "1Thus.");
         assert!(book.chapter(3).is_none());
+    }
+
+    /// Each span with `attribute` matching, and its text.
+    fn spans(parsed: &ParsedText, keep: impl Fn(&Attribute) -> Option<String>) -> Vec<(String, String)> {
+        let t = &parsed.full;
+        t.spans
+            .iter()
+            .filter_map(|s| keep(&s.attribute).map(|a| (a, t.substring(s.start, s.length).unwrap())))
+            .collect()
+    }
+
+    fn roles(parsed: &ParsedText) -> Vec<(String, String)> {
+        spans(parsed, |a| match a {
+            Attribute::Block(role) => Some(role.name().to_string()),
+            _ => None,
+        })
+    }
+
+    fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
+        list.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
+    }
+
+    // The roles are USFM 3's paragraph markers (USFM 3.0.11): a numbered marker's level is its role's, past the last
+    // clamps, an ending marker (`\s2e`) has its level, and an ordinary paragraph (`\p`) has no role.
+    #[test]
+    fn paragraph_roles() {
+        let parsed = parse(
+            "\\s1 One\n\\s3 Three\n\\s5 Five\n\\ms2 Major\n\\s2e End\n\\p\n\\v 1 Prose.\n\\m Margin.\n\\pi2 Indented.\n\\mi Mi.\n\
+             \\pc Centred.\n\\pr Right.\n\\q1 Line one\n\\q3 Line three\n\\qc Centred line\n\\qm1 Embedded\n\\li3 Item\n\
+             \\lh Header\n\\ph Hanging.\n\\psi Old.\n",
+        );
+        assert_eq!(
+            roles(&parsed),
+            pairs(&[
+                ("s1", "One"),
+                ("s3", "Three"),
+                ("s4", "Five"),
+                ("ms2", "Major"),
+                ("s2", "End"),
+                ("m", "Margin."),
+                ("pi2", "Indented."),
+                ("mi", "Mi."),
+                ("pc", "Centred."),
+                ("pr", "Right."),
+                ("q1", "Line one"),
+                ("q3", "Line three"),
+                ("qc", "Centred line"),
+                ("qm1", "Embedded"),
+                ("li3", "Item"),
+                ("lh", "Header"),
+                ("ph1", "Hanging."),
+                ("pi1", "Old."),
+            ])
+        );
+        assert!(parsed.full.text.contains("1Prose."));
+    }
+
+    #[test]
+    fn introduction_roles() {
+        let parsed = parse("\\imt1 Title\n\\is1 Intro\n\\ip Para.\n\\iq2 Poem\n\\io2 Outline\n\\c 1\n\\p\n\\v 1 X");
+        assert_eq!(
+            roles(&parsed),
+            pairs(&[("imt1", "Title"), ("is1", "Intro"), ("ip", "Para."), ("iq2", "Poem"), ("io2", "Outline")])
+        );
+    }
+
+    #[test]
+    fn character_styles() {
+        let parsed = parse(
+            "\\p\n\\v 1 \\bdit Both\\bdit* 1\\sup st\\sup* \\rb 漢|gloss=\"kàn\"\\rb* \\rb 字|zì\\rb* \\pn Abram|x-id=\"7\"\\pn* \
+             \\pro hidden\\pro*end.",
+        );
+        assert_eq!(parsed.full.text, "1Both 1st 漢 字 Abram end.");
+        let styles = spans(&parsed, |a| match a {
+            Attribute::Bold => Some("bold".into()),
+            Attribute::Italic => Some("italic".into()),
+            Attribute::Superscript => Some("superscript".into()),
+            Attribute::Ruby(gloss) => Some(format!("ruby:{gloss}")),
+            _ => None,
+        });
+        let mut styles = styles;
+        styles.sort();
+        assert_eq!(
+            styles,
+            pairs(&[
+                ("bold", "Both"),
+                ("italic", "Both"),
+                ("ruby:kàn", "漢"),
+                ("ruby:zì", "字"),
+                ("superscript", "st")
+            ])
+        );
+    }
+
+    #[test]
+    fn not_for_publication_is_hidden() {
+        let parsed = parse("\\restore restored by x\n\\pubinfo info\n\\c 1\n\\p\n\\v 1 Text.");
+        assert_eq!(parsed.full.text, "1Text.");
+    }
+
+    // `\nb` goes on in the paragraph before it: the open one mid-chapter, the previous chapter's last at a chapter's
+    // start.
+    #[test]
+    fn no_break_goes_on() {
+        let book =
+            Book::new("\\id PSA\n\\c 1\n\\q2\n\\v 1 Line one\n\\c 2\n\\nb\n\\v 1 goes on\n\\m\n\\v 2 Then \\nb more.")
+                .unwrap();
+        assert_eq!(roles(&book.chapter(2).unwrap()), pairs(&[("q2", "1goes on"), ("m", "2Then more.")]));
+    }
+
+    #[test]
+    fn role_names() {
+        for &role in ParagraphRole::ALL {
+            assert_eq!(ParagraphRole::from_name(role.name()), Some(role));
+        }
+        assert_eq!(ParagraphRole::numbered("q", 7), Some(ParagraphRole::Q4));
+        assert_eq!(ParagraphRole::numbered("q", 0), Some(ParagraphRole::Q1));
+        assert_eq!(ParagraphRole::numbered("p", 1), None);
     }
 }

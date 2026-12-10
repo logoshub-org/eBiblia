@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Logos Hub Ltd
 
-//! One module through ebtext, for comparing with ScriptureViewer (`tools/parity_text.sh`). Reads the module with
-//! ebsword (a dev-dependency: this tool is never part of the library), writes its raw entries for
-//! `tools/text_probe.swift`, and prints a line per chapter, "book TAB chapter TAB hash", or for a dictionary per entry,
+//! One module through ebtext, for the checks. Reads the module with ebsword (a dev-dependency: this tool is never part
+//! of the library), writes its raw entries (the fixtures' `.raw`, `tools/make_fixtures.sh`), and prints a line per
+//! chapter, as `tests/corpus.rs` saves them, "book TAB chapter TAB hash", or for a dictionary per entry,
 //! "entry TAB n TAB hash" (n from 1, in the order SWORD walks them): the hash (FNV-1a) of the dump (`ebtext::dump`)
 //! of the text parsed once and presented two ways (`tests/support`):
 //!  - a Bible's or commentary's chapter: parsed as the apps' reader parses it (`ebtext::parse_chapter`), presented
@@ -20,7 +20,7 @@
 //! comparing with
 //! SWORD's stripped text and search (`tools/parity_stripped.sh`, ebsearch's `tools/parity_search.sh`). With `--nonempty`, only the chapters with text are written and printed (for fixtures).
 //!
-//! With `--usfm <folder>`, every chapter of the USFM Bible in the folder (`ebtext::usfm`), as `text_probe --usfm`.
+//! With `--usfm <folder>`, every chapter of the USFM Bible in the folder (`ebtext::usfm`).
 //!
 //! usage: text_parity <module root> <conf> <raw entries out> [--full <book> <chapter> | --verses | --nonempty]
 //!        text_parity --usfm <folder> [--full <OSIS book> <chapter>]
@@ -34,7 +34,7 @@ use std::io::Write;
 use std::path::Path;
 use support::{dumped, each_unit, each_usfm_chapter, hash_line, sword_facts, Kind, RawModule, Unread};
 
-/// `--usfm <folder> [--full <OSIS book> <chapter>]`: every chapter of a USFM Bible, as `text_probe --usfm` prints them.
+/// `--usfm <folder> [--full <OSIS book> <chapter>]`: every chapter of a USFM Bible.
 fn usfm(args: &[String]) {
     let full = (args.len() == 6).then(|| (args[4].clone(), args[5].parse::<u32>().expect("chapter number")));
     let mut out = std::io::BufWriter::new(std::io::stdout().lock());
