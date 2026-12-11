@@ -22,20 +22,20 @@ permissions:
   contents: write
 
 env:
-  # The Xcode the binaries are built with: one of those installed on the macos-15 image (as SwordKit's release, checked
-  # 2026-11-16 against https://github.com/actions/runner-images/blob/main/images/macos/macos-15-Readme.md). The deployment
+  # The Xcode the binaries are built with: one of those installed on the macos-26 image (checked 2026-12-12 against
+  # https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md). The deployment
   # target is iOS 17, so a newer Xcode here than on the runner is not a problem; if the name is gone, "Select Xcode" fails first.
-  XCODE_APP: /Applications/Xcode_26.3.app
+  XCODE_APP: /Applications/Xcode_26.6.app
   ANDROID_NDK_VERSION: "30.0.16248370"
   CARGO_TERM_COLOR: always
 
 jobs:
   release:
-    runs-on: macos-15
+    runs-on: macos-26
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: The version (the ebiblia crate's)
         id: version
@@ -101,11 +101,11 @@ jobs:
     env:
       VERSION: ${{ needs.release.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release.outputs.version }}
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
