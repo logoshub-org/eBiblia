@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Logos Hub Ltd
 
-//! `Fetch` through the system's `curl` program, for the command line and the nightly network tests: no HTTP or TLS in Rust, and the system's own certificate trust (the Mac's curl uses the
+//! `Fetch` through the system's `curl` program, for the command line and the weekly network tests: no HTTP or TLS in Rust, and the system's own certificate trust (the Mac's curl uses the
 //! keychain; Linux's, the distribution's roots). Behind the `curl` feature, which the apps' builds leave off: they give
 //! their own `Fetch` (and iOS does not let an app start a program).
 

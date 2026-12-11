@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (C) 2026 Logos Hub Ltd
 #
-# Nightly, on Linux, with the network: ebfetch against CrossWire's and eBible.org's live servers, through the
+# Weekly (Mondays), on Linux, with the network: ebfetch against CrossWire's and eBible.org's live servers, through the
 # system's curl (crates/ebfetch/tests/network.rs). A failure here may be the servers' (down, or changed): look before
 # changing the code.
 
-name: Nightly
+name: Weekly
 
 on:
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 3 * * 1"
   workflow_dispatch:
 
 permissions:

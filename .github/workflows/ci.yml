@@ -32,5 +32,5 @@ jobs:
         run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       - name: Tests
         run: cargo test --workspace --locked --release
-      - name: Tests of the curl feature (offline; the network tests run nightly)
+      - name: Tests of the curl feature (offline; the network tests run weekly)
         run: cargo test --locked --release -p ebfetch --features curl --lib

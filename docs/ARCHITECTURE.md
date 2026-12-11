@@ -238,7 +238,7 @@ Don't break these without the owner's agreement.
 5. **An index is rebuilt when what it was built from changes.** A change to analysis, the schema, what is indexed or
    ebtext's output bumps `ebsearch::FORMAT`.
 6. **No TLS or HTTP code in the apps' builds.** The app does the HTTP. ebfetch's `curl` feature is for the command line
-   and the nightly tests only.
+   and the weekly tests only.
 7. **Pure Rust, no C toolchain for the phones.** zip, bzip2 and xz are pure Rust; Tantivy is built without zstd.
 8. **No module text that isn't freely redistributable is committed.**
 9. **Clean-room.** New code is written from `SWORD-FORMAT.md`, published descriptions and SWORD's observed output, never
@@ -260,7 +260,7 @@ crosswire.org and ebible.org the fetch comparisons use (`web/`), and each module
 | Reading (`ebsword`) | SWORD 1.9 | `tests/fixtures.rs`: 13 fixture modules and SWORD's reading; with the corpus, `tests/corpus.rs`: every corpus module and SWORD's saved reading | `parity_corpus.sh` |
 | Confs, module list | SWORD 1.9; SwordKit's C layer | `tests/sword.rs` | `parity_library.sh`, `tools/parity_swordkit.sh` |
 | Versification, references | SWORD 1.9; SwordKit's C layer | `tests/sword.rs` | `parity_names.sh`, `parity_refs.sh`, `tools/parity_swordkit.sh` |
-| Downloads | SwordKit's install manager; the apps' eBible.org code | `tests/installer.rs`, `tests/usfm.rs` | `tools/parity_fetch.sh`, `tools/parity_usfm.sh` (on the corpus's `web/`); nightly `tests/network.rs` |
+| Downloads | SwordKit's install manager; the apps' eBible.org code | `tests/installer.rs`, `tests/usfm.rs` | `tools/parity_fetch.sh`, `tools/parity_usfm.sh` (on the corpus's `web/`); weekly `tests/network.rs` |
 | Parsed text (`ebtext`) | its accepted reading (below); SWORD's stripped text | `tests/fixtures.rs`; with the corpus, `tests/corpus.rs`: every corpus module and USFM Bible and its saved reading, and the encoded round trip | `parity_stripped.sh` |
 | The encoded text | ScriptureViewer's decoder | `encoded`'s round trip; ScriptureViewer's decoder tests on the fixtures the library writes | `parity_decoder.sh` (the working copy, or `--tag` the release the apps pin) |
 | Search | SWORD's search without an index | `tests/search.rs` | `parity_search.sh` |

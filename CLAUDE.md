@@ -85,7 +85,7 @@ cargo run --release -p ebtext --example encoded_fixtures -- <ScriptureViewer>   
 cargo run --release -p ebsearch --example search -- <root> <conf> <index folder> [query ...]
 ```
 
-CI (`.github/workflows/ci.yml`) runs the first three on Linux on every push; `nightly.yml` the network tests;
+CI (`.github/workflows/ci.yml`) runs the first three on Linux on every push; `weekly.yml` the network tests;
 `release.yml`, run by hand, takes the version from the `ebiblia` crate's `Cargo.toml`, builds and publishes a release on
 GitHub and writes it into `Package.swift`.
 

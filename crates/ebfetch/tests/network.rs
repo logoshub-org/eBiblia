@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Logos Hub Ltd
 
 //! Over the network, through the system's curl (`CurlFetch`): CrossWire's master list and repository, installing a small
-//! public-domain module, and eBible.org's catalogue and a Bible. Not run by `cargo test`; run nightly
-//! (`.github/workflows/nightly.yml`) and by hand:
+//! public-domain module, and eBible.org's catalogue and a Bible. Not run by `cargo test`; run weekly
+//! (`.github/workflows/weekly.yml`) and by hand:
 //!
 //! ```text
 //! cargo test --release -p ebfetch --features curl --test network -- --ignored

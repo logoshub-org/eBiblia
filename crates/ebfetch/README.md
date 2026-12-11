@@ -22,12 +22,12 @@ installing). The HTTP request itself is the app's: it gives a `Fetch` (URLSessio
 - **eBible.org** (`src/usfm.rs`): the apps' `Repositories.json`, a repository's catalogue (`translations.csv`), a
   download's size (`Fetch::size`, a HEAD), installing a Bible's zip into the USFM folder with its record.
 - **`CurlFetch`** (`src/curl.rs`, the `curl` feature, off in the apps' builds): the system's `curl` for each request,
-  for the command line and the nightly network tests. No HTTP or TLS code in Rust.
+  for the command line and the weekly network tests. No HTTP or TLS code in Rust.
 
 ## Checked
 
 On every push, offline: `tests/installer.rs` (a repository made of ebsword's fixtures: refreshing, listing,
-installing by package and file by file, versions, cancelling, errors) and `tests/usfm.rs`. Nightly,
+installing by package and file by file, versions, cancelling, errors) and `tests/usfm.rs`. Weekly,
 `tests/network.rs` against CrossWire and eBible.org through curl. Locally, `tools/parity_fetch.sh` against SwordKit
 0.2.0's install manager (the same requests in the same order, every file the same) and `tools/parity_usfm.sh` against
 the apps' own eBible.org code, each on the corpus's fixed copy of the site (eBiblia-Corpus's `web/`), fetched into it
