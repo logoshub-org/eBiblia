@@ -11,6 +11,11 @@ without zstd).
   headings, notes and markers are not indexed. SWORD modules are given chapter by chapter (`add_chapter`); a USFM Bible
   is indexed from its folder (`index_usfm`). The index records its format (`FORMAT`); one in another format is built
   again.
+- **Small**, as it is kept on a phone beside the module: each word with its verses and its places in them, so a
+  phrase is answered from the index alone, without reading chapters; each Strong's number once with its verses (a bare
+  query, "430", looks in either language); no counts or lengths for ranking (hits are unranked, in the module's order);
+  nothing stored (a hit's book OSIS id is read from its column). The KJV with Strong's takes 2.4 MB, the BSB 2.3, the
+  LXX 2.6, the TSK 3.4; the KJV's "the LORD" is answered in about a millisecond on a Mac.
 - **Words** (`analysis`): the reader's words, lower-cased, accents and points folded, so "λογος" finds "λόγος" and
   unpointed Hebrew finds pointed. A possessive is also indexed as its word ("love’s" is found by "love").
 - **Strong's numbers** from the whole parse, including markers on words the translation doesn't render.
@@ -28,7 +33,7 @@ On every push, `tests/search.rs`: ebsword's KJV fixture and ebtext's USFM sample
 any, phrases, prefixes, Strong's numbers, ranges, order, titles, headings not found, an index reopened, one in another
 format refused). Locally, `tools/parity_search.sh`: 47 Bibles and commentaries, 385 queries each, against SWORD's
 search without an index, every difference sorted by rule (SWORD matches inside words and reads notes and headings; the
-index folds accents). A whole Bible indexes in about a second on a Mac, into about 3 MB; queries take milliseconds.
+index folds accents). A whole Bible indexes in about a second on a Mac, into about 2.5 MB; queries take milliseconds.
 
 ## Layout
 

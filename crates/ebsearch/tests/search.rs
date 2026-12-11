@@ -56,6 +56,11 @@ fn searches_as_the_apps_ask() {
     // all words, any word, a phrase (the apps' three types)
     assert_eq!(find("God && world"), ["John 3:16", "John 3:17"]);
     assert_eq!(find("\"so loved the world\""), ["John 3:16"]);
+    // a phrase's words in another order are not it, though John 3:16 has them all
+    assert_eq!(find("\"world the loved so\""), Vec::<String>::new());
+    assert_eq!(find("\"the world\" && loved"), ["John 3:16", "John 3:19"]);
+    assert_eq!(find("\"God so loved\" || Nicodemus"), ["John 3:1", "John 3:4", "John 3:9", "John 3:16"]);
+    assert_eq!(find("\"beginning the in\""), Vec::<String>::new());
     assert_eq!(find("Nicodemus || Eden"), ["Gen 2:8", "Gen 2:10", "Gen 2:15", "John 3:1", "John 3:4", "John 3:9"]);
     // fuzzy: a prefix
     assert!(find("Nicodem*").contains(&"John 3:1".to_string()));

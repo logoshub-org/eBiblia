@@ -112,14 +112,19 @@ impl OpenedUsfm {
 
 impl EbLibrary {
     /// The USFM Bible, opened (again when it has changed).
+    /// Opening it (again), its books are first kept as eBiblia keeps them (`Bible::compact`: gzipped, with a summary
+    /// that opens it without reading them): at once for a Bible just installed (the apps open it to check it before
+    /// moving it into place), and once for one installed before. A folder that cannot be written is read as it is.
     pub(crate) fn usfm_opened(&self, bible: &UsfmBible) -> Result<Arc<OpenedUsfm>, Failure> {
-        let stamp = usfm_stamp(bible);
         let name = bible.name().to_string();
         if let Some(opened) = lock(&self.usfm).get(&name) {
-            if opened.stamp == stamp {
+            if opened.stamp == usfm_stamp(bible) {
                 return Ok(Arc::clone(opened));
             }
         }
+        let _ = Bible::compact(&bible.folder);
+        // after compacting, which changes the folder
+        let stamp = usfm_stamp(bible);
         let opened = Bible::open(&bible.folder).ok_or_else(|| Failure::not_found("the folder holds no Bible"))?;
         let (versification, source) = opened.versification(bible.record.chosen_versification.as_deref());
         let opened = Arc::new(OpenedUsfm {

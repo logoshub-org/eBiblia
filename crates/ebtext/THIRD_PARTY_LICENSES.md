@@ -1,9 +1,10 @@
 # Third-party licences of ebtext
 
-ebtext is Logos Hub's (Apache-2.0). It links no other crate, only Rust's standard library. Its dev-dependencies are
-never part of the library: `ebsword` (Logos Hub's), used by the comparison tool `examples/text_parity.rs` and the tests,
-and flate2 1.1 (MIT, Copyright (c) 2014-2026 Alex Crichton; with miniz_oxide, crc32fast, cfg-if, simd-adler32 and
-adler2, as in ebsword's `THIRD_PARTY_LICENSES.md`), with which `tests/corpus.rs` reads the corpus's gzipped readings.
+ebtext is Logos Hub's (Apache-2.0). It links flate2 1.1 (MIT, Copyright (c) 2014-2026 Alex Crichton; with
+miniz_oxide, crc32fast, cfg-if, simd-adler32 and adler2, as in ebsword's `THIRD_PARTY_LICENSES.md` and listed in
+`crates/ebiblia/THIRD_PARTY_LICENSES.md`), with which a USFM Bible's books are kept gzipped (`src/usfm_files.rs`) and
+`tests/corpus.rs` reads the corpus's gzipped readings. Its dev-dependency `ebsword` (Logos Hub's), used by the
+comparison tool `examples/text_parity.rs` and the tests, is never part of the library.
 
 | Component | Where | Licence | Copyright |
 |---|---|---|---|

@@ -30,6 +30,7 @@ pub mod transforms;
 pub mod unicode;
 mod unicode_tables;
 pub mod usfm;
+mod usfm_files;
 
 pub use model::{
     Attribute, Gate, GateKind, Language, LexicalData, MorphologyCode, Note, NoteKind, ParagraphRole, ParsedText,

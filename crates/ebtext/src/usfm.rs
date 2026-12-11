@@ -1280,36 +1280,38 @@ impl Features {
     }
 }
 
-/// A USFM Bible: a folder of book files (ScriptureViewer's `USFMBible`): each `.usfm` or `.sfm` file (in name order)
-/// whose `\id` is a book Paratext numbers, the first file of each code kept, in Paratext's order.
+/// A USFM Bible: a folder of book files (ScriptureViewer's `USFMBible`): each `.usfm` or `.sfm` file, plain or
+/// gzipped (in name order), whose `\id` is a book Paratext numbers, the first file of each code kept, in Paratext's
+/// order. How eBiblia keeps the files (gzipped, with a summary that opens the Bible without reading its books) is
+/// `usfm_files`'s; `compact` makes a folder so.
 pub struct Bible {
     pub folder: PathBuf,
     pub books: Vec<BookFile>,
+    /// The features, when the summary gave them.
+    known_features: Option<Features>,
 }
 
 /// A file's text as Foundation reads UTF-8: None when it is not UTF-8; a byte-order mark at its start dropped.
 fn read_utf8(path: &Path) -> Option<String> {
-    let bytes = std::fs::read(path).ok()?;
-    let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
-    String::from_utf8(bytes.to_vec()).ok()
+    crate::usfm_files::utf8(&std::fs::read(path).ok()?)
 }
 
 impl Bible {
-    /// The Bible in `folder`, or None when it holds no book.
+    /// The Bible in `folder`, or None when it holds no book: from its summary when that names exactly the book files
+    /// there, else by reading each book.
     pub fn open(folder: &Path) -> Option<Bible> {
-        let mut files: Vec<PathBuf> =
-            std::fs::read_dir(folder).ok()?.filter_map(|e| e.ok().map(|e| e.path())).collect();
-        files.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
+        let files = crate::usfm_files::book_files(folder).ok()?;
+        if let Some((books, features)) = crate::usfm_files::read_summary(folder, &files) {
+            return Some(Bible { folder: folder.to_path_buf(), books, known_features: Some(features) });
+        }
+        Bible::read(folder, files.into_iter().map(|(path, _)| path).collect())
+    }
+
+    /// The Bible read from its book files (in name order).
+    fn read(folder: &Path, files: Vec<PathBuf>) -> Option<Bible> {
         let mut books: Vec<BookFile> = Vec::new();
         for path in files {
-            let usfm = path
-                .extension()
-                .and_then(|e| e.to_str())
-                .is_some_and(|e| e.eq_ignore_ascii_case("usfm") || e.eq_ignore_ascii_case("sfm"));
-            if !usfm {
-                continue;
-            }
-            let Some(text) = read_utf8(&path) else { continue };
+            let Some(text) = crate::usfm_files::read_book(&path) else { continue };
             let Some(book) = Book::new(&text) else { continue };
             let Some(known) = ParatextBook::by_code(&book.code) else { continue };
             if books.iter().any(|b| b.book.code == known.code) {
@@ -1326,12 +1328,32 @@ impl Bible {
             });
         }
         books.sort_by(|a, b| a.book.order().cmp(&b.book.order()).then(a.book.code.cmp(b.book.code)));
-        (!books.is_empty()).then(|| Bible { folder: folder.to_path_buf(), books })
+        (!books.is_empty()).then(|| Bible { folder: folder.to_path_buf(), books, known_features: None })
+    }
+
+    /// Keeps the Bible in `folder` as eBiblia does (`usfm_files`): each plain book file gzipped in its place, and the
+    /// summary written. Does nothing when that is so already. Ok(false) when there was nothing to do (or the folder holds
+    /// no Bible), Ok(true) when the folder changed. A reader of the folder meanwhile finds each book in one form or the
+    /// other.
+    pub fn compact(folder: &Path) -> std::io::Result<bool> {
+        let files = crate::usfm_files::book_files(folder)?;
+        let plain = files.iter().any(|(p, _)| !p.to_string_lossy().to_ascii_lowercase().ends_with(".gz"));
+        if !plain && crate::usfm_files::read_summary(folder, &files).is_some() {
+            return Ok(false);
+        }
+        crate::usfm_files::gzip_books(folder)?;
+        let Some(bible) =
+            Bible::read(folder, crate::usfm_files::book_files(folder)?.into_iter().map(|(p, _)| p).collect())
+        else {
+            return Ok(false);
+        };
+        crate::usfm_files::write_summary(folder, &bible.books, &bible.features())?;
+        Ok(true)
     }
 
     /// A book file's book, read and indexed.
     pub fn book(&self, file: &BookFile) -> Option<Book> {
-        Book::new(&read_utf8(&file.path)?)
+        Book::new(&crate::usfm_files::read_book(&file.path)?)
     }
 
     /// The Bible's versification (ScriptureViewer's `USFMBible.versification`): its books as its files hold them (each
@@ -1401,11 +1423,14 @@ impl Bible {
         Some((system.clone(), VersificationSource::Settings))
     }
 
-    /// What the books' text carries, found by reading the files (until every feature is found).
+    /// What the books' text carries: the summary's, else found by reading the files (until every feature is found).
     pub fn features(&self) -> Features {
+        if let Some(features) = self.known_features {
+            return features;
+        }
         let mut features = Features::default();
         for file in &self.books {
-            let Some(text) = read_utf8(&file.path) else { continue };
+            let Some(text) = crate::usfm_files::read_book(&file.path) else { continue };
             features.scan(&text);
             if features.complete() {
                 break;

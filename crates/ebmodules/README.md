@@ -21,7 +21,8 @@ USFM Bibles beside them.
   the user's key carried over. Zip entries that would land outside the folder, and links, are left out.
 - **Removes** a module: its conf (only its own section when the file holds others) and its own files.
 - **USFM Bibles** (`src/usfm.rs`): a folder each, with the book files and `ebible.json` (the apps' record);
-  listing, installing (refused without a book of the Bible) and removing.
+  listing, installing (refused without a book of the Bible) and removing. Once `ebiblia` has opened a Bible its books
+  are gzipped, with `ebiblia-books.txt` beside them (`ebtext::usfm::Bible::compact`).
 - **Uploads** (`Library::install_upload`): a zip uploaded by hand is installed as SWORD modules when it holds a
   `mods.d`, otherwise as a USFM Bible, described from the catalogue, its `copr.htm` or its books.
 - **Keys**: `set_cipher_key` writes the user's key into the conf (`CipherKey`), leaving the rest byte for byte.

@@ -15,7 +15,11 @@ data (`tools/gen_unicode.swift`), so a character is classed as ScriptureViewer c
   OSIS, GBF, ThML or plain by the conf's `SourceType`. One entry on its own (`osis::parse`, `gbf::parse`, …) for
   dictionaries.
 - **USFM Bibles** (`usfm::Bible::open`): the books by their `\id` in Paratext's order, each book's chapters, the Bible's
-  versification (`Settings.xml`, a `.vrs` file, or the best fit of Paratext's systems) and its features.
+  versification (`Settings.xml`, a `.vrs` file, or the best fit of Paratext's systems) and its features. A book file
+  is read plain (`.usfm`, `.sfm`) or gzipped (`.usfm.gz`, `.sfm.gz`). `usfm::Bible::compact` keeps a folder as eBiblia
+  stores it: each book gzipped, and a summary (`ebiblia-books.txt`: the files and their sizes, each book's names,
+  chapters and last verses, the features) that opens it without reading its books, used only while the folder's book
+  files are exactly the ones it lists.
 - **`present(&Presentation)`**: the text for a set of options (headings, notes, Strong's, red letter, accents and
   points taken out, …); `Presentation::for_options` takes the `EB_OPTION_*` bits. Offsets are UTF-16 units.
 - **`entry_text`**, **`quoted_verse`**: a dictionary's entry as the study pages show it; one verse quoted on its own.
@@ -80,6 +84,7 @@ Locally:
 | `src/encoded.rs` | Encoded text: the encoder, and a decoder for the tests |
 | `src/markup.rs`, `src/builder.rs` | The tokenizer (OSIS, ThML, TEI); the shared builder |
 | `src/osis.rs`, `src/gbf.rs`, `src/thml.rs`, `src/tei.rs`, `src/plain.rs`, `src/usfm.rs` | The formats |
+| `src/usfm_files.rs` | A USFM Bible's files: plain or gzipped books, the summary, compacting a folder |
 | `src/unicode.rs`, `src/unicode_tables.rs` | The Unicode classes; the tables, generated |
 | `src/dump.rs` | The model written out |
 | `examples/text_parity.rs` | A module's raw entries and dumps, or its verses as the search reads them |

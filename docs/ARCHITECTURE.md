@@ -41,7 +41,7 @@ Drawing is not eBiblia's job. It hands each chapter to ScriptureViewer already p
 | `ebmodules` | nothing | The conf parser, the module list and facts, the About page, install and remove, USFM Bibles on disk, cipher keys in confs |
 | `ebsword` | ebmodules, ebversification | Reading module data: decompressing, deciphering, preparing entries, dictionary lookup |
 | `ebfetch` | ebmodules | Repository sources (`InstallMgr.conf`), refreshing, comparing versions, installing; eBible.org's catalogue and downloads; the `Fetch` trait |
-| `ebtext` | ebversification | The parsers (OSIS, GBF, ThML, TEI, plain, USFM) → `ParsedText`; presenting it (`present`); encoding it (§5); the search's words and Strong's numbers |
+| `ebtext` | ebversification | The parsers (OSIS, GBF, ThML, TEI, plain, USFM) → `ParsedText`; presenting it (`present`); encoding it (§5); the search's words and Strong's numbers; a USFM Bible's files kept compact (books gzipped, a summary) |
 | `ebsearch` | ebtext | Word analysis, the Tantivy schema, building, queries, searching, suggestions |
 | `ebiblia` | all of them | The C ABI, handles, threads, results, the index layout and stamps, the bridge to the app's HTTP, the JNI glue |
 
@@ -106,7 +106,8 @@ eb_installer_install(module, ...)   refused before fetching if ebsword can't rea
 Each URL goes through the app's fetcher. Its `fetch` runs on the calling thread, passes the body back through
 `eb_fetch_append` (all at once or as it arrives), reports progress with `eb_fetch_progress` and checks
 `eb_fetch_cancelled`. eBible.org (`eb_usfm_*`, `eb_installer_usfm_*`) works the same way: a CSV catalogue, then a zip
-unpacked into the USFM folder with an `ebible.json` record.
+unpacked into the USFM folder with an `ebible.json` record. The first time `ebiblia` opens the Bible it keeps it compact
+(§4): each book gzipped, with a summary that opens it without reading its books.
 
 ### Search
 
@@ -119,7 +120,9 @@ eb_library_search(lib, "KJV", "faith && love", range)
 
 What a "verse" is in the index: a bridge is one document; a canonical psalm title is its own document, flagged as a
 title; a repeated or linked entry is one document at its first verse. Headings, notes and markers are not indexed.
-Possessives are also indexed as their root word, and Strong's numbers on unrendered words are indexed.
+Possessives are also indexed as their root word, and Strong's numbers on unrendered words are indexed. The index
+keeps each word's verses and places (for phrases) and each Strong's number once, with no ranking data and nothing
+stored, to keep it small on a phone.
 
 ## 4. On the device
 
@@ -129,6 +132,7 @@ Possessives are also indexed as their root word, and Strong's numbers on unrende
 | SWORD module data | `<sword>/<DataPath>` (for example `modules/texts/ztext/<name>/`) | ebmodules |
 | A module's index | `<module data folder>/ebiblia-index/<name>/` and `<name>.stamp` | `ebiblia` |
 | A USFM Bible | `<usfm>/<id>/`: the book files and `ebible.json` | ebmodules |
+| A USFM Bible kept compact | `<usfm>/<id>/`: each book gzipped (`*.usfm.gz`) and `ebiblia-books.txt` | `ebiblia`, when it first opens the Bible (`usfm::Bible::compact`); its index is rebuilt once after, as its files changed |
 | A USFM Bible's index | `<usfm>/<id>/ebiblia-index/<id>/` and its stamp | `ebiblia` |
 | Indexes in a folder the app names | `<index>/sword/<name>/`, `<index>/usfm/<name>/` | `ebiblia` |
 | Repository sources | `<installer dir>/InstallMgr.conf` (SWORD's format) | ebfetch |

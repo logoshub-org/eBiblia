@@ -146,7 +146,8 @@ fn book_code(text: &str) -> Option<String> {
 }
 
 /// The books of the Bible among a folder's files (`.usfm` and `.sfm` directly in it, read as UTF-8, by their `\id`), as
-/// ScriptureViewer opens a USFM Bible: one with none is not a Bible.
+/// ScriptureViewer opens a USFM Bible: one with none is not a Bible. For an unpacked download: an installed Bible's books
+/// are gzipped once eBiblia has opened it, and are not counted here.
 pub fn books_in(folder: &Path) -> io::Result<Vec<String>> {
     let mut codes = Vec::new();
     for entry in fs::read_dir(folder)?.flatten() {

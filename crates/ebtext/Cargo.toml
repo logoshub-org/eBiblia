@@ -9,7 +9,7 @@ publish = false
 
 [dependencies]
 ebversification = { path = "../ebversification" }   # Paratext's books and versifications, for USFM Bibles
+flate2 = "1"   # a USFM Bible's books kept gzipped (usfm_files); default backend miniz_oxide: pure Rust (MIT/Apache-2.0)
 
 [dev-dependencies]
 ebsword = { path = "../ebsword" }   # the parity example and the corpus test read the modules (never linked into the library)
-flate2 = "1"   # the corpus test reads and saves ebtext's readings, gzipped (MIT; pure Rust)

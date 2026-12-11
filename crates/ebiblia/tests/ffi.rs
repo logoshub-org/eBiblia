@@ -497,6 +497,9 @@ fn search_built_searched_and_stale() {
     assert!(size().as_u64().unwrap() > 1000, "{}", size());
 
     assert_eq!(hits(&lib, "KJVZip", "\"God so loved\"", EB_RANGE_ALL, None), ["John 3:16"]);
+    // a phrase's words in another order are not it: John 3:16 has these words, not in this order
+    assert_eq!(hits(&lib, "KJVZip", "\"loved so God\"", EB_RANGE_ALL, None), Vec::<String>::new());
+    assert_eq!(hits(&lib, "KJVZip", "\"loved so God\" || Nicodemus", EB_RANGE_BOOK, Some("John")).len(), 3);
     assert_eq!(hits(&lib, "KJVZip", "lemma:G25", EB_RANGE_ALL, None), ["John 3:16", "John 3:19", "John 3:35"]);
     let beginning = hits(&lib, "KJVZip", "beginning", EB_RANGE_ALL, None);
     assert!(beginning.contains(&"Gen 1:1".to_string()), "{beginning:?}");
@@ -632,10 +635,22 @@ fn usfm_bibles_uploaded_read_searched_and_removed() {
     assert_eq!(bible["features"]["strongs"], true, "{bible}");
     fails(EB_ERR_NOT_FOUND, |out| unsafe { eb_library_usfm_bible(lib.handle, c("KJVZip").as_ptr(), out) });
 
+    // opened, it is kept compact: each book gzipped, a summary beside them
+    let mut files: Vec<String> = std::fs::read_dir(lib.root.join("usfm").join(&name))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|f| !f.starts_with("ebiblia-index"))
+        .collect();
+    files.sort();
+    assert!(files.contains(&"ebiblia-books.txt".to_string()), "{files:?}");
+    assert!(files.iter().filter(|f| f.contains("sample.")).all(|f| f.ends_with(".gz")), "{files:?}");
+
     ok(|out| unsafe { eb_library_build_index(lib.handle, c(&name).as_ptr(), null(), out) });
     assert_eq!(hits(&lib, &name, "beginning", EB_RANGE_ALL, None), ["Gen 1:1"]);
     assert_eq!(hits(&lib, &name, "David", EB_RANGE_ALL, None), ["Ps 3:1 title"]);
     assert_eq!(hits(&lib, &name, "lemma:H430", EB_RANGE_ALL, None), ["Gen 1:1"]);
+    assert_eq!(hits(&lib, &name, "\"in the beginning\"", EB_RANGE_ALL, None), ["Gen 1:1"]);
+    assert_eq!(hits(&lib, &name, "\"beginning the in\"", EB_RANGE_ALL, None), Vec::<String>::new());
 
     ok(|out| unsafe { eb_library_remove(lib.handle, c(&name).as_ptr(), out) });
     assert_eq!(ok(|out| unsafe { eb_library_usfm_bibles(lib.handle, out) }), json!([]));

@@ -4,6 +4,10 @@
 //! A module's search index: a Tantivy index in a folder of its own, a document per verse (and per psalm title), with
 //! the verse's words (`analysis`) and its words' Strong's numbers, and where it is. Built once, from the module's
 //! chapters as the reader parses them (`ebtext`), and searched as the apps' search sheets ask (`query`).
+//!
+//! Kept small, as it is kept on a phone beside the module: each word with the verses that have it and its places in
+//! them (for phrases), each Strong's number once with its verses, and the columns that say where a verse is. No counts
+//! or lengths for ranking (hits come unranked, in the module's order) and nothing stored.
 
 use crate::analysis::{self, WordTokenizer, TOKENIZER};
 use crate::query::{self, Field as QueryField, Node};
@@ -11,13 +15,11 @@ use ebtext::{search_items, ParsedText, StrongsNumber, VerseText};
 use std::path::{Path, PathBuf};
 use tantivy::collector::DocSetCollector;
 use tantivy::query::{BooleanQuery, FuzzyTermQuery, Occur, PhraseQuery, Query, RegexQuery, TermQuery};
-use tantivy::schema::{
-    Field, IndexRecordOption, Schema, TextFieldIndexing, TextOptions, Value, FAST, INDEXED, STORED, STRING,
-};
-use tantivy::{doc, Index, IndexReader, IndexWriter, ReloadPolicy, TantivyDocument, Term};
+use tantivy::schema::{Field, IndexRecordOption, NumericOptions, Schema, TextFieldIndexing, TextOptions, FAST};
+use tantivy::{doc, Index, IndexReader, IndexWriter, ReloadPolicy, Term};
 
 /// The index's format. An index in another (an older eBiblia's) is built again.
-pub const FORMAT: u32 = 4;
+pub const FORMAT: u32 = 5;
 const FORMAT_FILE: &str = "ebsearch-format";
 
 /// The memory the writer may use while building (Tantivy needs at least 15 MB per thread; one thread on a phone).
@@ -152,16 +154,26 @@ struct Fields {
     title: Field,
 }
 
+/// The index's fields: the words with their verses and places in them (a phrase's words one after another); the
+/// Strong's numbers, the book's OSIS id and the testament with their verses alone; where the verse is, as columns read
+/// for each hit (`FAST`). No fieldnorms (nothing is ranked) and nothing stored.
 fn schema() -> (Schema, Fields) {
     let mut b = Schema::builder();
-    let indexing = TextFieldIndexing::default()
-        .set_tokenizer(TOKENIZER)
-        .set_index_option(IndexRecordOption::WithFreqsAndPositions);
-    let text = b.add_text_field("text", TextOptions::default().set_indexing_options(indexing));
-    let lemma = b.add_text_field("lemma", STRING);
-    let book = b.add_u64_field("book", INDEXED | FAST);
-    let osis = b.add_text_field("osis", STRING | STORED | FAST);
-    let testament = b.add_u64_field("testament", INDEXED | FAST);
+    let indexing = |tokenizer: &str, record: IndexRecordOption| {
+        TextFieldIndexing::default().set_tokenizer(tokenizer).set_index_option(record).set_fieldnorms(false)
+    };
+    let words = indexing(TOKENIZER, IndexRecordOption::WithFreqsAndPositions);
+    let text = b.add_text_field("text", TextOptions::default().set_indexing_options(words));
+    let lemma = b.add_text_field(
+        "lemma",
+        TextOptions::default().set_indexing_options(indexing("raw", IndexRecordOption::Basic)),
+    );
+    let book = b.add_u64_field("book", FAST);
+    let osis = b.add_text_field(
+        "osis",
+        TextOptions::from(FAST).set_indexing_options(indexing("raw", IndexRecordOption::Basic)),
+    );
+    let testament = b.add_u64_field("testament", NumericOptions::default().set_indexed().set_fast());
     let chapter = b.add_u64_field("chapter", FAST);
     let verse = b.add_u64_field("verse", FAST);
     let last_verse = b.add_u64_field("last_verse", FAST);
@@ -184,15 +196,25 @@ fn fields_of(schema: &Schema) -> Result<Fields, Error> {
     })
 }
 
-/// A Strong's number as the index keys it: its language letter (if any) and its number, without leading zeros or a
-/// sense's letter ("strong:H0430a" is "H430"); and the number alone, which a bare query ("430") finds in either language.
-fn strongs_keys(number: &StrongsNumber) -> [String; 2] {
+/// A Strong's number as the index keys it, once: its language letter and its number, without leading zeros or a
+/// sense's letter ("strong:H0430a" is "H430"); the number alone when the text gives no language.
+fn strongs_key(number: &StrongsNumber) -> String {
     let letter = match number.language {
         Some(ebtext::Language::Hebrew) => "H",
         Some(ebtext::Language::Greek) => "G",
         None => "",
     };
-    [format!("{letter}{}", number.number), number.number.to_string()]
+    format!("{letter}{}", number.number)
+}
+
+/// The keys a query's Strong's number finds: its own; for a bare number ("430"), either language's and the bare one.
+/// None when it is not a Strong's number.
+fn lemma_keys(text: &str) -> Option<Vec<String>> {
+    let number = StrongsNumber::parse(text.trim())?;
+    Some(match number.language {
+        Some(_) => vec![strongs_key(&number)],
+        None => ["H", "G", ""].iter().map(|letter| format!("{letter}{}", number.number)).collect(),
+    })
 }
 
 /// Builds a module's index in a folder of its own (replacing what is there).
@@ -235,10 +257,9 @@ impl IndexBuilder {
             );
             let mut keys: Vec<String> = Vec::new();
             for number in &item.strongs {
-                for key in strongs_keys(number) {
-                    if !keys.contains(&key) {
-                        keys.push(key);
-                    }
+                let key = strongs_key(number);
+                if !keys.contains(&key) {
+                    keys.push(key);
                 }
             }
             for key in &keys {
@@ -331,11 +352,25 @@ impl SearchIndex {
             let column = |name: &str| fast.u64(name);
             let (book, chapter, verse, last, title) =
                 (column("book")?, column("chapter")?, column("verse")?, column("last_verse")?, column("title")?);
-            let store = searcher.segment_reader(ord as u32).get_store_reader(1)?;
+            let osis_column = fast.str("osis")?;
+            // the book's id, read once for each book (the hits come book by book)
+            let mut books: Vec<(u64, String)> = Vec::new();
             for &doc in docs {
                 let get = |c: &tantivy::columnar::Column<u64>| c.first(doc).unwrap_or(0);
-                let stored: TantivyDocument = store.get(doc)?;
-                let osis = stored.get_first(f.osis).and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let book_number = get(&book);
+                let osis = match books.iter().rev().find(|(b, _)| *b == book_number) {
+                    Some((_, osis)) => osis.clone(),
+                    None => {
+                        let mut osis = String::new();
+                        if let Some(column) = &osis_column {
+                            if let Some(ord) = column.term_ords(doc).next() {
+                                column.ord_to_str(ord, &mut osis)?;
+                            }
+                        }
+                        books.push((book_number, osis.clone()));
+                        osis
+                    }
+                };
                 let is_title = get(&title) == 1;
                 let hit = Hit {
                     osis,
@@ -345,7 +380,7 @@ impl SearchIndex {
                     title: is_title,
                 };
                 // a title sorts before the verse it stands before
-                keyed.push(((get(&book), get(&chapter), get(&verse), u64::from(!is_title)), hit));
+                keyed.push(((book_number, get(&chapter), get(&verse), u64::from(!is_title)), hit));
             }
         }
         keyed.sort_by_key(|(k, _)| *k);
@@ -367,9 +402,19 @@ impl SearchIndex {
                 }
             }
             Node::Word { field: QueryField::Lemma, text, .. } | Node::Phrase { field: QueryField::Lemma, text } => {
-                let number = StrongsNumber::parse(text.trim())?;
-                let key = strongs_keys(&number)[0].clone();
-                Some(Box::new(TermQuery::new(Term::from_field_text(f.lemma, &key), IndexRecordOption::Basic)))
+                // a bare number looks in either language (each number is indexed once, `strongs_key`)
+                let clauses: Vec<(Occur, Box<dyn Query>)> = lemma_keys(text)?
+                    .iter()
+                    .map(|key| {
+                        let term = TermQuery::new(Term::from_field_text(f.lemma, key), IndexRecordOption::Basic);
+                        (Occur::Should, Box::new(term) as Box<dyn Query>)
+                    })
+                    .collect();
+                match clauses.len() {
+                    0 => None,
+                    1 => clauses.into_iter().next().map(|(_, q)| q),
+                    _ => Some(Box::new(BooleanQuery::new(clauses))),
+                }
             }
             Node::Word { field: QueryField::Text, text, prefix } => self.words_query(text, *prefix),
             Node::Phrase { field: QueryField::Text, text } => self.words_query(text, false),
