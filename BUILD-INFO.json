@@ -1,9 +1,9 @@
 {
   "ebiblia": "0.5.0",
-  "built": "2026-12-11T12:25:03Z",
+  "built": "2026-12-12T00:01:03Z",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "xcode": "Xcode 26.3 Build version 17C529",
+  "xcode": "Xcode 26.6 Build version 17F113",
   "deployment-targets": { "ios": "17.0", "macos": "14.0" },
-  "zip-bytes": 14255154,
-  "zip-checksum": "605e6b9a333379948c04c9819ac56da6f131566e16c52a4cd726960095737487"
+  "zip-bytes": 14255150,
+  "zip-checksum": "f4e5c498fd256fc727105560cb2ce6d92a0210cdc80df605b0deb5eb6e7453a0"
 }
