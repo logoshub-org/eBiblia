@@ -14,6 +14,8 @@ USFM Bibles beside them.
 - **A module's facts** (`src/module.rs`): type, description, category, language, version, source type, versification,
   direction, features, the cipher key, and which of the apps' lists it belongs in. `Module::support` says whether
   ebsword reads it, and if not why.
+- **Languages** (`src/languages.rs`): a code in one spelling, the same for a conf's and eBible.org's ("de" for "deu" and
+  "ger"), and its name in English. The table is IANA's language subtag registry.
 - **The About page** (`src/about.rs`): the fields in the apps' order, titled by localisation keys, the conf's RTF as
   plain text (`src/rtf.rs`).
 - **Installs** from a folder laid out as a library or a zip of one: data first, then the conf, so a module is listed only
@@ -44,6 +46,8 @@ module, fact and conf entry the same as SWORD's; and the workspace's `tools/pari
 | `src/conf.rs` | The conf parser |
 | `src/library.rs` | `Library`: finding the modules, lists, change detection, keys, installing, removing |
 | `src/module.rs` | `Module`: a module's facts; `Driver`, `ModuleType`, `Kind`; what ebsword reads |
+| `src/languages.rs`, `src/languages.tsv` | Language codes and English names; the table, generated |
+| `tools/make_languages.py` | Makes the table from IANA's registry |
 | `src/about.rs`, `src/rtf.rs` | The About page; a conf's RTF as plain text |
 | `src/usfm.rs` | USFM Bibles: records, listing, installing, removing, uploads |
 | `src/text.rs` | Windows-1252 (shared with ebsword) |

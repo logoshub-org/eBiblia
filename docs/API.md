@@ -53,31 +53,48 @@ The library notices modules installed or removed by anyone and reads its folders
 
 | What | Swift | Kotlin |
 |---|---|---|
-| Every module, or one kind (Bibles, commentaries, dictionaries, devotionals…) | `allModules`<br>`modules(of:)`<br>`modules(withFeature:)` | `modules()`<br>`modules(kind)` |
-| One module's facts: title, language, version, versification, right to left, locked… | `info(forModule:)` | `info(name)` |
+| Every module; one kind (Bibles, commentaries, dictionaries, devotionals); those with a feature | `modules`<br>`modules(of:)`<br>`modules(withFeature:)` | `modules()`<br>`modules(kind)`<br>`modulesWithFeature(feature)` |
+| One module's facts (`EbModuleInfo`): title, kind, language, version, versification, right to left, locked, reading plan… | `info(forModule:)` | `info(name)` |
 | A feature (Strong's, morphology…) or a line of its conf | `hasFeature(_:module:)`<br>`configEntry(_:module:)` | `hasFeature(name, feature)`<br>`configEntry(name, key)` |
 | The USFM Bibles | `usfmBibles`<br>`usfmBible(named:)` | `usfmBibles()`<br>`usfmBible(name)` |
 | The module's About page | `about(forModule:currentVersion:)` | `about(name, currentVersion)` |
-| Install from a zip or folder (bundled modules, manual install); remove | `installModules(fromZip:)`<br>`installModules(fromFolder:)`<br>`remove(module:)` | `installFromZip(zip)`<br>`installFromFolder(folder)`<br>`remove(name)` |
-| Unlock a module with its key | `isLocked(module:)`<br>`unlock(moduleNamed:key:)`<br>`adoptCipherKeys(_:)` | `info(name)?.locked`<br>`setCipherKey(name, key)`<br>`adoptCipherKeys(keys)` |
+| Install from a zip or folder (bundled modules, manual install); remove | `installFromZip(_:)`<br>`installFromFolder(_:)`<br>`remove(module:)` | `installFromZip(zip)`<br>`installFromFolder(folder)`<br>`remove(name)` |
+| Unlock a module with its key | `info(forModule:)?.locked`<br>`setCipherKey(_:module:)`<br>`adoptCipherKeys(_:)` | `info(name)?.locked`<br>`setCipherKey(name, key)`<br>`adoptCipherKeys(keys)` |
 | Read the folders again now | `reload()`<br>`modulesChangedNotification` | `reload()` |
 
 A module's key is kept in its conf. `adoptCipherKeys` moves keys an older app version stored elsewhere into the confs,
-once. The About page's titles are localisation keys and its languages are codes: the app sets `EbLibrary.localise` and
-`EbLibrary.languageName` to put in its own words.
+once. The About page's titles and features are localisation keys, for the app to put in its own words; a field that is a
+language is its code, which `EbLanguage.name` names (below).
+
+### Languages
+
+A SWORD module names its language one way ("de") and eBible.org another ("deu"). `EbLanguage` gives both one code and one
+name. An `EbModuleInfo`'s language is already in that form.
+
+| What | Swift | Kotlin |
+|---|---|---|
+| A language's code, in one spelling: "de" for "deu" and "ger" | `EbLanguage.code(_:)` | `EbLanguage.code(code)` |
+| Its name for the reader: the phone's, or eBiblia's English one for a language the phone does not know | `EbLanguage.name(_:in:)` | `EbLanguage.name(code, locale)` |
+| Its name in itself ("Deutsch"), where the phone has it | `EbLanguage.ownName(_:)` | `EbLanguage.ownName(code)` |
 
 ### Reading a chapter (the reader)
 
 | What | Swift | Kotlin |
 |---|---|---|
 | A chapter of a Bible or commentary, ready to display | `text(forModule:book:chapter:options:)`<br>`text(forModule:reference:options:)` | `text(name, book, chapter, options)`<br>`text(name, reference, options)` |
+| The next or previous chapter (`EbWorkChapter`: its reference and last verse) | `step(inModule:from:by:)` | `step(name, reference, by)` |
+| The chapters a reference names ("Genesis 4-7"), each once | `chapters(inModule:reference:)` | `chapters(name, reference)` |
+
+Stepping goes through the work's own books and over their boundaries: a module's are its versification's, and a USFM
+Bible's are those it has, so a chapter it lacks is passed over. It gives nothing past either end. The reference to step
+from may name its book in the chosen language or in English, and the chapter stepped to is given in both.
 
 The chapter comes back as bytes for ScriptureViewer (`ScriptureText(encoded:)`). It holds everything the reader shows,
 already laid out for the reader's switches:
 
 - the text, with its verse numbers, headings and paragraph styles;
 - red letter, italics, small capitals and the divine name;
-- footnotes and cross-references, with each one's marker in the text and its target verses;
+- footnotes and cross-references, with each one's marker in the text and the references it makes (a USFM footnote's links included);
 - each word's Strong's numbers and morphology codes.
 
 The reader's switches are the options (`EbTextOptions`): headings, footnotes, cross-references, Strong's numbers,
@@ -93,11 +110,31 @@ When the reader taps a Strong's number, a note or a cross-reference, or opens a 
 | A dictionary entry, a Strong's definition or a devotional's day, ready to display | `entryText(forModule:key:options:)` | `entryText(name, key, options)` |
 | What a commentary says on one verse | `commentaryText(forModule:book:chapter:verse:options:)` | `commentaryText(name, book, chapter, verse, options)` |
 | One verse alone, to quote it | `verseText(forModule:reference:options:)` | `verseText(name, reference, options)` |
-| A dictionary's list of words, for its index | `dictionaryKeys(_:)` | `dictionaryKeys(name)` |
+| The installed lexicon that explains a tapped Strong's number or morphology code (`EbLexiconEntry`) | `lexicon(for:preferring:)` | `lexicon(token, preferred)` |
+| A dictionary's list of words, for its index: all, or those holding what was typed | `dictionaryKeys(_:matching:)` | `dictionaryKeys(name, matching)` |
+| What to show beside a Strong's number or a code in that list | `keyMeaning(_:module:)` | `keyMeaning(name, key)` |
+| The chapters a reading plan's day sends the reader to | `readingChapters(forPlan:key:bible:)` | `readingChapters(plan, key, bible)` |
 
 A Strong's number is found with or without its leading zeros ("26", "0026"), and a devotional's day by "MM.DD"
-("12.25"). Swift gives a dictionary's words capitalised and Kotlin as the module has them. The list is read again each
-time it's asked for, in a fraction of a second.
+("12.25").
+
+**A tapped word.** `lexicon` takes the number or code as the text's word carries it ("strong:H7225", "robinson:N-NSF") and
+looks in the modules the app prefers, in that order, then in every other installed one of the kind. Its answer tells three
+cases apart:
+
+| Answer | What to show |
+|---|---|
+| `module` and `key` are there | `entryText` of them, under `title` ("H7225") |
+| no `module`, but `modules` lists some | "no entry": the lexicons of this kind are installed and none has it |
+| `modules` is empty | an offer to download one with the feature in `feature` ("HebrewDef"); when `feature` is nil (null), no module explains it |
+
+**A dictionary's list.** The words come as they are to be shown ("Aaron", though the module stores "AARON"; a code like
+"N-NSF" stays in capitals), and any call that takes a key takes one of them. `matching` ignores capitals and accents. The
+list is read again each time it's asked for, in a fraction of a second. `keyMeaning` gives the word a Strong's number
+stands for, or a code's meaning; it reads the entry, so ask only for the rows on screen.
+
+**A reading plan** is a devotional whose days are chapters (`info`'s `readingPlan`). `readingChapters` gives the day's
+chapters in the Bible the reader has open; the list is empty when the day names none.
 
 ### Plain text (previews, copying, search results)
 
@@ -106,34 +143,56 @@ preview, or copying a verse.
 
 | What | Swift | Kotlin |
 |---|---|---|
-| One verse, or several references at once | `strippedText(forModule:key:)`<br>`passage(forModule:reference:)` | `readStripped(name, key)` |
+| The verses a reference names, each with its words (`EbPassageVerse`): one verse or a list of references | `passage(forModule:reference:from:limit:)` | `passage(name, reference, from, limit)` |
 | A chapter's verses | `verseTexts(forModule:book:chapter:)`<br>`plainChapter(forModule:reference:)` | `verseTexts(name, book, chapter)`<br>`readChapter(name, reference, plain = true)` |
 
-A verse inside a bridge ("Romans 3:1–2") gives the bridge's text. This is the text the search indexes, so a result's
+`passage` takes a reference as a reader, a cross-reference or a note writes it ("Ps 2:1; 3:4-6, 8; Mt 5:3", "Gen.1.1
+Gen.1.2"), whole, and reads it in the Bible's own books: a USFM Bible's by the names that Bible gives them too ("Mak 9:41").
+Verses the Bible has no words for are left out. Notes often leave out the book they are in ("8:2; 1Sa 14:9"): give where
+the note is (`from`, "Judges 6:17") and those are read in that book; without it, numbers before any book name nothing.
+
+A verse inside a bridge ("Romans 3:1–2") gives the whole bridge, once, named as a bridge. This is the text the search indexes, so a result's
 preview shows what was searched.
 
 ### Search (the search screen)
 
 A module is searched through its index. The app builds the index the first time the module is searched, with a progress
-bar and a cancel button. When the module is updated its index is out of date (`hasSearchIndex` is false) and is built
+bar and a cancel button; `createSearchIndex` gives 0, or the failure's status. When the module is updated its index is out of date (`hasSearchIndex` is false) and is built
 again.
 
 | What | Swift | Kotlin |
 |---|---|---|
 | Is there an index; build one; its size; delete it | `hasSearchIndex(_:)`<br>`createSearchIndex(_:progress:cancelled:)`<br>`searchIndexSize(_:)`<br>`deleteSearchIndex(_:)` | `hasSearchIndex(name)`<br>`createSearchIndex(name, cancelled, progress)`<br>`searchIndexSize(name)`<br>`deleteSearchIndex(name)` |
-| Search | `search(module:term:range:versification:)` | `search(name, term, range, bookReference, versification)` |
-| Words to offer while typing; "did you mean…" | `suggestions(module:query:limit:)`<br>`didYouMean(module:query:)` | `suggestions(name, query, limit)`<br>`didYouMean(name, query)` |
+| Search | `search(module:for:in:)` | `search(name, search, range)` |
+| Where the words found are in a chapter's text, to mark them | `searchMarks(forModule:book:chapter:options:search:)`<br>`searchMarks(forModule:reference:options:search:)` | `searchMarks(name, book, chapter, options, search)`<br>`searchMarks(name, reference, options, search)` |
+| Words to offer while typing; "did you mean…" | `suggestions(module:for:limit:)`<br>`didYouMean(module:for:)` | `suggestions(name, search, limit)`<br>`didYouMean(name, search)` |
 
-What can be searched for:
+A search (`EbSearch`) is what the reader typed, as they typed it, and the choices on the search screen:
 
-- **words:** `love joy` finds either word; `love && joy` finds both (also `AND`, `OR`, `||` and parentheses);
-- **a phrase**, in quotes: `"God so loved"`;
-- **a word's beginning:** `bless*` finds bless, blessed and blessing;
-- **a Strong's number:** `lemma:G26`.
+| `EbSearch` | What it means |
+|---|---|
+| `text` | What was typed |
+| `words`: all, any or phrase | A verse has all the words, any of them, or all of them one after another |
+| `wordStarts` | Each word is the beginning of one: `bless` finds blessed and blessing |
+| `strongs` | `G26`, `H0430` or `H430`, and `430` (Hebrew or Greek) are Strong's numbers; any other word is still a word |
 
-A search covers the whole Bible, the Old or New Testament, or one book. The results are verse references in the reader's
-language ("John 3:16", "Johannes 3:16"), in the Bible's order. A hit in a psalm's title is given as the verse the title stands
-before, and a hit in a bridge as its first verse. Each result's line is its plain text (above).
+The reader can also type more than the choices say: `"God so loved"` for a phrase, `bless*` for a word's beginning, `AND`
+or `&&`, `OR` or `||`, parentheses, and `lemma:G26` for a Strong's number. A word is matched whole, whatever its capitals,
+accents and points; `love` also finds "love's".
+
+"Find all occurrences" of a Strong's number is `EbSearch("G26", strongs: true)` (Swift), `EbSearch("G26", strongs = true)`
+(Kotlin). `didYouMean` gives the typed text with its misspelt words put right, to search with the same choices.
+
+A search covers the whole Bible, the Old or New Testament, or the book of a reference (`EbSearchRange`; "John 3" searches
+John). The result is a list of `EbSearchHit`, in the Bible's order (a USFM Bible's is its files'): each verse once, with its
+book, chapter and verse and its reference in the reader's language and in English ("Johannes 3:16", "John 3:16"). A bridge
+is one hit ("Romans 3:1-2"). A psalm's title is a hit of its own only when its verse is not found too: it has `title` set
+and is named as the verse it stands before. Each result's line is its plain text (above); a title's is `passage`'s for verse
+0 ("Ps.3.0"). The list is nil (null) when the search cannot be made: there is no index, or no such book.
+
+`searchMarks` gives the words to mark when a result is opened: exactly those the search finds, as ranges of the text `text`
+gives for the same options. They are marked all through the chapter; headings and notes are not searched, so nothing in
+them is marked.
 
 ### Raw markup (tools and tests)
 
@@ -150,11 +209,18 @@ Kotlin.
 |---|---|---|
 | The language books are named in, chosen once from the device's languages; the choices | `chooseLocale(preferredLanguages:)`<br>`locale`<br>`locales` | `chooseLocale(preferredLanguages)`<br>`locale`<br>`locales` |
 | A versification's books, chapters and verse counts (the book picker), and their names and abbreviations (`EbVersificationBook`) | `systems`<br>`books(_:)` | `systems`<br>`books(system)` |
-| A typed reference ("Jn 3:16-18", "Johannes 3:16") read into its verses | `verses(inReference:versification:)`<br>`verseReferences(forPassage:versification:)` | `verses(reference, versification)`<br>`verseReferences(passage, versification)` |
-| A book's English name from its name in the reader's language; SWORD's Roman numerals as digits ("III John" is "3 John") | `englishBookName(_:)`<br>`referenceString(_:)` | `englishBookName(name)`<br>`referenceString(reference)` |
-| Paratext's versifications, which USFM Bibles use | `paratextSystems`<br>`paratextSystem(_:)` | `paratextSystems`<br>`paratextSystem(name)` |
+| A typed reference ("Jn 3:16-18", "Johannes 3:16") read into its verses (`EbVerse`: its `text` in the chosen language, its `englishText`) | `verses(inReference:versification:)` | `verses(reference, versification)` |
+| What a reference written out in full names ("3 John 1:2", "John 3:16-18", "Jude"): its book, in the chosen language and in English, its chapter and verses (`EbReference`) | `reference(_:)` | `reference(text)` |
 
-References are read both in the chosen language and in English.
+References are read both in the chosen language and in English, by a book's full name or an abbreviation.
+
+There is one set of versifications, SWORD's 18 (`systems`). A module declares its own. A USFM Bible's books, chapters and
+verses are its own files' (`usfmBible(named:)`, `usfmBible(name)`), and its `versification` is the name of the system they
+are nearest to. No verse is converted from one system's numbering to another's.
+
+A book has one name in a language, the one to show: "3 John", "Revelation". SWORD's own spelling of it ("III John",
+"Revelation of John") is understood wherever a name is given, and never comes back, so the app has nothing to convert.
+To keep a reference, keep the book's OSIS id, the chapter and the verse, which are the same in every language.
 
 ## Downloads: `EbInstallManager`
 
@@ -173,13 +239,21 @@ Steps, in the order the screens take them:
 | Step | Swift | Kotlin |
 |---|---|---|
 | 1. The user accepts the disclaimer. Until then nothing is fetched. | `disclaimerConfirmed`<br>`confirmDisclaimer()` | `disclaimerConfirmed`<br>`confirmDisclaimer()` |
-| 2. The sources: CrossWire's list of repositories, and the user's own | `refreshSourceList()`<br>`sources`<br>`add(_:)`<br>`remove(caption:)`<br>`resetSources()` | `syncConfig()`<br>`sources()`<br>`add(source)`<br>`remove(caption)`<br>`resetSources()` |
-| 3. A source's modules, each marked new, updated, older or installed | `refresh(sourceCaption:)`<br>`modules(sourceCaption:comparedWith:)` | `refresh(caption)`<br>`modules(caption, comparedWith)` |
-| 4. A module's About page before installing | `about(forRemoteModule:sourceCaption:currentVersion:)`<br>`withRemoteFacts(…)` | `about(module, caption, currentVersion)`<br>`withRemoteModule(…)` |
+| 2. The sources: CrossWire's list of repositories, and the user's own | `refreshSourceList()`<br>`sources`<br>`add(_:)`<br>`remove(caption:)`<br>`resetSources()` | `refreshSourceList()`<br>`sources()`<br>`add(source)`<br>`remove(caption)`<br>`resetSources()` |
+| 3. A source's modules, by kind and language, each marked new, updated, older or the same | `refresh(sourceCaption:)`<br>`offered(sourceCaption:comparedWith:locale:)` | `refresh(caption)`<br>`offered(caption, comparedWith, locale)` |
+| 4. One module before installing: its facts, its About page, a line of its conf | `offeredModule(_:sourceCaption:comparedWith:)`<br>`offeredAbout(module:sourceCaption:currentVersion:)`<br>`offeredConfigEntry(_:module:sourceCaption:)` | `offeredModule(module, caption, comparedWith)`<br>`offeredAbout(module, caption, currentVersion)`<br>`offeredConfigEntry(module, caption, key)` |
 | 5. Install or uninstall, with progress and a cancel button | `install(module:sourceCaption:into:)`<br>`uninstall(module:from:)`<br>`statusHandler`<br>`cancelHandler` | `install(module, caption, into)`<br>`uninstall(module, from)`<br>`status`<br>`cancelled` |
-| eBible.org's Bibles: its catalogue, a Bible's download size, installing one | `usfmRepositories(json:)`<br>`usfmCatalogue(repository:refresh:)`<br>`usfmSize(repository:id:)`<br>`installUSFM(repository:record:into:)` | `EbInstallManager.usfmRepositories(json)`<br>`usfmCatalogue(repository, refresh)`<br>`usfmSize(repository, id)`<br>`installUsfm(repository, record, into)` |
+| eBible.org's Bibles: its catalogue by language, a Bible's download size, installing one | `EbInstallManager.usfmRepositories(json:)`<br>`usfmCatalogue(repository:refresh:locale:)`<br>`usfmSize(repository:id:)`<br>`installUsfm(repository:record:into:)` | `EbInstallManager.usfmRepositories(json)`<br>`usfmCatalogue(repository, refresh, locale)`<br>`usfmSize(repository, id)`<br>`installUsfm(repository, record, into)` |
 
-A module eBiblia can't read is refused before anything is downloaded. The download calls return 0 for success, or -1
+**The lists come ready to show.** `offered` gives an `EbOfferedKind` for each kind the source has, always in the order Bibles,
+commentaries, dictionaries, devotionals. Each holds an `EbLanguageGroup` per language, named for the reader and in the order
+of those names, and each of those its modules by name (`EbOfferedModule`: the same facts as an installed module's, and its
+`status`). Left out are modules of no kind the apps show and those SWORD calls questionable; `offeredModule` still finds
+them by name. `offered` gives nil (null) before the source has been refreshed. `usfmCatalogue` gives the same
+groups, holding `EbUsfmRecord`s: a Bible as the catalogue describes it, which is also what an installed one keeps
+(`EbUsfmBible.record`). An `EbUsfmRepository` gives a Bible's addresses (`downloadURL`, `detailsURL`).
+
+A module eBiblia can't read is in the list with the reason (`info.refused`) and is refused before anything is downloaded. The download calls return 0 for success, or -1
 cancelled or refused, -2 timed out, -3 access denied, -5 an HTTP error, -10 anything else.
 
 ## Threads and errors

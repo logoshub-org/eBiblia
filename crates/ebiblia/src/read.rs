@@ -6,16 +6,19 @@
 //! stripped text) from a SWORD module or a USFM Bible.
 
 use ebmodules::{Conf, Module, ModuleType};
+use ebsearch::analysis::fold;
 use ebsword::{Chapter, LexModule, VerseModule};
 use ebtext::{parse_chapter, verse_texts, ModuleFacts, ParsedText, Presentation, SourceType, VerseText};
-use serde_json::json;
+use ebversification::{verses_in, Verse};
+use serde_json::{json, Value};
 use std::ffi::c_char;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use crate::library::{EbLibrary, Work};
-use crate::{answer, handle, lock, text, EbBuffer, Failure, Table};
-use crate::{EB_ERR_CORRUPT, EB_ERR_LOCKED, EB_ERR_UNSUPPORTED, EB_ERR_WRONG_KEY};
+use crate::versification::{locale, verse_json, with_books};
+use crate::{answer, handle, lock, optional_text, text, EbBuffer, Failure, Table};
+use crate::{EB_ERR_CORRUPT, EB_ERR_LOCKED, EB_ERR_NOT_FOUND, EB_ERR_UNSUPPORTED, EB_ERR_WRONG_KEY};
 
 pub(crate) enum Reader {
     Verses(VerseModule),
@@ -197,27 +200,58 @@ pub unsafe extern "C" fn eb_library_entry(
     })
 }
 
-/// Every key of a dictionary, in the module's order: a table of strings (`EB_KEY_*`).
+/// The keys of a dictionary, in the module's order, as they are shown ("Aaron" for a module's "AARON"; a code or a number
+/// as it is): a table of strings (`EB_KEY_*`). With `matching`, those that hold it, case and accents aside; null or empty:
+/// all. Every call that takes a key takes one of these.
 ///
 /// # Safety
-/// `library` is a handle from `eb_library_open`; `name` a C string; `out` is valid.
+/// `library` is a handle from `eb_library_open`; `name` a C string, `matching` null or one; `out` is valid.
 #[no_mangle]
-pub unsafe extern "C" fn eb_library_keys(library: *const EbLibrary, name: *const c_char, out: *mut EbBuffer) -> i32 {
+pub unsafe extern "C" fn eb_library_keys(
+    library: *const EbLibrary,
+    name: *const c_char,
+    matching: *const c_char,
+    out: *mut EbBuffer,
+) -> i32 {
     answer(out, || {
         let library = handle(library, "library")?;
         let name = text(name, "module name")?;
+        let matching = fold(optional_text(matching, "text")?.unwrap_or("").trim());
+        let facts = library.module(name)?;
         let opened = library.reader(name)?;
         let mut opened = lock(&opened);
         let Reader::Lex(module) = &mut opened.reader else {
             return Err(Failure::new(EB_ERR_UNSUPPORTED, format!("{name} is not a dictionary")));
         };
+        let keys = crate::study::shown_keys(&facts, module.keys().map_err(reader_failure)?);
         let mut table = Table::new(EB_KEY_COLUMNS as usize);
-        for key in module.keys().map_err(reader_failure)? {
+        for key in keys.into_iter().filter(|key| matching.is_empty() || fold(key).contains(&matching)) {
             let cells = table.text(&key);
             table.row(&cells);
         }
         Ok(table)
     })
+}
+
+/// A chapter's verses as plain text, the words alone: a SWORD Bible or commentary's, or a USFM Bible's.
+fn chapter_verses(library: &EbLibrary, name: &str, book: &str, number: usize) -> Result<Vec<VerseText>, Failure> {
+    let parsed = match library.work(name)? {
+        Work::Sword(module) => {
+            let opened = library.reader(name)?;
+            let mut opened = lock(&opened);
+            let Reader::Verses(reader) = &mut opened.reader else {
+                return Err(Failure::new(EB_ERR_UNSUPPORTED, format!("{name} is not a Bible or commentary")));
+            };
+            let read = reader.chapter(book, number).map_err(reader_failure)?;
+            parse(&module, &read).ok_or_else(|| Failure::new(EB_ERR_UNSUPPORTED, "the markup gives no verses"))?
+        }
+        Work::Usfm(bible) => {
+            let opened = library.usfm_opened(&bible)?;
+            let read = opened.book(book).ok_or_else(|| Failure::not_found("no such book"))?;
+            read.chapter(number as u32).ok_or_else(|| Failure::not_found("no such chapter"))?
+        }
+    };
+    Ok(verse_texts(&parsed.present(&Presentation::words_only())))
 }
 
 /// A chapter's verses as plain text, the words alone (no headings, notes or markers), as the search reads them: a table
@@ -237,23 +271,83 @@ pub unsafe extern "C" fn eb_library_verse_texts(
     answer(out, || {
         let library = handle(library, "library")?;
         let (name, book) = (text(name, "module name")?, text(book, "book")?);
-        let number = chapter_number(chapter)?;
-        let parsed = match library.work(name)? {
-            Work::Sword(module) => {
-                let opened = library.reader(name)?;
-                let mut opened = lock(&opened);
-                let Reader::Verses(reader) = &mut opened.reader else {
-                    return Err(Failure::new(EB_ERR_UNSUPPORTED, format!("{name} is not a Bible or commentary")));
-                };
-                let read = reader.chapter(book, number).map_err(reader_failure)?;
-                parse(&module, &read).ok_or_else(|| Failure::new(EB_ERR_UNSUPPORTED, "the markup gives no verses"))?
+        Ok(verse_text_table(&chapter_verses(library, name, book, chapter_number(chapter)?)?))
+    })
+}
+
+/// The verses a reference names in a Bible or commentary, each with its words, in the reference's order: an array of
+/// `{"verse": {as eb_verses}, "lastVerse", "text"}`, the words alone as `eb_library_verse_texts` gives them. The whole
+/// reference is read at once ("Ps 2:1; 3:4-6, 8; Mt 5:3", "Gen.1.1 Gen.1.2", "1 Thessalonians 1"), in the work's own
+/// books: a SWORD module's are its versification's, named in the locale (null: English) or in English; a USFM Bible's its
+/// own, also by its own names for them. `from` is where the reference is written ("Judges 6:17"; null: not known): what
+/// numbers before any book are in. A bridge is given once, whole: `lastVerse` is its last verse (else null) and its
+/// `verse` its first, named "John 3:16-17"; verse 0 (a link to a psalm's title) is the title. A verse the work has no
+/// words for is left out; at most `limit` are given (0: all).
+///
+/// # Safety
+/// `library` is a handle from `eb_library_open`; `name` and `reference` C strings, `from` and `locale_name` null or C
+/// strings; `out` is valid.
+#[no_mangle]
+pub unsafe extern "C" fn eb_library_passage(
+    library: *const EbLibrary,
+    name: *const c_char,
+    reference: *const c_char,
+    from: *const c_char,
+    limit: u32,
+    locale_name: *const c_char,
+    out: *mut EbBuffer,
+) -> i32 {
+    answer(out, || {
+        let library = handle(library, "library")?;
+        let (name, reference) = (text(name, "module name")?, text(reference, "reference")?);
+        let from = optional_text(from, "place")?;
+        let locale = locale(optional_text(locale_name, "locale")?);
+        let limit = if limit == 0 { usize::MAX } else { limit as usize };
+        with_books(library, name, |books| {
+            let from = from.and_then(|from| verses_in(from, books, None, locale).into_iter().next());
+            let mut found: Vec<Value> = Vec::new();
+            // the chapter read last, and the bridge given last
+            let mut read: Option<((usize, u16), Vec<VerseText>)> = None;
+            let mut bridge = None;
+            for named in verses_in(reference, books, from, locale) {
+                if found.len() >= limit {
+                    break;
+                }
+                let chapter = (named.book, named.chapter);
+                if read.as_ref().is_none_or(|(at, _)| *at != chapter) {
+                    let rows = chapter_verses(library, name, books[named.book].osis, named.chapter as usize);
+                    match rows {
+                        Ok(rows) => read = Some((chapter, rows)),
+                        Err(e) if e.code == EB_ERR_NOT_FOUND => read = Some((chapter, Vec::new())),
+                        Err(e) => return Err(e),
+                    }
+                }
+                let rows = read.as_ref().map_or(&[][..], |(_, rows)| rows);
+                let number = u32::from(named.verse);
+                // a verse's words may be in parts (a heading or a psalm's title between them)
+                let parts: Vec<&VerseText> = rows
+                    .iter()
+                    .filter(|row| match number {
+                        0 => row.title,
+                        _ => !row.title && (row.verse..=row.last_verse.unwrap_or(row.verse)).contains(&number),
+                    })
+                    .filter(|row| !row.text.is_empty())
+                    .collect();
+                let Some(first) = parts.first() else { continue };
+                let last = first.last_verse.filter(|_| number > 0);
+                let whole = last.map(|_| (chapter, first.verse));
+                if whole.is_some() && whole == bridge {
+                    continue;
+                }
+                bridge = whole;
+                let verse = Verse { verse: if last.is_some() { first.verse as u16 } else { named.verse }, ..named };
+                found.push(json!({
+                    "verse": verse_json(&books[named.book], &verse, last, locale),
+                    "lastVerse": last,
+                    "text": parts.iter().map(|p| p.text.as_str()).collect::<Vec<_>>().join(" "),
+                }));
             }
-            Work::Usfm(bible) => {
-                let opened = library.usfm_opened(&bible)?;
-                let read = opened.book(book).ok_or_else(|| Failure::not_found("no such book"))?;
-                read.chapter(number as u32).ok_or_else(|| Failure::not_found("no such chapter"))?
-            }
-        };
-        Ok(verse_text_table(&verse_texts(&parsed.present(&Presentation::words_only()))))
+            Ok(Value::Array(found))
+        })
     })
 }

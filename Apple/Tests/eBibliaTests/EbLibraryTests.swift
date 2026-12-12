@@ -29,8 +29,6 @@ final class EbLibraryTests: XCTestCase {
 	override func tearDownWithError() throws {
 		library = nil
 		EbVersification.locale = nil
-		EbLibrary.localise = { $0 }
-		EbLibrary.languageName = { $0 }
 		try? FileManager.default.removeItem(at: root)
 	}
 
@@ -46,10 +44,14 @@ final class EbLibraryTests: XCTestCase {
 		XCTAssertNil(library.info(forModule: "Nope"))
 		XCTAssertEqual(library.configEntry("CompressType", module: "KJVZip"), "ZIP")
 		XCTAssertNil(library.configEntry("NoSuchKey", module: "KJVZip"))
-		XCTAssertEqual(library.modules(of: .bible).map(\.name), library.allModules.filter { $0.kind == .bible }.map(\.name))
+		XCTAssertEqual(library.modules(of: .bible), library.modules.filter { $0.kind == .bible })
 		XCTAssertTrue(library.modules(of: .bible).contains { $0.name == "KJVZip" && $0.title.hasPrefix("ebsword test fixture") })
 		XCTAssertTrue(library.modules(of: .dictionary).contains { $0.name == "DictZip" })
-		XCTAssertEqual(library.allModules.map(\.name), library.allModules.map(\.name).sorted())
+		XCTAssertEqual(library.moduleNames, library.moduleNames.sorted())
+		XCTAssertEqual(kjv.language, "en")
+		XCTAssertFalse(kjv.readingPlan)
+		XCTAssertNil(kjv.installSize)
+		XCTAssertEqual(library.modules(withFeature: "GreekDef"), [])
 	}
 
 	func testChaptersByReferenceInTheLocale() throws {
@@ -67,30 +69,65 @@ final class EbLibraryTests: XCTestCase {
 	}
 
 	func testPlainTextOfVersesAndPassages() throws {
-		XCTAssertTrue(try XCTUnwrap(library.strippedText(forModule: "KJVZip", key: "John 3:16")).hasPrefix("For God so loved the world"))
-		XCTAssertEqual(library.strippedText(forModule: "KJVZip", key: "John.3.16"), library.strippedText(forModule: "KJVZip", key: "John 3:16"))
-		XCTAssertNil(library.strippedText(forModule: "Nope", key: "John 3:16"))
 		let passage = try XCTUnwrap(library.passage(forModule: "KJVZip", reference: "John.3.16 John.3.17"))
-		XCTAssertEqual(passage.map(\.key), ["John.3.16", "John.3.17"])
-		XCTAssertTrue(passage[1].raw.hasPrefix("For God sent not his Son"))
+		XCTAssertEqual(passage.map(\.verse.text), ["John 3:16", "John 3:17"])
+		XCTAssertEqual(passage[0].verse.osis, "John.3.16")
+		XCTAssertTrue(passage[0].text.hasPrefix("For God so loved the world"))
+		XCTAssertTrue(passage[1].text.hasPrefix("For God sent not his Son"))
+		XCTAssertEqual(library.passage(forModule: "KJVZip", reference: "Jn 3:16-17"), passage)
+		XCTAssertEqual(library.passage(forModule: "KJVZip", reference: "3:16-17", from: "John 1"), passage)
+		XCTAssertEqual(library.passage(forModule: "KJVZip", reference: "3:16-17"), [])
+		XCTAssertEqual(library.passage(forModule: "KJVZip", reference: "John 3", limit: 2)?.map(\.verse.verse), [1, 2])
 		XCTAssertNil(library.passage(forModule: "Nope", reference: "John.3.16"))
+		XCTAssertNil(library.passage(forModule: "DictZip", reference: "John.3.16"))
 		let plain = try XCTUnwrap(library.plainChapter(forModule: "KJVZip", reference: "John 3"))
-		XCTAssertEqual(plain.entries.first { $0.verse == 16 }?.text, library.strippedText(forModule: "KJVZip", key: "John 3:16"))
+		XCTAssertEqual(plain.entries.first { $0.verse == 16 }?.text, passage[0].text)
 		XCTAssertFalse(plain.entries.contains { $0.text.contains("<") })
 	}
 
 	func testDictionaries() throws {
-		XCTAssertFalse(library.dictionaryKeysLoaded("DictZip"))
 		let keys = library.dictionaryKeys("DictZip")
-		XCTAssertFalse(keys.isEmpty)
-		XCTAssertEqual(keys, keys.map(\.capitalized))
-		XCTAssertTrue(library.dictionaryKeysLoaded("DictZip"))
-		let entry = try XCTUnwrap(library.entry(forModule: "DictZip", key: keys[0].lowercased()))
-		XCTAssertEqual(entry.key.lowercased(), keys[0].lowercased())
+		XCTAssertTrue(keys.contains("Love"), "shown as a word")
+		XCTAssertTrue(keys.contains("G0026"), "a number as it is")
+		XCTAssertEqual(library.dictionaryKeys("DictZip", matching: "lov"), ["Love"])
+		XCTAssertEqual(library.dictionaryKeys("Nope"), [])
+		let entry = try XCTUnwrap(library.entry(forModule: "DictZip", key: "Love"))
+		XCTAssertEqual(entry.key, "LOVE", "as the module writes it")
 		XCTAssertFalse(entry.raw.isEmpty)
 		XCTAssertNil(library.entry(forModule: "KJVZip", key: "John 3:16"))
-		library.releaseDictionaryKeys("DictZip")
-		XCTAssertFalse(library.dictionaryKeysLoaded("DictZip"))
+	}
+
+	func testLexicons() throws {
+		XCTAssertNotNil(library.keyMeaning("G0026", module: "DictZip"))
+		XCTAssertNil(library.keyMeaning("Love", module: "DictZip"))
+		// the fixture's dictionary declares no lexicon's feature: it is looked in when the app prefers it
+		let none = try XCTUnwrap(library.lexicon(for: "strong:G26"))
+		XCTAssertEqual(none, EbLexiconEntry(title: "G26", feature: "GreekDef", modules: [], module: nil, key: nil))
+		let found = try XCTUnwrap(library.lexicon(for: "strong:G26", preferring: ["Nope", "DictZip"]))
+		XCTAssertEqual(found, EbLexiconEntry(title: "G26", feature: "GreekDef", modules: ["DictZip"], module: "DictZip", key: "G0026"))
+		XCTAssertNotNil(library.entryText(forModule: "DictZip", key: "G0026"))
+		XCTAssertNil(try XCTUnwrap(library.lexicon(for: "strongMorph:TH8799")).feature)
+		XCTAssertNil(library.lexicon(for: ""))
+	}
+
+	func testChaptersAReferenceNames() throws {
+		EbVersification.locale = "de"
+		XCTAssertEqual(library.chapters(inModule: "KJVZip", reference: "Genesis 49-50; 2. Mose 1:3").map(\.text),
+		               ["1. Mose 49", "1. Mose 50", "2. Mose 1"])
+		XCTAssertEqual(library.chapters(inModule: "DictZip", reference: "Genesis 1"), [])
+		XCTAssertEqual(library.readingChapters(forPlan: "DictZip", key: "Love", bible: "KJVZip"), [], "an entry that names none")
+		XCTAssertNil(library.readingChapters(forPlan: "Nope", key: "01.01", bible: "KJVZip"))
+	}
+
+	func testLanguages() {
+		XCTAssertEqual(["deu", "srp_latn", "iw", "xyzzy"].map(EbLanguage.code), ["de", "sr-Latn", "he", "xyzzy"])
+		let german = Locale(identifier: "de")
+		XCTAssertEqual(EbLanguage.name("deu", in: german), "Deutsch")
+		XCTAssertEqual(EbLanguage.name("sr-Cyrl", in: Locale(identifier: "en")), "Serbian (Cyrillic)")
+		XCTAssertEqual(EbLanguage.name("aab", in: german), "Alumu-Tesu", "a language the system does not know")
+		XCTAssertEqual(EbLanguage.name("xyzzy", in: german), "xyzzy")
+		XCTAssertEqual(EbLanguage.ownName("ell"), "Ελληνικά")
+		XCTAssertNil(EbLanguage.ownName("aab"))
 	}
 
 	func testTextsForTheReader() throws {
@@ -123,28 +160,40 @@ final class EbLibraryTests: XCTestCase {
 		XCTAssertNil(library.usfmBible(named: "KJVZip"))
 	}
 
-	func testParatextVersifications() throws {
-		XCTAssertEqual(EbVersification.paratextSystems.map(\.name),
-		               ["Original", "Septuagint", "Vulgate", "English", "Russian Protestant", "Russian Orthodox"])
-		let english = try XCTUnwrap(EbVersification.paratextSystem("eng"))
-		XCTAssertEqual(english.name, "English")
-		XCTAssertEqual(english.books.first?.osis, "Gen")
-		XCTAssertEqual(english.books.first?.versesPerChapter.first, 31)
-		XCTAssertEqual(english.mappings.count, 269)
-		XCTAssertNil(english.source)
-		XCTAssertNil(EbVersification.paratextSystem("KJV"))
+	func testSteppingAndWhatAReferenceNames() throws {
+		let next = try XCTUnwrap(library.step(inModule: "KJVZip", from: "2 John 1:3", by: 1))
+		XCTAssertEqual(next, EbWorkChapter(book: "3John", chapter: 1, lastVerse: 14, text: "3 John 1", englishText: "3 John 1"))
+		XCTAssertNil(library.step(inModule: "KJVZip", from: "Genesis 1", by: -1))
+		XCTAssertNil(library.step(inModule: "KJVZip", from: "Revelation 22", by: 1))
+		XCTAssertNil(library.step(inModule: "DictZip", from: "Genesis 1", by: 1))
+		XCTAssertNil(library.step(inModule: "Nope", from: "Genesis 1", by: 1))
+		EbVersification.locale = "de"
+		let before = try XCTUnwrap(library.step(inModule: "KJVZip", from: "2. Mose 1", by: -1))
+		XCTAssertEqual([before.text, before.englishText], ["1. Mose 50", "Genesis 50"])
+
+		XCTAssertEqual(EbVersification.reference("Genesis 3:1-5"),
+		               EbReference(book: "Gen", name: "1. Mose", englishName: "Genesis", chapter: 3, verse: 1, lastVerse: 5))
+		EbVersification.locale = nil
+		XCTAssertEqual(EbVersification.reference("III John"), EbReference(book: "3John", name: "3 John", englishName: "3 John"))
+		XCTAssertNil(EbVersification.reference("Nothing 1"))
+
+		// a book's name in full, in the locale
+		EbVersification.locale = "fr"
+		XCTAssertNotNil(library.text(forModule: "KJVZip", reference: "Jean 3", options: []))
+		XCTAssertEqual(EbVersification.verses(inReference: "Psaumes 1:1").map(\.text), ["Psaumes 1:1"])
 	}
 
 	func testLockedModules() throws {
-		XCTAssertTrue(library.isEncrypted("KJVLocked"))
-		XCTAssertFalse(library.isLocked(module: "KJVLocked"), "the fixture's conf has its key")
-		XCTAssertTrue(library.unlock(moduleNamed: "KJVLocked", key: nil))
-		XCTAssertTrue(library.isLocked(module: "KJVLocked"))
+		let locked = { self.library.info(forModule: "KJVLocked")?.locked }
+		XCTAssertEqual(library.info(forModule: "KJVLocked")?.encrypted, true)
+		XCTAssertEqual(locked(), false, "the fixture's conf has its key")
+		XCTAssertTrue(library.setCipherKey(nil, module: "KJVLocked"))
+		XCTAssertEqual(locked(), true)
 		XCTAssertNil(library.rawChapter(forModule: "KJVLocked", reference: "Genesis 1"))
 		XCTAssertEqual(library.adoptCipherKeys(["KJVLocked": "TestKey-123", "KJVZip": "x", "Nope": "y"]), ["KJVLocked"])
-		XCTAssertFalse(library.isLocked(module: "KJVLocked"))
+		XCTAssertEqual(locked(), false)
 		XCTAssertNotNil(library.rawChapter(forModule: "KJVLocked", reference: "Genesis 1"))
-		XCTAssertFalse(library.unlock(moduleNamed: "KJVZip", key: "x"), "not enciphered")
+		XCTAssertFalse(library.setCipherKey("x", module: "KJVZip"), "not enciphered")
 	}
 
 	func testTheAboutPage() throws {
@@ -152,49 +201,59 @@ final class EbLibraryTests: XCTestCase {
 		XCTAssertEqual(fields.first?.title, "AboutModuleName")
 		XCTAssertEqual(fields.first?.text, "KJVZip")
 		XCTAssertTrue(fields.contains { $0.title == "AboutModuleCurrentVersion" && $0.text == "9.9" })
-		EbLibrary.localise = { "[\($0)]" }
-		EbLibrary.languageName = { $0 == "en" ? "English" : $0 }
-		let dictionaries = library.aboutFields(forModule: "KJVZip")
-		XCTAssertEqual(dictionaries.first?["title"] as? String, "[AboutModuleName]")
-		XCTAssertEqual(dictionaries.first?["text"] as? String, "KJVZip")
-		if let language = fields.first(where: { $0.kind == .language }) {
-			XCTAssertEqual(dictionaries.first { $0["title"] as? String == "[\(language.title)]" }?["text"] as? String,
-			               EbLibrary.languageName(language.text))
-		}
-		XCTAssertTrue(library.aboutFields(forModule: "Nope").isEmpty)
+		XCTAssertEqual(fields.first { $0.kind == .language }?.text, "en")
+		XCTAssertTrue(library.about(forModule: "Nope").isEmpty)
 	}
 
 	func testTheSearch() throws {
 		XCTAssertFalse(library.hasSearchIndex("KJVZip"))
 		XCTAssertNil(library.searchIndexSize("KJVZip"))
-		XCTAssertNil(library.search(module: "KJVZip", term: "God"), "no index yet")
-		XCTAssertFalse(library.createSearchIndex("KJVZip", cancelled: { true }))
+		XCTAssertNil(library.search(module: "KJVZip", for: EbSearch("God")), "no index yet")
+		XCTAssertEqual(library.createSearchIndex("KJVZip", cancelled: { true }), EB_ERR_CANCELLED)
 		XCTAssertFalse(library.hasSearchIndex("KJVZip"))
 		var percents: [Int] = []
-		XCTAssertTrue(library.createSearchIndex("KJVZip", progress: { percents.append($0) }))
+		XCTAssertEqual(library.createSearchIndex("KJVZip", progress: { percents.append($0) }), EB_OK)
 		XCTAssertEqual(percents.last, 100)
 		XCTAssertEqual(percents, percents.sorted())
 		XCTAssertTrue(library.hasSearchIndex("KJVZip"))
 		XCTAssertGreaterThan(library.searchIndexSize("KJVZip") ?? 0, 1000)
 
-		let found = try XCTUnwrap(library.search(module: "KJVZip", term: "\"God so loved\""))
-		XCTAssertEqual(found.keys, ["John 3:16"])
-		XCTAssertEqual(found.hits.first?.book, "John")
-		XCTAssertEqual(found.hits.first?.title, false)
-		let inJohn = try XCTUnwrap(library.search(module: "KJVZip", term: "God", range: .book("John 3")))
-		XCTAssertFalse(inJohn.keys.isEmpty)
-		XCTAssertTrue(inJohn.hits.allSatisfy { $0.book == "John" })
-		let newTestament = try XCTUnwrap(library.search(module: "KJVZip", term: "beginning", range: .newTestament))
-		XCTAssertFalse(newTestament.hits.contains { $0.book == "Gen" })
-		XCTAssertNil(library.search(module: "KJVZip", term: "God", range: .book("Nope")))
+		func found(_ search: EbSearch, in range: EbSearchRange = .all) -> [String]? {
+			library.search(module: "KJVZip", for: search, in: range)?.map(\.text)
+		}
+		XCTAssertEqual(library.search(module: "KJVZip", for: EbSearch("God so loved", words: .phrase)),
+		               [EbSearchHit(book: "John", chapter: 3, verse: 16, lastVerse: nil, title: false, text: "John 3:16", englishText: "John 3:16")])
+		XCTAssertEqual(found(EbSearch("\"God so loved\"")), ["John 3:16"])
+		XCTAssertEqual(found(EbSearch("Nicodemus Eden")), [])
+		XCTAssertEqual(found(EbSearch("Nicodemus Eden", words: .any))?.count, 6)
+		XCTAssertEqual(found(EbSearch("nicodem", wordStarts: true)), ["John 3:1", "John 3:4", "John 3:9"])
+		XCTAssertEqual(found(EbSearch("G25", strongs: true)), ["John 3:16", "John 3:19", "John 3:35"])
+		XCTAssertEqual(found(EbSearch("")), [])
+		let inJohn = try XCTUnwrap(library.search(module: "KJVZip", for: EbSearch("God"), in: .book("John 3")))
+		XCTAssertFalse(inJohn.isEmpty)
+		XCTAssertTrue(inJohn.allSatisfy { $0.book == "John" })
+		let newTestament = try XCTUnwrap(library.search(module: "KJVZip", for: EbSearch("beginning"), in: .newTestament))
+		XCTAssertFalse(newTestament.contains { $0.book == "Gen" })
+		XCTAssertNil(library.search(module: "KJVZip", for: EbSearch("God"), in: .book("Nope")))
 
 		EbVersification.locale = "de"
-		XCTAssertEqual(library.search(module: "KJVZip", term: "\"God so loved\"")?.keys, ["Johannes 3:16"])
-		XCTAssertEqual(library.search(module: "KJVZip", term: "God", range: .book("Johannes"))?.keys.count, inJohn.keys.count)
+		let german = library.search(module: "KJVZip", for: EbSearch("\"God so loved\""))?.first
+		XCTAssertEqual(german?.text, "Johannes 3:16")
+		XCTAssertEqual(german?.englishText, "John 3:16")
+		XCTAssertEqual(found(EbSearch("God"), in: .book("Johannes"))?.count, inJohn.count)
 		EbVersification.locale = nil
 
-		XCTAssertEqual(library.didYouMean(module: "KJVZip", query: "God so lovedd"), "God || so || loved")
-		XCTAssertTrue(library.suggestions(module: "KJVZip", query: "lovedd").first?.candidates.contains("loved") ?? false)
+		XCTAssertEqual(library.didYouMean(module: "KJVZip", for: EbSearch("God so lovedd")), "God so loved")
+		XCTAssertNil(library.didYouMean(module: "KJVZip", for: EbSearch("God so loved")))
+		let suggestion = library.suggestions(module: "KJVZip", for: EbSearch("lovedd")).first
+		XCTAssertEqual(suggestion?.word, "lovedd")
+		XCTAssertTrue(suggestion?.candidates.contains("loved") ?? false)
+
+		let marks = library.searchMarks(forModule: "KJVZip", reference: "John 3", options: [.headings], search: EbSearch("Nicodemus Eden"))
+		XCTAssertEqual(marks.count, 3)
+		XCTAssertEqual(Set(marks.map(\.length)), ["Nicodemus".count])
+		XCTAssertEqual(marks, library.searchMarks(forModule: "KJVZip", book: "John", chapter: 3, options: [.headings], search: EbSearch("Nicodemus")))
+		XCTAssertEqual(library.searchMarks(forModule: "Nope", reference: "John 3", options: [], search: EbSearch("God")), [])
 		library.deleteSearchIndex("KJVZip")
 		XCTAssertFalse(library.hasSearchIndex("KJVZip"))
 	}
@@ -204,21 +263,18 @@ final class EbLibraryTests: XCTestCase {
 		XCTAssertEqual(books.count, 66)
 		XCTAssertEqual(books.first?.osis, "Gen")
 		XCTAssertEqual(books.first?.chapters, 50)
-		XCTAssertEqual(books.first { $0.osis == "3John" }?.name, "III John")
-		XCTAssertEqual(books.first { $0.osis == "3John" }?.displayName, "3 John")
+		XCTAssertEqual(books.first { $0.osis == "3John" }?.name, "3 John")
 		XCTAssertTrue(books.first { $0.osis == "Matt" }?.newTestament ?? false)
 		XCTAssertTrue(EbVersification.systems.contains("NRSV"))
-		XCTAssertEqual(EbVersification.verseReferences(forPassage: "III John 2", versification: "KJV"), ["3 John 1:2"])
-		XCTAssertEqual(EbVersification.verseReferences(forPassage: "Gen 4:25-26", versification: "KJV"), ["Genesis 4:25", "Genesis 4:26"])
-		XCTAssertEqual(EbVersification.referenceString("III John 1:1"), "3 John 1:1")
+		XCTAssertEqual(EbVersification.verses(inReference: "III John 2").map(\.text), ["3 John 1:2"])
+		XCTAssertEqual(EbVersification.verses(inReference: "Gen 4:25-26", versification: "KJV").map(\.text), ["Genesis 4:25", "Genesis 4:26"])
 		XCTAssertEqual(EbVersification.locales.first?.name, "en")
 
 		XCTAssertEqual(EbVersification.chooseLocale(preferredLanguages: ["de-AT", "en"]), "de")
 		XCTAssertEqual(EbVersification.locale, "de")
-		XCTAssertEqual(EbVersification.englishBookName("1. Mose"), "Genesis")
-		XCTAssertEqual(EbVersification.englishBookName("Nothing"), "Nothing")
 		XCTAssertEqual(EbVersification.books("KJV").first?.name, "1. Mose")
-		XCTAssertEqual(EbVersification.verseReferences(forPassage: "Joh 3:16", versification: "KJV"), ["Johannes 3:16"])
+		let john = EbVersification.verses(inReference: "Joh 3:16")
+		XCTAssertEqual(john.map(\.text) + john.map(\.englishText), ["Johannes 3:16", "John 3:16"])
 		XCTAssertEqual(EbVersification.chooseLocale(preferredLanguages: ["xx"]), "en")
 		XCTAssertNil(EbVersification.locale)
 		XCTAssertEqual(EbVersification.books("KJV").first?.name, "Genesis")
@@ -252,6 +308,14 @@ final class EbLibraryTests: XCTestCase {
 		}
 		tar += Data(count: 1024)
 		var files = ["https://example.org/sword/mods.d.tar.gz": try Tar.gzip(tar)]
+		files["https://example.org/Scriptures/translations.csv"] = Data("""
+			translationId,downloadable,title,languageCode,languageName,languageNameInEnglish,Redistributable,UpdateDate,OTbooks,textDirection
+			grcx,True,Greek,grc,Ἑλληνικά,Ancient Greek,True,2026-12-02,39,ltr
+			deu2,True,Zweite,deu,Deutsch,"German, Standard",False,2026-12-01,0,ltr
+			deu1,True,erste,deu,Deutsch,"German, Standard",True,2026-12-01,0,ltr
+			zzz1,True,Other,xyzzy,Xyz,Xyzzyish,True,2026-12-01,0,rtl
+
+			""".utf8)
 		let folder = Self.fixtures.appendingPathComponent("modules/texts/kjvzip")
 		var listing = "<html><body><pre>"
 		for file in try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() {
@@ -272,8 +336,7 @@ final class EbLibraryTests: XCTestCase {
 		                                               fetcher: URLSessionFetcher(configuration: configuration),
 		                                               status: { _, total, done in statuses.append((total, done)) }))
 		XCTAssertFalse(installer.sources.isEmpty, "the default sources")
-		let source = EbInstallManager.Source(caption: "Test", type: "HTTPS", host: "example.org", directory: "/sword/", uid: "test",
-		                                     packagePreference: false)
+		let source = EbSource(caption: "Test", type: "HTTPS", host: "example.org", directory: "/sword/", uid: "test", packagePreference: false)
 		XCTAssertTrue(installer.add(source))
 		XCTAssertFalse(installer.add(source))
 		XCTAssertEqual(installer.sources.first { $0.caption == "Test" }?.host, "example.org")
@@ -286,26 +349,27 @@ final class EbLibraryTests: XCTestCase {
 		let empty = root.appendingPathComponent("empty")
 		try FileManager.default.createDirectory(at: empty.appendingPathComponent("mods.d"), withIntermediateDirectories: true)
 		let target = try XCTUnwrap(EbLibrary(path: empty.path, observesChanges: false))
-		let offered = installer.modules(sourceCaption: "Test", comparedWith: target)
-		let kjv = try XCTUnwrap(offered.first { $0.name == "KJVZip" })
+		XCTAssertNil(installer.offered(sourceCaption: "Missing", comparedWith: target))
+		let offered = try XCTUnwrap(installer.offered(sourceCaption: "Test", comparedWith: target, locale: Locale(identifier: "de")))
+		XCTAssertEqual(offered.map(\.kind), [.bible, .dictionary])
+		let english = try XCTUnwrap(offered.first?.languages.first)
+		XCTAssertEqual([english.code, english.name, english.ownName], ["en", "Englisch", "English"])
+		let kjv = try XCTUnwrap(english.works.first { $0.info.name == "KJVZip" })
 		XCTAssertEqual(kjv.status, .new)
 		XCTAssertEqual(kjv.info.kind, .bible)
-		XCTAssertNil(kjv.info.category)
-		XCTAssertEqual(kjv.category, "Biblical Texts", "with no Category, the type, as SWORD gave it")
-		XCTAssertEqual(installer.modules(sourceCaption: "Test", comparedWith: library).first { $0.name == "KJVZip" }?.status, .same)
-
-		let facts = installer.withRemoteFacts(module: "KJVZip", sourceCaption: "Test", library: target) {
-			(markup: $0.config("SourceType"), compress: $0.config("CompressType"), locked: $0.locked)
+		XCTAssertEqual(installer.offeredModule("KJVZip", sourceCaption: "Test", comparedWith: target), kjv)
+		XCTAssertEqual(installer.offeredModule("KJVZip", sourceCaption: "Test", comparedWith: library)?.status, .same)
+		XCTAssertNil(installer.offeredModule("Nope", sourceCaption: "Test", comparedWith: target))
+		XCTAssertEqual(installer.offeredConfigEntry("SourceType", module: "KJVZip", sourceCaption: "Test"), "OSIS")
+		XCTAssertNil(installer.offeredConfigEntry("NoSuchKey", module: "KJVZip", sourceCaption: "Test"))
+		XCTAssertEqual(installer.offeredAbout(module: "KJVZip", sourceCaption: "Test").first?.text, "KJVZip")
+		func status() -> EbOfferedModule.Status? {
+			installer.offeredModule("KJVZip", sourceCaption: "Test", comparedWith: target)?.status
 		}
-		XCTAssertEqual(facts?.markup, "OSIS")
-		XCTAssertEqual(facts?.compress, "ZIP")
-		XCTAssertEqual(facts?.locked, false)
-		XCTAssertNil(installer.withRemoteFacts(module: "Nope", sourceCaption: "Test", library: target) { $0.info })
-		XCTAssertEqual(installer.aboutFields(forRemoteModule: "KJVZip", sourceCaption: "Test", currentVersion: nil).first?["text"] as? String, "KJVZip")
 
 		XCTAssertEqual(installer.install(module: "KJVZip", sourceCaption: "Test", into: target), 0)
-		XCTAssertTrue(try XCTUnwrap(target.strippedText(forModule: "KJVZip", key: "John 3:16")).hasPrefix("For God so loved"))
-		XCTAssertEqual(installer.modules(sourceCaption: "Test", comparedWith: target).first { $0.name == "KJVZip" }?.status, .same)
+		XCTAssertTrue(try XCTUnwrap(target.passage(forModule: "KJVZip", reference: "John 3:16")?.first).text.hasPrefix("For God so loved"))
+		XCTAssertEqual(status(), .same)
 		XCTAssertNotEqual(installer.install(module: "Nope", sourceCaption: "Test", into: target), 0)
 		XCTAssertEqual(installer.uninstall(module: "KJVZip", from: target), 0)
 		XCTAssertNil(target.info(forModule: "KJVZip"))
@@ -313,7 +377,27 @@ final class EbLibraryTests: XCTestCase {
 		XCTAssertTrue(installer.remove(caption: "Test"))
 		XCTAssertFalse(installer.remove(caption: "Test"))
 		XCTAssertEqual(installer.refresh(sourceCaption: "Missing"), -10, "SWORD's code for a source it does not have")
-		XCTAssertFalse(EbInstallManager.usfmRepositories().isEmpty)
+
+		// the USFM Bibles a repository lists, by language in the reader's order
+		let ebible = try XCTUnwrap(EbInstallManager.usfmRepositories().first)
+		XCTAssertEqual(ebible.downloadURL(id: "deu1")?.absoluteString, "https://ebible.org/Scriptures/deu1_usfm.zip")
+		XCTAssertEqual(ebible.detailsURL(id: "deu1")?.absoluteString, "https://ebible.org/Scriptures/details.php?id=deu1")
+		let repository = EbUsfmRepository(id: "test", caption: "Test", format: "usfm", homepage: nil,
+		                                  catalogue: "https://example.org/Scriptures/translations.csv",
+		                                  download: "https://example.org/Scriptures/{id}_usfm.zip", details: nil)
+		XCTAssertNil(repository.detailsURL(id: "deu1"))
+		let languages = try installer.usfmCatalogue(repository: repository, locale: Locale(identifier: "de"))
+		XCTAssertEqual(languages.map(\.code), ["grc", "de", "xyzzy"])
+		XCTAssertEqual(languages.map(\.name), ["Altgriechisch", "Deutsch", "Xyzzyish"])
+		XCTAssertEqual(languages.map(\.ownName), ["Ἑλληνικά", "Deutsch", "Xyz"])
+		XCTAssertEqual(languages[1].works.map(\.id), ["deu1", "deu2"])
+		let record = languages[0].works[0]
+		XCTAssertEqual([record.languageCode, record.updateDate, record.repositoryID], ["grc", "2026-12-02", "test"])
+		XCTAssertEqual(record.oldTestamentBooks, 39)
+		XCTAssertTrue(languages[2].works[0].rightToLeft)
+		XCTAssertThrowsError(try installer.installUsfm(repository: repository, record: record, into: library), "its download is not there") {
+			XCTAssertEqual(($0 as? EbError)?.httpStatus, 404)
+		}
 	}
 }
 

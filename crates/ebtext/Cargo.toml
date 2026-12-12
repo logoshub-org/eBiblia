@@ -8,7 +8,7 @@ description = "eBiblia's plain text of a module's markup: a port of ScriptureVie
 publish = false
 
 [dependencies]
-ebversification = { path = "../ebversification" }   # Paratext's books and versifications, for USFM Bibles
+ebversification = { path = "../ebversification" }   # the books, and the versifications, for USFM Bibles
 flate2 = "1"   # a USFM Bible's books kept gzipped (usfm_files); default backend miniz_oxide: pure Rust (MIT/Apache-2.0)
 
 [dev-dependencies]

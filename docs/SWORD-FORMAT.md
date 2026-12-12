@@ -383,9 +383,26 @@ twice, the last counts. English has no file. **App:** SwordKit chose the locale 
 first SWORD has, by its whole name or the part before an underscore.
 
 **Finding a book.** What is typed, trimmed of white space and a final dot, in capitals, is looked up as the beginning of
-an abbreviation: the locale's `[Book Abbrevs]` in order, then SWORD's English ones (509, in alphabetical order: "1 KG"
-finds "1 KGDMS", 1 Samuel, before "1 KGS"). The first that begins so names the book; if the system lacks it, the
-reference names nothing.
+an abbreviation: the locale's `[Book Abbrevs]` and SWORD's English ones (509) together, in order of their bytes, an entry
+of the locale's replacing the English one of the same key. The first that begins so and names a book the system has is the
+book ("1 KG" finds "1 KGDMS", 1 Samuel, before "1 KGS"); if the system has none of the books they name, the reference
+names nothing. The books' names are found only as entries of these lists.
+
+**Quirk:** SWORD finds an entry that is not all in capitals only when it is typed exactly so: "MEZMURLAR" names nothing in
+its Turkish, where "Mezmurlar" is Psalms. eBiblia finds it however it is typed.
+
+**Quirk:** some of the names SWORD writes it does not read back: 161 of the 4,560 (57 locales, the KJVA's 80 books) with
+"1:1" after them, where a name has a hyphen ("Hakim-hakim", Judges in Indonesian), a bracket, or a number at its end
+("Petri I", 1 Peter in Latin), or the locale's list lacks it. eBiblia reads a book's full name, in the locale or in
+English, as that book, unless a longer run of words begins an abbreviation. A name that ends in a number ("Petri I", shown
+as "Petri 1") is read so where a space or nothing follows it ("Petri 1 2:3").
+
+**Quirk:** a single letter after a number or a word is read by rules of SWORD's own ("1 S 1:1" is its Sirach 51:30 in the
+KJVA). eBiblia looks it up like anything else: 1 Samuel.
+
+**App:** eBiblia shows a name with its Roman numeral as a digit where the numeral is a word of its own ("III John" is "3
+John", "IV Maccabees" "4 Maccabees", "Petri I" "Petri 1"), and "Revelation of John" as "Revelation" (`display_name`). It
+reads a name in either form.
 
 **Reading a reference.** As SWORD's `parseVerseList` with ranges expanded (as SwordKit called it, with "Gen 1:1" as the
 place to start from):
@@ -398,13 +415,20 @@ place to start from):
 - A range (`-`) ends at a number read the same way, at chapter:verse, or at another book's chapter and verse ("Gen
   50:26-Exod 1:3"). An end before the start is the start alone. `ff` straight after a verse runs to the end of its
   chapter, `f` one verse on.
+- A letter straight after a verse is a part of it, read as the verse ("Acts 5:21b-24"). A `:` or `.` with no number after it
+  is punctuation ("Isa 53:5-6."). **Quirk:** SWORD reads a full stop and a space as a chapter's mark even after a verse, or
+  before a book ("Isa 53:5-6. 8", "Isa 53. 1 Cor 2"). eBiblia takes it for the end of a sentence.
+- **Quirk:** numbers before any book are read from Genesis 1:1 ("3:16" is Genesis 3:16) when SWORD is given no place to
+  start from. eBiblia reads them in the book the reference is written in, when it is told (a commentary's "24:2-4; Jud 6:17",
+  as TSK writes them), and otherwise as nothing.
 - **Quirk:** a chapter or verse past the end runs on into the next chapters and books ("Gen 1:32" is Genesis 2:1, "Ps
   151" in the KJV Proverbs 1, "John 21:25-26" ends in Acts 1:1), and the next number reads from where it landed; verse 0
   steps back to the verse before, chapter 0 to the chapter before; past the end of the system, its last verse. eBiblia
   reads nothing past the end, holds a range to its chapter or book, and reads verse 0 as the chapter's heading (entry 0,
   a psalm's title: BSB links to them as `Ps.120.0`).
 - **Quirk:** in a book of one chapter a lone number is a chapter, so "Jude 3" runs on to Revelation 2. eBiblia reads a
-  number above 1 there as a verse ("Jude 1" stays the chapter).
+  number above 1 there as a verse ("Jude 1" stays the chapter), and 1 too where a range or a list goes on from it ("Jude
+  1-4", "Jude 1, 3").
 - **Quirk:** an OSIS grain (`Rom.6.23!a`) makes the verse its chapter, and on a range's end the chapter's end. eBiblia
   reads the verse.
 - **Quirk:** numbers either side of a space are joined ("1 1:1" is Genesis 11:1; in "Joh 2:24,25 21:17" verse 2521 runs on
@@ -414,6 +438,18 @@ place to start from):
   ("see John 3:16", "cf. John 3:16", "Gospel of Matthew 2:1", "John see 3:16") loses the reference, and what follows
   reads on from the reference before it ("Gen 1:1; see Matt 2:1-3" is Genesis 1:1-3). eBiblia passes over such a word,
   and in its reading as SWORD's too (`verses_as_sword`): none of the corpus modules' 42,062 references has one.
+
+**In a USFM Bible** (eBible.org's; not SWORD's) references are in the Bible's own language: `\xt` in a note, `\r` and `\sr`
+under a heading, and `\ref words|TARGET\ref*`, whose target has the book's code ("JHN 1:1-5"). eBiblia reads them the same
+way in the Bible's own books and verses, finding a book first by the Bible's names for it (`\toc3`, `\toc2`, `\toc1`, its
+code), whole, or by a beginning only one book has. A `\ref` in a note has no place in the text to link from: its target is
+one of the note's references, as a `\xt` is (BSB 1 Corinthians 5:13, `\ref 17:7|DEU 17:7\ref*`). The BSB has had targets
+that lost their book (`\ref Song of Solomon 1:1–17|1:1-17\ref*`); the link is then to the reference in its words.
+
+A book's USFM code in capitals ("JUD 1:3", "JUD.1.3") is that book and no other: in a Bible without Jude it names nothing,
+though "Jud" begins Judges. The one exception is a Bible that writes its own name for another book so. In a SWORD module this
+holds for the books outside the 66 only ("PSS 1:1", the Psalms of Solomon), as the 66's codes are abbreviations there; none of
+the corpus modules' references has one. "PS2 1:1" is Psalm 151, "PS2:1" Psalm 2.
 
 ## 10. Repositories and installing
 

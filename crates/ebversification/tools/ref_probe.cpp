@@ -12,7 +12,7 @@
 //        target/ref_probe <locales.d folder> <locale> <versification> --osis < references
 //
 // For each line of input: "ref <the line>", then "verse <key text>" for each verse it expands to, then "osis <OSIS
-// reference of each element, unexpanded>"; with --osis, "verse <OSIS id>" and no osis line. With --books: "book <OSIS id> <name in the locale> <preferred abbreviation>".
+// reference of each element, unexpanded>"; with --osis, "verse <OSIS id>" and no osis line. With --books: "book <OSIS id> <name in the locale>\t<preferred abbreviation>".
 
 #include <localemgr.h>
 #include <listkey.h>
@@ -35,7 +35,7 @@ int main(int argc, char **argv) {
 			if (parser.getBook() != last || parser.getTestament() * 1000 + parser.getBook() != last) {
 				int id = parser.getTestament() * 1000 + parser.getBook();
 				if (id != last) {
-					std::cout << "book " << parser.getOSISBookName() << " " << parser.getBookName() << " "
+					std::cout << "book " << parser.getOSISBookName() << " " << parser.getBookName() << "\t"
 					          << parser.getBookAbbrev() << "\n";
 					last = id;
 				}

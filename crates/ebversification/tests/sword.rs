@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Logos Hub Ltd
 
 //! Book names and preferred abbreviations in every locale, for every book of every versification, as SWORD 1.9 gives
-//! them (`tests/fixtures/books.txt`, made by `tools/make_fixtures.sh`). Offline.
+//! them, and the references it reads (`tests/fixtures`, made by `tools/make_fixtures.sh`). Offline.
 
 use std::collections::BTreeSet;
 
@@ -17,7 +17,7 @@ fn every_locales_names_and_abbreviations_are_swords() {
         for system in SYSTEMS {
             for book in system.books {
                 ours.insert(format!(
-                    "{} {} {} {}",
+                    "{} {} {}\t{}",
                     locale.name,
                     book.osis,
                     locale.book_name(book),
@@ -69,4 +69,47 @@ fn references_read_as_sword_reads_them() {
     }
     assert!(differ.is_empty(), "{} of {checked} differ:\n{}", differ.len(), differ[..differ.len().min(10)].join("\n"));
     assert_eq!(checked, 2956);
+}
+
+/// What is typed for a book, in every locale: the book SWORD finds (`tests/fixtures/book-lookup.txt`). A book's name in
+/// full is always that book, though SWORD misses some; the few others are named here.
+#[test]
+fn every_locales_books_are_found_as_sword_finds_them() {
+    use ebversification::{reference::verses, system, Locale};
+    // where SWORD's reading is an accident: of a hyphen (mt), a bracket (hu, ja), dots or small letters (bg, fi), and of
+    // entries not in capitals, which it finds only as they are written (az, lv)
+    const APART: [(&str, &[&str]); 8] = [
+        ("az", &["YƏH"]),
+        ("bg", &["Иис. Нав."]),
+        ("fi", &["1. ki", "2. ki"]),
+        ("hu", &["Eszt (kieg)"]),
+        ("ja", &["シラ書(集"]),
+        ("lv", &["Jon"]),
+        ("mt", &["It-T", "It-t", "L-E", "L-G", "L-Għ", "L-Għa", "L-I", "L-e", "L-i", "it-2", "l-1", "l-I"]),
+        // Jude's name in English, which SWORD reads as the beginning of Judecători, Judges
+        ("ro", &["Jude"]),
+    ];
+    let system = system(Some("KJVA")).unwrap();
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/book-lookup.txt")).unwrap();
+    let (mut checked, mut missed, mut apart, mut differ) = (0, 0, 0, Vec::new());
+    for line in text.lines().filter(|l| !l.starts_with('#')) {
+        let fields: Vec<&str> = line.split('\t').collect();
+        let (locale, typed, named, sword) = (fields[0], fields[1], fields[2], fields[3]);
+        let read = verses(&format!("{typed} 1:1"), system, Locale::named(locale).unwrap());
+        let ours = match read[..] {
+            [v] if (v.chapter, v.verse) == (1, 1) => v.book(system).osis,
+            _ => "-",
+        };
+        checked += 1;
+        if named != "-" && ours == named {
+            missed += (sword != named) as usize;
+        } else if APART.iter().any(|(l, all)| *l == locale && all.contains(&typed)) {
+            apart += 1;
+            assert_ne!(ours, sword, "{locale} {typed}: no longer apart");
+        } else if ours != sword {
+            differ.push(format!("{locale} {typed}: SWORD {sword}, ours {ours}"));
+        }
+    }
+    assert!(differ.is_empty(), "{} of {checked} differ:\n{}", differ.len(), differ[..differ.len().min(10)].join("\n"));
+    assert_eq!((checked, missed, apart), (15944, 161, 20));
 }

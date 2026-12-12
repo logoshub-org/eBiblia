@@ -24,7 +24,8 @@ data class EbModuleInfo(
     /** The list the apps show it in; null for one shown in none (a glossary, an essay, a general book). */
     val kind: EbModuleKind?,
     val category: String?,
-    val language: String?,
+    /** As [EbLanguage.code] writes it ("de"); "en" when the conf names none. */
+    val language: String,
     val version: String?,
     val sourceType: String?,
     /** "KJV" when the conf names none. */
@@ -41,6 +42,10 @@ data class EbModuleInfo(
     val declaresGreekAccents: Boolean,
     val declaresHebrewPoints: Boolean,
     val declaresCantillation: Boolean,
+    /** A devotional whose days are chapters to read ([EbLibrary.readingChapters]). */
+    val readingPlan: Boolean,
+    /** What it takes installed, in bytes, as its conf says. */
+    val installSize: Long?,
     /** A module the apps do not list (a utility one). */
     val utility: Boolean,
     /** Why eBiblia does not read it, or null. */
@@ -54,7 +59,7 @@ data class EbModuleInfo(
             type = o.text("type") ?: "",
             kind = o.text("kind")?.let { k -> EbModuleKind.entries.firstOrNull { it.json == k } },
             category = o.text("category"),
-            language = o.text("language"),
+            language = o.getString("language"),
             version = o.text("version"),
             sourceType = o.text("sourceType"),
             versification = o.text("versification") ?: "KJV",
@@ -67,6 +72,8 @@ data class EbModuleInfo(
             declaresGreekAccents = o.optBoolean("declaresGreekAccents"),
             declaresHebrewPoints = o.optBoolean("declaresHebrewPoints"),
             declaresCantillation = o.optBoolean("declaresCantillation"),
+            readingPlan = o.optBoolean("readingPlan"),
+            installSize = if (o.isNull("installSize")) null else o.getLong("installSize"),
             utility = o.optBoolean("utility"),
             refused = o.text("refused"),
         )
@@ -93,6 +100,16 @@ data class EbVerseText(
     val lastVerse: Int?,
     /** A psalm's canonical title. */
     val title: Boolean,
+    val text: String,
+)
+
+/** A verse of a passage, with its words ([EbLibrary.passage]). */
+data class EbPassageVerse(
+    /** Where it is; a bridge is at its first verse, and named whole ("John 3:16-17"). */
+    val verse: EbVerse,
+    /** The last verse of a bridge, or null. */
+    val lastVerse: Int?,
+    /** The words alone (no headings, notes or markers). */
     val text: String,
 )
 
@@ -131,46 +148,81 @@ data class EbAboutField(
     }
 }
 
-/** An installed USFM Bible: [name] is its folder's, the name it is read, searched and removed by. */
-data class EbUsfmBible(
-    val name: String,
+/** A USFM Bible as its repository's catalogue describes it. */
+data class EbUsfmRecord(
+    /** The repository's id for it, which names its download and its folder ("eng-kjv2006"). */
+    val id: String,
+    /** As the repository writes it ("deu"); [EbLanguage] names it. */
+    val languageCode: String,
+    /** The language in itself ("Deutsch"), as the repository says. */
+    val languageName: String,
+    /** In English ("German, Standard"). */
+    val languageNameInEnglish: String,
     val title: String,
-    val shortName: String?,
-    val folder: String,
-    /** Its catalogue record (JSON, the apps' EBUSFMTranslation keys). */
-    val record: String,
+    val shortTitle: String,
+    val description: String,
+    val copyright: String,
+    /** Its licence allows passing it on. */
+    val redistributable: Boolean,
+    /** "2026-12-02". */
+    val updateDate: String,
+    val oldTestamentBooks: Int,
+    val newTestamentBooks: Int,
+    val deuterocanonBooks: Int,
+    val rightToLeft: Boolean,
+    /** A versification chosen for it (one of `EbVersification.systems`), or null: the nearest to its books. */
+    val chosenVersification: String? = null,
+    /** The repository it came from; null for a Bible installed before this was recorded (eBible.org's). */
+    val repositoryID: String? = null,
 ) {
+    internal fun json(): String = JSONObject().apply {
+        put("id", id); put("languageCode", languageCode); put("languageName", languageName)
+        put("languageNameInEnglish", languageNameInEnglish); put("title", title); put("shortTitle", shortTitle)
+        put("description", description); put("copyright", copyright); put("redistributable", redistributable)
+        put("updateDate", updateDate); put("oldTestamentBooks", oldTestamentBooks); put("newTestamentBooks", newTestamentBooks)
+        put("deuterocanonBooks", deuterocanonBooks); put("rightToLeft", rightToLeft)
+        // left out when null
+        putOpt("chosenVersification", chosenVersification); putOpt("repositoryID", repositoryID)
+    }.toString()
+
     internal companion object {
-        fun of(o: JSONObject) = EbUsfmBible(
-            o.getString("name"), o.text("title") ?: o.getString("name"), o.text("shortName"), o.text("folder") ?: "",
-            o.opt("record")?.toString() ?: "null")
+        fun of(o: JSONObject) = EbUsfmRecord(
+            o.getString("id"), o.getString("languageCode"), o.getString("languageName"), o.getString("languageNameInEnglish"),
+            o.getString("title"), o.getString("shortTitle"), o.getString("description"), o.getString("copyright"),
+            o.getBoolean("redistributable"), o.getString("updateDate"), o.getInt("oldTestamentBooks"), o.getInt("newTestamentBooks"),
+            o.getInt("deuterocanonBooks"), o.getBoolean("rightToLeft"), o.text("chosenVersification"), o.text("repositoryID"))
     }
 }
 
-enum class EbSearchRange { ALL, OLD_TESTAMENT, NEW_TESTAMENT, BOOK }
-
-/** A verse a search found. */
-data class EbSearchHit(
-    /** The book's OSIS id ("John"). */
-    val book: String,
-    val chapter: Int,
-    /** For a title, the verse it stands before. */
-    val verse: Int,
-    /** The last verse of a bridge, or null. */
-    val lastVerse: Int?,
-    /** A psalm's canonical title. */
-    val title: Boolean,
-    /** The verse as SWORD's search wrote it, in [EbVersification.locale] ("John 3:16", "3 John 1:2"). */
-    val key: String,
-)
-
-class EbSearchResult(val hits: List<EbSearchHit>) {
-    /** The hits as SWORD's search wrote them. */
-    val keys: List<String> get() = hits.map { it.key }
+/** An installed USFM Bible: [name] is its folder's, the name it is read, searched and removed by; [record] its catalogue's
+ *  record of it. */
+data class EbUsfmBible(
+    val name: String,
+    val title: String,
+    val shortName: String,
+    val folder: String,
+    val record: EbUsfmRecord,
+) {
+    internal companion object {
+        fun of(o: JSONObject) = EbUsfmBible(
+            o.getString("name"), o.getString("title"), o.getString("shortName"), o.getString("folder"),
+            EbUsfmRecord.of(o.getJSONObject("record")))
+    }
 }
 
-/** "Did you mean …?": a word of the query the index lacks, and its closest words. */
-data class EbSuggestion(val word: String, val candidates: List<String>)
+/** Where a Strong's number or a morphology code is explained ([EbLibrary.lexicon]). */
+data class EbLexiconEntry(
+    /** The number or code as it is shown: "H7225", "N-NSF". Bare digits are a Greek number. */
+    val title: String,
+    /** The feature of the modules that explain it: "GreekDef", "HebrewDef", "GreekParse" or "HebrewParse"; null when no module
+     *  explains its kind (Strong's tense numbers). */
+    val feature: String?,
+    /** The installed lexicons looked in: none when none of the kind is installed. */
+    val modules: List<String>,
+    /** The first that has it, and its [key] there; null when none has. */
+    val module: String?,
+    val key: String?,
+)
 
 /**
  * The installed SWORD modules (in [path]: mods.d and modules) and USFM Bibles (in [usfmFolder]), read through eBiblia, with
@@ -233,6 +285,9 @@ class EbLibrary(val path: String, val usfmFolder: String? = null, val indexFolde
 
     /** The modules of a kind, by name: the apps' lists. */
     fun modules(kind: EbModuleKind): List<EbModuleInfo> = modules().filter { it.kind == kind }
+
+    /** The modules that declare a feature ("GreekDef", "HebrewDef", "GreekParse"), by name. */
+    fun modulesWithFeature(feature: String): List<EbModuleInfo> = modules().filter { hasFeature(it.name, feature) }
 
     /** The installed USFM Bibles, by title. */
     fun usfmBibles(): List<EbUsfmBible> = (call { EbNative.libraryUsfmBibles(it).json() } as? JSONArray).objects().map(EbUsfmBible::of)
@@ -308,12 +363,19 @@ class EbLibrary(val path: String, val usfmFolder: String? = null, val indexFolde
         }
     }
 
-    /** The plain text of one verse ("John 3:16", "Gen.1.1", or as the locale writes it), the words alone; null when the module
-     *  has none. A verse inside a bridge has the bridge's text. */
-    fun readStripped(name: String, key: String): String? {
-        val place = place(name, key) ?: return null
-        val verses = verseTexts(name, place.book, place.chapter) ?: return null
-        return verses.firstOrNull { !it.title && place.verse in it.verse..(it.lastVerse ?: it.verse) }?.text
+    /** The verses a [reference] names in a Bible or commentary (SWORD's or USFM), each with its words alone, in the reference's
+     *  order: one verse, or a whole list ("Ps 2:1; 3:4-6, 8; Mt 5:3", "Gen.1.1 Gen.1.2"). It is read in the work's own books, named
+     *  in [EbVersification.locale] or in English, and in a USFM Bible also as that Bible names them. [from] is where the reference
+     *  is written ("Judges 6:17"), for one that begins with no book ("8:2; 1Sa 14:9"). A verse the work has no words for is left
+     *  out; at most [limit] are given. Null when there is no such Bible or commentary, or it cannot be read. */
+    fun passage(name: String, reference: String, from: String? = null, limit: Int? = null): List<EbPassageVerse>? {
+        val found = call {
+            EbNative.libraryPassage(it, name, reference, from, limit?.coerceAtLeast(1) ?: 0, EbVersification.locale).json()
+        } as? JSONArray ?: return null
+        return found.objects().map {
+            EbPassageVerse(EbVerse.from(it.getJSONObject("verse")), if (it.isNull("lastVerse")) null else it.getInt("lastVerse"),
+                it.getString("text"))
+        }
     }
 
     /** An entry of a dictionary-like module, found as SWORD finds it (case aside; Strong's numbers with or without their
@@ -323,15 +385,30 @@ class EbLibrary(val path: String, val usfmFolder: String? = null, val indexFolde
         return entry.getString("key") to entry.getString("text")
     }
 
-    /** Every key of a dictionary, in the module's order. */
-    fun dictionaryKeys(name: String): List<String> {
-        val table = call { EbTable(EbNative.libraryKeys(it, name)) } ?: return emptyList()
+    /** The keys of a dictionary, in the module's order, as they are shown ("Aaron", "03588", "N-NSF"): with [matching], those that
+     *  hold it, case and accents aside. Every call that takes a key takes one of these. */
+    fun dictionaryKeys(name: String, matching: String? = null): List<String> {
+        val table = call { EbTable(EbNative.libraryKeys(it, name, matching)) } ?: return emptyList()
         return (0 until table.rows).map { table.string(it, Eb.KEY_TEXT) }
+    }
+
+    /** What a dictionary's key stands for, to show beside it in a list: the word a Strong's number ("03588") numbers, or the first
+     *  line of what a module of morphology codes says of a code, whole. Null for any other key. It reads the entry, so ask only for
+     *  the keys on screen. */
+    fun keyMeaning(name: String, key: String): String? = call { EbNative.libraryKeyMeaning(it, name, key).json() } as? String
+
+    /** The installed lexicon that explains a Strong's number or a morphology code, given as a text's word carries it
+     *  ("strong:H7225", "G3056", "robinson:N-NSF"): its entry is [entryText]'s, of the module and key found. [preferred] are looked
+     *  in first (the reader's choice, the app's own), then every other lexicon of the kind. Null for a token that is neither. */
+    fun lexicon(token: String, preferred: List<String> = emptyList()): EbLexiconEntry? {
+        val found = call { EbNative.libraryLexicon(it, token, JSONArray(preferred).toString()).json() } as? JSONObject ?: return null
+        return EbLexiconEntry(found.getString("title"), found.text("feature"), found.optJSONArray("modules").strings(), found.text("module"),
+            found.text("key"))
     }
 
     /** Where a reference points in the module's versification: its first verse. */
     private fun place(name: String, reference: String): EbVerse? =
-        EbVersification.verses(reference, info(name)?.versification ?: "").firstOrNull()
+        EbVersification.verses(reference, info(name)?.versification).firstOrNull()
 
     // ---- Texts for the reader (encoded text: bytes ScriptureViewer's `ScriptureText(encoded)` reads)
 
@@ -379,6 +456,26 @@ class EbLibrary(val path: String, val usfmFolder: String? = null, val indexFolde
     fun usfmBible(name: String): EbUsfmBibleInfo? =
         (call { EbNative.libraryUsfmBible(it, name).json() } as? JSONObject)?.let(EbUsfmBibleInfo::of)
 
+    /** The chapter [by] chapters on from a reference's ("John 3"; -1 the one before, 0 the chapter itself) in a Bible's or
+     *  commentary's books, across their boundaries and over the chapters a USFM Bible lacks. The reference may name its book in
+     *  [EbVersification.locale], in English or by its OSIS id. Null past either end, and when the work has no such book. */
+    fun step(name: String, reference: String, by: Int): EbWorkChapter? {
+        val found = call { EbNative.libraryStep(it, name, reference, by, EbVersification.locale).json() } as? JSONObject ?: return null
+        return EbWorkChapter.of(found)
+    }
+
+    /** The chapters of a Bible or commentary a [reference] names ("Genesis 4-7", "Ps 1; 3:2"), each once, in the order it names
+     *  them; read as [passage] reads it. */
+    fun chapters(name: String, reference: String): List<EbWorkChapter> =
+        (call { EbNative.libraryChapters(it, name, reference, EbVersification.locale).json() } as? JSONArray).objects().map(EbWorkChapter::of)
+
+    /** The chapters of [bible] a reading plan's day ([key], "11.10") sends the reader to, each once, in order; empty when its entry
+     *  names none. Null when there is no such plan, day or Bible. */
+    fun readingChapters(plan: String, key: String, bible: String): List<EbWorkChapter>? {
+        val found = call { EbNative.libraryReading(it, plan, key, bible, EbVersification.locale).json() } as? JSONArray ?: return null
+        return found.objects().map(EbWorkChapter::of)
+    }
+
     // ---- About
 
     /** The module's About page: its fields as the library works them out. */
@@ -393,31 +490,39 @@ class EbLibrary(val path: String, val usfmFolder: String? = null, val indexFolde
     /** The bytes its current search index takes, or null when it has none. */
     fun searchIndexSize(name: String): Long? = (call { EbNative.libraryIndexSize(it, name).json() } as? Number)?.toLong()
 
-    /**
-     * Searches a Bible or commentary with a query as the apps' search sheets write it (&& all, || any, "a phrase", word* a
-     * prefix, lemma:G25 a Strong's number). [bookReference] is the book for [EbSearchRange.BOOK] ("John 3" searches John). The
-     * range and keys are read in [versification] (the module's own when empty). Null when it fails: no such module, not
-     * searchable, or no index (build it first).
-     */
-    fun search(
-        name: String, term: String, range: EbSearchRange = EbSearchRange.ALL, bookReference: String = "", versification: String = "",
-    ): EbSearchResult? {
-        val system = versification.ifEmpty { info(name)?.versification ?: "KJV" }
+    /** Searches a Bible or commentary: the verses found, in the work's order; a psalm's title only when its verse is not found
+     *  too. Null when it fails: no such module, not searchable, no index (build it first), or a range's book it does not have. */
+    fun search(name: String, search: EbSearch, range: EbSearchRange = EbSearchRange.All): List<EbSearchHit>? {
         val (kind, book) = when (range) {
-            EbSearchRange.ALL -> Eb.RANGE_ALL to null
-            EbSearchRange.OLD_TESTAMENT -> Eb.RANGE_OLD_TESTAMENT to null
-            EbSearchRange.NEW_TESTAMENT -> Eb.RANGE_NEW_TESTAMENT to null
-            EbSearchRange.BOOK -> Eb.RANGE_BOOK to (EbVersification.verses(bookReference, system).firstOrNull()?.book ?: return null)
+            EbSearchRange.All -> Eb.RANGE_ALL to null
+            EbSearchRange.OldTestament -> Eb.RANGE_OLD_TESTAMENT to null
+            EbSearchRange.NewTestament -> Eb.RANGE_NEW_TESTAMENT to null
+            is EbSearchRange.Book -> Eb.RANGE_BOOK to range.reference
         }
-        val table = call { EbTable(EbNative.librarySearch(it, name, term, kind, book)) } ?: return null
-        val names = EbVersification.books(system).associate { it.osis to it.displayName }
-        return EbSearchResult((0 until table.rows).map { row ->
-            val osis = table.string(row, Eb.HIT_BOOK)
-            val chapter = table.cell(row, Eb.HIT_CHAPTER)
-            val verse = table.cell(row, Eb.HIT_VERSE)
-            EbSearchHit(osis, chapter, verse, table.cell(row, Eb.HIT_LAST_VERSE).takeIf { it != 0 }, table.cell(row, Eb.HIT_TITLE) != 0,
-                "${names[osis] ?: osis} $chapter:$verse")
-        })
+        val table = call { EbTable(EbNative.librarySearch(it, name, search.text, search.how, kind, book, EbVersification.locale)) }
+            ?: return null
+        return (0 until table.rows).map { row ->
+            EbSearchHit(table.string(row, Eb.HIT_BOOK), table.cell(row, Eb.HIT_CHAPTER), table.cell(row, Eb.HIT_VERSE),
+                table.cell(row, Eb.HIT_LAST_VERSE).takeIf { it != 0 }, table.cell(row, Eb.HIT_TITLE) != 0,
+                table.string(row, Eb.HIT_TEXT), table.string(row, Eb.HIT_ENGLISH_TEXT))
+        }
+    }
+
+    /** Where the words a search finds are in a chapter's text, as [text] gives it for the same [options]: to mark them when a
+     *  result is opened. A word or its possessive, not a longer word; the whole of a word whose beginning was typed; a phrase
+     *  where its words follow one another; the words that carry a Strong's number. Nothing in headings and notes, which are not
+     *  searched. Empty when there is nothing to mark, or no such chapter. No index is needed. */
+    fun searchMarks(name: String, book: String, chapter: Int, options: EbTextOptions, search: EbSearch): List<EbTextRange> {
+        val table = call {
+            EbTable(EbNative.librarySearchMarks(it, name, book, chapter, options.bits, search.text, search.how))
+        } ?: return emptyList()
+        return (0 until table.rows).map { EbTextRange(table.cell(it, Eb.MARK_START), table.cell(it, Eb.MARK_LENGTH)) }
+    }
+
+    /** The marks in a chapter named by a reference ("John 3"), read as [text] reads it. */
+    fun searchMarks(name: String, reference: String, options: EbTextOptions, search: EbSearch): List<EbTextRange> {
+        val place = place(name, reference) ?: return emptyList()
+        return searchMarks(name, place.book, place.chapter, options, search)
     }
 
     /** Told the percentage of an index built so far. */
@@ -460,14 +565,16 @@ class EbLibrary(val path: String, val usfmFolder: String? = null, val indexFolde
         call { EbNative.libraryDeleteIndex(it, name) }
     }
 
-    /** "Did you mean …?": for each word of the query the index lacks, its closest words (at most [limit]). */
-    fun suggestions(name: String, query: String, limit: Int = 5): List<EbSuggestion> =
-        (call { EbNative.librarySuggestions(it, name, query, limit).json() } as? JSONArray).objects().map {
+    /** "Did you mean …?": for each whole word of a search the index lacks, its closest words (at most [limit]). */
+    fun suggestions(name: String, search: EbSearch, limit: Int = 5): List<EbSuggestion> =
+        (call { EbNative.librarySuggestions(it, name, search.text, search.how, limit).json() } as? JSONArray).objects().map {
             EbSuggestion(it.getString("word"), it.optJSONArray("candidates").strings())
         }
 
-    /** The query with the closest words put in for those the index lacks, or null when nothing is to change. */
-    fun didYouMean(name: String, query: String): String? = call { EbNative.libraryDidYouMean(it, name, query).json() } as? String
+    /** What was typed with the closest words put in for those the index lacks, the rest as it was, to search the same way; null
+     *  when nothing is to change. */
+    fun didYouMean(name: String, search: EbSearch): String? =
+        call { EbNative.libraryDidYouMean(it, name, search.text, search.how).json() } as? String
 }
 
 // ---- JSON as org.json reads it (Android's own)

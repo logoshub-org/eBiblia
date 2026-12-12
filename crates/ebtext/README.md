@@ -14,8 +14,9 @@ data (`tools/gen_unicode.swift`), so a character is classed as ScriptureViewer c
 - **`parse_chapter`**: a chapter's entries, repeated and empty entries left out as the reader leaves them out, then
   OSIS, GBF, ThML or plain by the conf's `SourceType`. One entry on its own (`osis::parse`, `gbf::parse`, …) for
   dictionaries.
-- **USFM Bibles** (`usfm::Bible::open`): the books by their `\id` in Paratext's order, each book's chapters, the Bible's
-  versification (`Settings.xml`, a `.vrs` file, or the best fit of Paratext's systems) and its features. A book file
+- **USFM Bibles** (`usfm::Bible::open`): the books by their `\id`, in the order of the numbers
+  their files' names begin with (the order of `ebversification::UsfmBook` when a file has none), each book's chapters, the
+  versification its verses are nearest to (or the one chosen for it) and its features. A book file
   is read plain (`.usfm`, `.sfm`) or gzipped (`.usfm.gz`, `.sfm.gz`). `usfm::Bible::compact` keeps a folder as eBiblia
   stores it: each book gzipped, and a summary (`ebiblia-books.txt`: the files and their sizes, each book's names,
   chapters and last verses, the features) that opens it without reading its books, used only while the folder's book
@@ -50,6 +51,11 @@ difference is a bug.
   `mse`, `s1e`–`s4e`, `ms2e`, `ms3e` at their own level (0.3.3: plain text, or level 1); `efe` is a note.
 - **`\nb` goes on in the paragraph before it**: the one open, or at a chapter's start the previous chapter's last
   (0.3.3: a paragraph with no role, closing the open one).
+- **An introduction's paragraphs after a verse are not the verse's** (`\ip` and the rest; an essay after a book's last
+  verse): shown, but the verse ends before them, so they are not searched or quoted as its words. Where the verse goes on
+  in a later paragraph it stays whole.
+- **A `\ref` in a note is one of the note's references**, as a `\xt` is, so its verses can be shown (0.3.3 kept its words
+  only). One whose target lost its book goes to the reference in its words.
 
 ## Checked
 
@@ -91,7 +97,7 @@ Locally:
 | `examples/decoder_parity.rs`, `tools/decoder_probe.swift` | The two sides of `parity_decoder.sh`: encoded here, decoded by ScriptureViewer |
 | `examples/encoded_fixtures.rs` | ScriptureViewer's encoded fixtures |
 | `tests/fixtures.rs`, `tests/support`, `tests/fixtures` | The fixtures (`.raw`) and their accepted reading (`.dump`) |
-| `tests/corpus.rs` | Every corpus module and USFM Bible against the accepted reading saved in the corpus |
+| `tests/corpus.rs` | Every corpus module and USFM Bible against the accepted reading saved in the corpus; every reference its USFM Bibles make, read in their own books |
 | `tools/parity_decoder.sh`, `tools/parity_stripped.sh`, `tools/sort_stripped.py`, `tools/make_fixtures.sh` | The comparisons and the fixtures |
 
 ## Commands

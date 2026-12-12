@@ -119,7 +119,7 @@ fn usfm(args: &[String]) {
         Some(_) => folder_name[..folder_name.len() - 5].to_string(),
         None => folder_name.clone(),
     };
-    let (versification, _) = bible.versification(None);
+    let versification = bible.versification(None);
     let mut out = Out::new(&args[3], args);
     for file in &bible.books {
         let book = bible.book(file);
@@ -127,7 +127,7 @@ fn usfm(args: &[String]) {
             let parsed = book.as_ref().and_then(|b| b.chapter(chapter)).map(|mut parsed| {
                 parsed.full.identity = Some(PassageIdentity {
                     work: name.clone(),
-                    versification: versification.name.clone(),
+                    versification: versification.name.into(),
                     book: file.book.osis.to_string(),
                     chapter: Some(chapter),
                 });

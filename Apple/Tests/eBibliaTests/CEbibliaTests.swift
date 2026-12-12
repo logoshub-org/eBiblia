@@ -44,7 +44,7 @@ final class CEbibliaTests: XCTestCase {
 		let sixteen = (0..<chapter.rows).first { chapter.cell($0, EB_CHAPTER_VERSE) == 16 }!
 		XCTAssertTrue(chapter.string(sixteen, EB_CHAPTER_TEXT).contains(">loved</w>"))
 		XCTAssertEqual(chapter.cell(sixteen, EB_CHAPTER_LINKED), 0)
-		let keys = try EbCall.table { eb_library_keys(library, "DictZip", $0) }
+		let keys = try EbCall.table { eb_library_keys(library, "DictZip", nil, $0) }
 		XCTAssertGreaterThan(keys.rows, 0)
 		let entry = try EbCall.object { eb_library_entry(library, "DictZip", keys.string(0, EB_KEY_TEXT), $0) } as! [String: Any]
 		XCTAssertEqual(entry["key"] as? String, keys.string(0, EB_KEY_TEXT))
@@ -52,7 +52,7 @@ final class CEbibliaTests: XCTestCase {
 		let row = (0..<verses.rows).first { verses.cell($0, EB_VERSE_VERSE) == 16 }!
 		XCTAssertTrue(verses.string(row, EB_VERSE_TEXT).hasPrefix("For God so loved the world"))
 		let verse = try EbCall.object { eb_verses("III John 2", nil, nil, $0) } as! [[String: Any]]
-		XCTAssertEqual(verse.first?["displayText"] as? String, "3 John 1:2")
+		XCTAssertEqual(verse.first?["text"] as? String, "3 John 1:2")
 	}
 
 	func testFailuresThrow() throws {
@@ -73,13 +73,13 @@ final class CEbibliaTests: XCTestCase {
 		let progress = EbProgressHandler(report: { reports.append(($0, $1)) })
 		_ = try progress.with { p in try EbCall.json { eb_library_build_index(library, "KJVZip", p, $0) } }
 		XCTAssertEqual(reports.last?.0, reports.last?.1)
-		let hits = try EbCall.table { eb_library_search(library, "KJVZip", "\"God so loved\"", EB_RANGE_ALL, nil, $0) }
+		let hits = try EbCall.table { eb_library_search(library, "KJVZip", "\"God so loved\"", 0, EB_RANGE_ALL, nil, nil, $0) }
 		XCTAssertEqual(hits.rows, 1)
 		XCTAssertEqual(hits.string(0, EB_HIT_BOOK), "John")
 		XCTAssertEqual(hits.cell(0, EB_HIT_CHAPTER), 3)
 		XCTAssertEqual(hits.cell(0, EB_HIT_VERSE), 16)
 		XCTAssertEqual(hits.cell(0, EB_HIT_TITLE), 0)
-		XCTAssertThrowsError(try EbCall.table { eb_library_search(library, "DictZip", "God", EB_RANGE_ALL, nil, $0) }) {
+		XCTAssertThrowsError(try EbCall.table { eb_library_search(library, "DictZip", "God", 0, EB_RANGE_ALL, nil, nil, $0) }) {
 			XCTAssertEqual(($0 as! EbError).status, EB_ERR_UNSUPPORTED)
 		}
 	}
@@ -136,8 +136,9 @@ final class CEbibliaTests: XCTestCase {
 			#"{"id": "test", "caption": "Test", "format": "usfm", "catalogue": "https://example.org/\#(catalogue)", "download": "https://example.org/{id}_usfm.zip"}"#
 		}
 
-		let records = try EbCall.object { eb_installer_usfm_catalogue(installer, repository("translations.csv"), 1, nil, $0) } as! [[String: Any]]
-		XCTAssertEqual(records.first?["id"] as? String, "eng-sample")
+		let languages = try EbCall.object { eb_installer_usfm_catalogue(installer, repository("translations.csv"), 1, nil, $0) } as! [[String: Any]]
+		let bibles = languages.first?["bibles"] as? [[String: Any]]
+		XCTAssertEqual(bibles?.first?["id"] as? String, "eng-sample")
 		let size = try EbCall.object { eb_installer_usfm_size(installer, repository("translations.csv"), "eng-sample", $0) }
 		XCTAssertEqual(size as? Int, 1234)
 		XCTAssertEqual(Stub.requests.last?.httpMethod, "HEAD")

@@ -39,8 +39,8 @@ pub struct UsfmRecord {
     pub new_testament_books: i64,
     pub deuterocanon_books: i64,
     pub right_to_left: bool,
-    /// A versification chosen for it (a Paratext system's name); none for eBible's, which read with the one their text
-    /// fits best.
+    /// A versification chosen for it (the name of one of SWORD's systems); none for eBible's, which take the nearest to
+    /// their books.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chosen_versification: Option<String>,
     /// The repository it came from; none for a Bible installed before this was recorded (eBible.org's).
@@ -128,14 +128,14 @@ pub fn installed(folder: &Path) -> Vec<UsfmBible> {
 
 /// The book codes Paratext numbers (ScriptureViewer's `ParatextBook.all`): a file whose `\id` gives one of them is a
 /// book of the Bible; front matter (`FRT`), introductions and glossaries are not.
-const BOOK_CODES: [&str; 99] = [
+const BOOK_CODES: [&str; 107] = [
     "GEN", "EXO", "LEV", "NUM", "DEU", "JOS", "JDG", "RUT", "1SA", "2SA", "1KI", "2KI", "1CH", "2CH", "EZR", "NEH",
     "EST", "JOB", "PSA", "PRO", "ECC", "SNG", "ISA", "JER", "LAM", "EZK", "DAN", "HOS", "JOL", "AMO", "OBA", "JON",
     "MIC", "NAM", "HAB", "ZEP", "HAG", "ZEC", "MAL", "MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL",
     "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM", "HEB", "JAS", "1PE", "2PE", "1JN", "2JN", "3JN",
     "JUD", "REV", "TOB", "JDT", "ESG", "WIS", "SIR", "BAR", "LJE", "S3Y", "SUS", "BEL", "1MA", "2MA", "3MA", "4MA",
     "1ES", "2ES", "MAN", "PS2", "ODA", "PSS", "JSA", "JDB", "TBS", "SST", "DNT", "BLT", "EZA", "5EZ", "6EZ", "DAG",
-    "JUB", "ENO", "LAO",
+    "PS3", "2BA", "LBA", "JUB", "ENO", "1MQ", "2MQ", "3MQ", "REP", "4BA", "LAO",
 ];
 
 /// The book a USFM file's text names in its `\id` (its first word, in capitals), when it is a book of the Bible.
@@ -388,6 +388,7 @@ mod tests {
     fn book_codes() {
         assert_eq!(book_code("\\id GEN World English Bible\n\\c 1"), Some("GEN".into()));
         assert_eq!(book_code("\u{feff}\\id jhn\r\n"), Some("JHN".into()));
+        assert_eq!(book_code("\\id 4BA"), Some("4BA".into()));
         assert_eq!(book_code("\\id FRT front matter"), None);
         assert_eq!(book_code("\\ide UTF-8\n\\id REV"), Some("REV".into()));
         assert_eq!(book_code("no marker"), None);

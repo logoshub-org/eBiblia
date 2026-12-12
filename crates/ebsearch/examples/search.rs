@@ -11,7 +11,7 @@
 //!        add --range ot|nt|<OSIS book> before the queries to search part of it; or begin a query with "[ot] ",
 //!        "[nt] " or "[<OSIS book>] " for that query alone
 
-use ebsearch::{index_usfm, BookRef, IndexBuilder, Range, SearchIndex};
+use ebsearch::{index_usfm, BookRef, IndexBuilder, Range, Search, SearchIndex};
 use ebsword::VerseModule;
 use ebtext::{parse_chapter, ModuleFacts, SourceType};
 use std::io::BufRead;
@@ -96,12 +96,12 @@ fn main() {
             None => (line.clone(), range.clone()),
         };
         let started = Instant::now();
-        let hits = index.search(&query, &range).expect("search");
+        let hits = index.search(&Search::new(&query), &range).expect("search");
         println!("query {line}: {} hits in {:.1} ms", hits.len(), started.elapsed().as_secs_f64() * 1000.0);
         if hits.is_empty() {
             let started = Instant::now();
-            let suggestions = index.suggestions(&query, 5).expect("suggestions");
-            let line = index.did_you_mean(&query).expect("did you mean");
+            let suggestions = index.suggestions(&Search::new(&query), 5).expect("suggestions");
+            let line = index.did_you_mean(&Search::new(&query)).expect("did you mean");
             println!(
                 "did you mean: {} ({:.1} ms)",
                 line.as_deref().unwrap_or("-"),

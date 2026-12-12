@@ -5,10 +5,10 @@
 //! with Strong's numbers; read by ebsword, a dev-dependency, as the apps' native layer will) and
 //! ebtext's USFM sample (a psalm's title).
 
-use ebsearch::{index_usfm, BookRef, Hit, IndexBuilder, Range, SearchIndex};
+use ebsearch::{index_usfm, marks, BookRef, Hit, IndexBuilder, Range, Search, SearchIndex, Words};
 use ebsword::VerseModule;
 use ebtext::VerseText;
-use ebtext::{parse_chapter, ModuleFacts, SourceType};
+use ebtext::{parse_chapter, ModuleFacts, ParsedText, Presentation, SourceType};
 use std::path::{Path, PathBuf};
 
 fn scratch(name: &str) -> PathBuf {
@@ -49,7 +49,7 @@ fn keys(hits: &[Hit]) -> Vec<String> {
 #[test]
 fn searches_as_the_apps_ask() {
     let (index, folder) = kjv_index("kjv-search");
-    let find = |q: &str| keys(&index.search(q, &Range::All).unwrap());
+    let find = |q: &str| keys(&index.search(&Search::new(q), &Range::All).unwrap());
     // a word, any case
     assert_eq!(find("beginning"), ["Gen 1:1"]);
     assert_eq!(find("BEGINNING"), ["Gen 1:1"]);
@@ -65,18 +65,30 @@ fn searches_as_the_apps_ask() {
     // fuzzy: a prefix
     assert!(find("Nicodem*").contains(&"John 3:1".to_string()));
     assert_eq!(find("Nicodem"), Vec::<String>::new());
-    // Strong's: lemma: with and without the Hebrew zero, a bare number either language; as EBSearchQuery writes them
-    let loved = find("(lemma:G25 || G25)");
+    // Strong's: with and without the Hebrew zero, a bare number either language; typed with lemma: or chosen
+    let loved = find("lemma:G25");
     assert!(loved.contains(&"John 3:16".to_string()), "{loved:?}");
-    assert_eq!(find("lemma:H07225 || lemma:H7225"), ["Gen 1:1"]);
+    assert_eq!(find("lemma:H07225"), ["Gen 1:1"]);
+    assert_eq!(find("lemma:H7225"), ["Gen 1:1"]);
     assert_eq!(find("lemma:7225"), ["Gen 1:1"]);
     assert_eq!(find("lemma:G7225"), Vec::<String>::new());
+    let chosen = |search: Search| keys(&index.search(&search, &Range::All).unwrap());
+    assert_eq!(chosen(Search { strongs: true, ..Search::new("G25") }), loved);
+    assert_eq!(chosen(Search { strongs: true, ..Search::new("g25 world") }), ["John 3:16", "John 3:19"]);
+    // what is typed, taken as chosen
+    assert_eq!(chosen(Search::new("so loved world")), ["John 3:16"]);
+    assert_eq!(chosen(Search { words: Words::Phrase, ..Search::new("so loved the world") }), ["John 3:16"]);
+    assert_eq!(chosen(Search { words: Words::Any, ..Search::new("Nicodemus Eden") }), find("Nicodemus || Eden"));
+    assert_eq!(chosen(Search { word_starts: true, ..Search::new("nicodem") }), find("Nicodemus"));
     // ranges
-    let god_nt = keys(&index.search("God", &Range::NewTestament).unwrap());
+    let god_nt = keys(&index.search(&Search::new("God"), &Range::NewTestament).unwrap());
     assert!(!god_nt.is_empty() && god_nt.iter().all(|k| k.starts_with("John")));
-    let god_ot = keys(&index.search("God", &Range::OldTestament).unwrap());
+    let god_ot = keys(&index.search(&Search::new("God"), &Range::OldTestament).unwrap());
     assert!(!god_ot.is_empty() && god_ot.iter().all(|k| k.starts_with("Gen") || k.starts_with("Ps")));
-    assert_eq!(keys(&index.search("praise", &Range::Book("Ps".into())).unwrap()), ["Ps 117:1", "Ps 117:2"]);
+    assert_eq!(
+        keys(&index.search(&Search::new("praise"), &Range::Book("Ps".into())).unwrap()),
+        ["Ps 117:1", "Ps 117:2"]
+    );
     // canonical order; nothing for nothing
     let all = find("the");
     assert_eq!(all.first().map(String::as_str), Some("Gen 1:1"));
@@ -86,7 +98,7 @@ fn searches_as_the_apps_ask() {
     // opened again from its folder
     drop(index);
     let again = SearchIndex::open(&folder).unwrap().unwrap();
-    assert_eq!(keys(&again.search("beginning", &Range::All).unwrap()), ["Gen 1:1"]);
+    assert_eq!(keys(&again.search(&Search::new("beginning"), &Range::All).unwrap()), ["Gen 1:1"]);
     std::fs::remove_dir_all(folder).unwrap();
 }
 
@@ -97,13 +109,13 @@ fn a_psalm_title_is_found_as_a_title() {
     let mut progress = Vec::new();
     let index = index_usfm(&sample, &folder, |p| progress.push(p)).unwrap().unwrap();
     assert_eq!(progress.last(), Some(&1.0));
-    assert_eq!(keys(&index.search("fled", &Range::All).unwrap()), ["Ps 3:1 title"]);
-    assert_eq!(keys(&index.search("David", &Range::All).unwrap()), ["Ps 3:1 title"]);
-    assert_eq!(keys(&index.search("lemma:H1732", &Range::All).unwrap()), ["Ps 3:1 title"]);
-    assert_eq!(keys(&index.search("director", &Range::All).unwrap()), ["Ps 4:1 title"]);
+    assert_eq!(keys(&index.search(&Search::new("fled"), &Range::All).unwrap()), ["Ps 3:1 title"]);
+    assert_eq!(keys(&index.search(&Search::new("David"), &Range::All).unwrap()), ["Ps 3:1 title"]);
+    assert_eq!(keys(&index.search(&Search::new("lemma:H1732"), &Range::All).unwrap()), ["Ps 3:1 title"]);
+    assert_eq!(keys(&index.search(&Search::new("director"), &Range::All).unwrap()), ["Ps 4:1 title"]);
     // a section heading is not indexed
-    assert_eq!(keys(&index.search("heading", &Range::All).unwrap()), Vec::<String>::new());
-    assert_eq!(keys(&index.search("\"how many\"", &Range::All).unwrap()), ["Ps 3:1"]);
+    assert_eq!(keys(&index.search(&Search::new("heading"), &Range::All).unwrap()), Vec::<String>::new());
+    assert_eq!(keys(&index.search(&Search::new("\"how many\""), &Range::All).unwrap()), ["Ps 3:1"]);
     std::fs::remove_dir_all(folder).unwrap();
 }
 
@@ -119,18 +131,26 @@ fn an_old_format_is_built_again() {
 fn did_you_mean() {
     let (index, folder) = kjv_index("kjv-suggest");
     // a word the index lacks: the closest it has, nearest first
-    let s = index.suggestions("Nicodemas", 3).unwrap();
+    let s = index.suggestions(&Search::new("Nicodemas"), 3).unwrap();
     assert_eq!(s.len(), 1);
     assert_eq!(s[0].word, "nicodemas");
     assert_eq!(s[0].candidates.first().map(String::as_str), Some("nicodemus"));
-    assert_eq!(index.did_you_mean("Nicodemas && Jesus").unwrap().as_deref(), Some("nicodemus && Jesus"));
-    assert_eq!(index.did_you_mean("\"in the begining\"").unwrap().as_deref(), Some("\"in the beginning\""));
-    assert_eq!(index.did_you_mean("beginnig || Edenn").unwrap().as_deref(), Some("beginning || eden"));
+    assert_eq!(index.did_you_mean(&Search::new("Nicodemas && Jesus")).unwrap().as_deref(), Some("nicodemus && Jesus"));
+    assert_eq!(
+        index.did_you_mean(&Search::new("\"in the begining\"")).unwrap().as_deref(),
+        Some("\"in the beginning\"")
+    );
+    assert_eq!(index.did_you_mean(&Search::new("beginnig || Edenn")).unwrap().as_deref(), Some("beginning || eden"));
     // nothing to suggest: every word is there, a Strong's number, a word's start, nothing close
-    assert!(index.suggestions("Nicodemus", 3).unwrap().is_empty());
-    assert!(index.suggestions("(lemma:G9999 || G9999)", 3).unwrap().iter().all(|s| s.word == "g9999"));
-    assert!(index.suggestions("Nicodemaz*", 3).unwrap().is_empty());
-    assert_eq!(index.did_you_mean("xyzzyq").unwrap(), None);
+    assert!(index.suggestions(&Search::new("Nicodemus"), 3).unwrap().is_empty());
+    assert!(index.suggestions(&Search::new("lemma:G9999"), 3).unwrap().is_empty());
+    let numbers = Search { strongs: true, ..Search::new("G9999") };
+    assert!(index.suggestions(&numbers, 3).unwrap().is_empty());
+    // the rest stays as it was typed, to be searched the same way
+    let typed = Search { words: Words::Phrase, ..Search::new("In  the begining, GOD") };
+    assert_eq!(index.did_you_mean(&typed).unwrap().as_deref(), Some("In  the beginning, GOD"));
+    assert!(index.suggestions(&Search::new("Nicodemaz*"), 3).unwrap().is_empty());
+    assert_eq!(index.did_you_mean(&Search::new("xyzzyq")).unwrap(), None);
     std::fs::remove_dir_all(folder).unwrap();
 }
 
@@ -152,7 +172,7 @@ fn words_inside_text_written_without_spaces() {
         .add_verses(&book, 1, &[verse(1, "พระเจ้ารักโลกนี้มาก ทุกคน"), verse(2, "โลกนี้สวยงาม"), verse(3, "love loved")])
         .unwrap();
     let index = builder.finish().unwrap();
-    let find = |q: &str| keys(&index.search(q, &Range::All).unwrap());
+    let find = |q: &str| keys(&index.search(&Search::new(q), &Range::All).unwrap());
     assert_eq!(find("รัก"), ["Gen 1:1"]); // "love", inside "พระเจ้ารักโลกนี้มาก"
     assert_eq!(find("โลกนี้"), ["Gen 1:1", "Gen 1:2"]); // "this world"
     assert_eq!(find("รัก && สวย"), Vec::<String>::new());
@@ -162,6 +182,46 @@ fn words_inside_text_written_without_spaces() {
     assert_eq!(find("lov"), Vec::<String>::new());
     assert_eq!(find("love"), ["Gen 1:3"]);
     // and nothing is suggested for a word of such a script
-    assert!(index.suggestions("ฟ้า", 3).unwrap().is_empty());
+    assert!(index.suggestions(&Search::new("ฟ้า"), 3).unwrap().is_empty());
     std::fs::remove_dir_all(folder).unwrap();
+}
+
+/// What a search marks in a chapter shown with `options`: the marked parts of its text.
+fn marked(parsed: &ParsedText, options: &Presentation, search: Search) -> Vec<String> {
+    let text = parsed.present(options);
+    marks(parsed, options, &search).into_iter().map(|(at, length)| text.substring(at, length).unwrap()).collect()
+}
+
+#[test]
+fn marks_what_the_search_found() {
+    let facts = ModuleFacts { source_type: SourceType::Osis, osis_q_to_tick: true };
+    let entries = [
+        (1, "<title>Of love</title><w lemma=\"strong:G26\">Love’s</w> belovèd<note>love</note> <w lemma=\"strong:G25\">loved</w> THE LORD."),
+        (2, "The <w lemma=\"strong:G26\">love</w> of the <divineName>Lord</divineName>, the λόγος."),
+    ];
+    let parsed = parse_chapter(&entries, facts, false).unwrap();
+    let plain = Presentation::default();
+    let find = |text: &str| marked(&parsed, &plain, Search::new(text));
+    // a word as the index has it: its possessive, not a longer word, a heading or a note
+    assert_eq!(find("love"), ["Love’s", "love"]);
+    assert_eq!(find("love's"), ["Love’s"], "an apostrophe as it is typed");
+    assert_eq!(find("love*"), ["Love’s", "loved", "love"]);
+    assert_eq!(find("beloved λογοσ"), ["belovèd", "λόγος"]);
+    // a phrase where its words follow one another, across the verse's markup but not from verse to verse
+    assert_eq!(find("\"the lord\""), ["THE LORD", "the LORD"]);
+    assert_eq!(find("\"lord the love\""), Vec::<String>::new());
+    assert_eq!(find("of && missing"), ["of"], "marked wherever they stand");
+    assert_eq!(find("lemma:G26"), ["Love’s", "love"]);
+    assert_eq!(marked(&parsed, &plain, Search { strongs: true, ..Search::new("26") }), ["Love’s", "love"]);
+    assert_eq!(find(""), Vec::<String>::new());
+    // with every marker shown, the words alone are marked: a marker among a phrase's words is not
+    let shown = Presentation { strongs: true, verse_per_line: true, ..Presentation::default() };
+    assert!(parsed.present(&shown).text.contains("26"));
+    let words = marked(&parsed, &shown, Search::new("\"beloved loved\""));
+    assert_eq!(words.concat(), "belovèd loved");
+    assert_eq!(marked(&parsed, &shown, Search::new("26")), Vec::<String>::new());
+    // Thai: the word inside the run, with its tone marks
+    let thai = parse_chapter(&[(1, "พระเจ้ารักโลกนี้มาก")], facts, false).unwrap();
+    assert_eq!(marked(&thai, &plain, Search::new("เจ้า")), ["เจ้า"]);
+    assert_eq!(marked(&thai, &plain, Search::new("นี")), ["นี้"]);
 }

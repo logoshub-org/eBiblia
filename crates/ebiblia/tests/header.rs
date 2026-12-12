@@ -98,7 +98,16 @@ fn every_constant_has_the_librarys_value() {
         ("EB_HIT_VERSE", EB_HIT_VERSE as i32),
         ("EB_HIT_LAST_VERSE", EB_HIT_LAST_VERSE as i32),
         ("EB_HIT_TITLE", EB_HIT_TITLE as i32),
+        ("EB_HIT_TEXT", EB_HIT_TEXT as i32),
+        ("EB_HIT_ENGLISH_TEXT", EB_HIT_ENGLISH_TEXT as i32),
         ("EB_HIT_COLUMNS", EB_HIT_COLUMNS as i32),
+        ("EB_MARK_START", EB_MARK_START as i32),
+        ("EB_MARK_LENGTH", EB_MARK_LENGTH as i32),
+        ("EB_MARK_COLUMNS", EB_MARK_COLUMNS as i32),
+        ("EB_SEARCH_ANY_WORD", EB_SEARCH_ANY_WORD as i32),
+        ("EB_SEARCH_PHRASE", EB_SEARCH_PHRASE as i32),
+        ("EB_SEARCH_WORD_STARTS", EB_SEARCH_WORD_STARTS as i32),
+        ("EB_SEARCH_STRONGS", EB_SEARCH_STRONGS as i32),
     ];
     let header = crate_file("include/ebiblia.h");
     let mut defined = 0;

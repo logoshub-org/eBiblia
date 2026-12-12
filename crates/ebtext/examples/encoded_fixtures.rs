@@ -154,10 +154,10 @@ fn main() {
     let file = bible.books.iter().find(|f| f.book.osis == "John").expect("John");
     let every = Presentation { verse_per_line: true, ..all_markers };
     let mut john = bible.book(file).and_then(|b| b.chapter(3)).expect("John 3").present(&every);
-    let (versification, _) = bible.versification(None);
+    let versification = bible.versification(None);
     john.identity = Some(PassageIdentity {
         work: "eng-kjv2006".into(),
-        versification: versification.name.clone(),
+        versification: versification.name.into(),
         book: "John".into(),
         chapter: Some(3),
     });

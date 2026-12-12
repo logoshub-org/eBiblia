@@ -6,6 +6,7 @@ package org.logoshub.ebiblia
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
 import kotlin.concurrent.write
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -21,33 +22,40 @@ data class EbSource(
         "packagePreference" to packagePreference)).toString()
 }
 
-/** What a source offers, compared with what is installed; [info] its facts as the source's conf gives them. */
-data class EbRemoteModule(
-    val name: String, val description: String, val category: String, val language: String, val version: String, val status: Status,
-    val info: EbModuleInfo? = null,
+/** A module a source offers, against the copy installed here. */
+data class EbOfferedModule(
+    /** Its facts, as the source's conf gives them; `locked` only when a key is still to be entered (installing over an unlocked
+     *  copy keeps its key). */
+    val info: EbModuleInfo,
+    val status: Status,
 ) {
-    enum class Status { NEW, UPDATED, OLDER, SAME }
+    enum class Status {
+        /** Not installed. */
+        NEW,
+        /** The source's version is newer than the installed copy's, older, or the same. */
+        UPDATED, OLDER, SAME,
+    }
+
+    internal companion object {
+        fun of(o: JSONObject) =
+            EbOfferedModule(EbModuleInfo.of(o), Status.entries.first { it.name.equals(o.getString("status"), ignoreCase = true) })
+    }
 }
 
-/**
- * A module a refreshed source offers, as its conf there describes it: what a download screen shows before the module is installed
- * (its markup, size, licence, About page).
- */
-class EbRemoteModuleFacts internal constructor(
-    val info: EbModuleInfo,
-    /** Enciphered and offered without a key, and not installed with one (installing keeps the key entered). */
-    val locked: Boolean,
-    private val entry: (String) -> String?,
-) {
-    /** An entry of the module's conf ("SourceType", "InstallSize", "DataPath", "About"), or null when it has none. */
-    fun configEntry(key: String): String? = entry(key)
-}
+/** A source's modules of one kind, by language. */
+data class EbOfferedKind(val kind: EbModuleKind, val languages: List<EbLanguageGroup<EbOfferedModule>>)
 
 /** A repository of USFM Bibles (the apps' Repositories.json): [catalogue] its catalogue's URL, [download] a Bible's with "{id}". */
 data class EbUsfmRepository(
     val id: String, val caption: String, val format: String, val homepage: String?, val catalogue: String, val download: String,
     val details: String?,
 ) {
+    /** The address of a Bible's download. */
+    fun downloadURL(id: String): String = download.replace("{id}", id)
+
+    /** The page about a Bible, or the repository's home page when it has none. */
+    fun detailsURL(id: String): String? = details?.replace("{id}", id) ?: homepage
+
     internal fun json(): String = JSONObject().apply {
         put("id", id); put("caption", caption); put("format", format); put("homepage", homepage ?: JSONObject.NULL)
         put("catalogue", catalogue); put("download", download); put("details", details ?: JSONObject.NULL)
@@ -191,42 +199,36 @@ class EbInstallManager private constructor(private var handle: Long, @Volatile v
     }
 
     /** Adds CrossWire's repositories not yet among the sources, from its master list. 0 on success. */
-    fun syncConfig(): Int = run { handle, progress -> EbNative.installerSync(handle, progress) }
+    fun refreshSourceList(): Int = run { handle, progress -> EbNative.installerSync(handle, progress) }
 
     /** Fetches the source's list of modules. 0 on success; otherwise SWORD's code (-5 an HTTP error, -2 timed out, ...). */
     fun refresh(caption: String): Int = run { handle, progress -> EbNative.installerRefresh(handle, caption, progress) }
 
-    /** The modules a refreshed source offers, by name, each compared with the installed copy in [comparedWith]. */
-    fun modules(caption: String, comparedWith: EbLibrary): List<EbRemoteModule> {
-        val offered = comparedWith.withHandle { library -> call { EbNative.installerOffered(it, caption, library).json() } }
-        return (offered as? JSONArray).objects().map { o ->
-            val info = EbModuleInfo.of(o)
-            val status = when (o.text("status")) {
-                "new" -> EbRemoteModule.Status.NEW
-                "updated" -> EbRemoteModule.Status.UPDATED
-                "older" -> EbRemoteModule.Status.OLDER
-                else -> EbRemoteModule.Status.SAME
-            }
-            // the conf's Category, or the module's type when it has none, as SWORD's list of a source's modules gave it
-            EbRemoteModule(info.name, info.description, info.category ?: info.type, info.language ?: "", info.version ?: "", status, info)
+    /** What a refreshed source offers, for a download screen: its Bibles, commentaries, dictionaries and devotionals, in that order
+     *  (a kind it has none of left out), each by language in the reader's order and by name, against the copies in
+     *  [comparedWith]. Left out are the modules of no kind, and those SWORD calls "Cults / Unorthodox / Questionable Material"; one
+     *  eBiblia does not read is there (its `refused` says why). Null before the source is refreshed. */
+    fun offered(caption: String, comparedWith: EbLibrary, locale: Locale = Locale.getDefault()): List<EbOfferedKind>? {
+        val kinds = comparedWith.withHandle { library -> call { EbNative.installerOffered(it, caption, library).json() } }
+            as? JSONArray ?: return null
+        return kinds.objects().map { o ->
+            EbOfferedKind(EbModuleKind.entries.first { it.json == o.getString("kind") },
+                EbLanguageGroup.list(o.optJSONArray("languages"), "modules", locale, EbOfferedModule::of))
         }
     }
 
-    /**
-     * The facts of a module a refreshed source offers, for [body], or null when the source has no such module (or has not been
-     * refreshed). [library] is where it would be installed: a key entered there unlocks it.
-     */
-    fun <T> withRemoteModule(module: String, caption: String, library: EbLibrary? = null, body: (EbRemoteModuleFacts) -> T): T? {
-        val json = call { EbNative.installerOfferedModule(it, caption, module).json() } as? JSONObject ?: return null
-        val info = EbModuleInfo.of(json)
-        val unlockedHere = library?.info(module)?.let { it.encrypted && !it.locked } ?: false
-        return body(EbRemoteModuleFacts(info, info.locked && !unlockedHere) { key ->
-            call { EbNative.installerOfferedConfigEntry(it, caption, module, key).json() } as? String
-        })
-    }
+    /** One module a refreshed source offers, of any kind, against the copy in [comparedWith]; null when it offers none of that
+     *  name. */
+    fun offeredModule(module: String, caption: String, comparedWith: EbLibrary): EbOfferedModule? =
+        (comparedWith.withHandle { library -> call { EbNative.installerOfferedModule(it, caption, module, library).json() } }
+            as? JSONObject)?.let(EbOfferedModule::of)
 
-    /** The module's About page as the source describes it, with the version installed beside it. */
-    fun about(module: String, caption: String, currentVersion: String? = null): List<EbAboutField> =
+    /** A value from the conf of a module a refreshed source offers ("DistributionLicense", "About"), null when it has none. */
+    fun offeredConfigEntry(module: String, caption: String, key: String): String? =
+        call { EbNative.installerOfferedConfigEntry(it, caption, module, key).json() } as? String
+
+    /** Its About page as the source describes it, with the version installed beside it. */
+    fun offeredAbout(module: String, caption: String, currentVersion: String? = null): List<EbAboutField> =
         EbAboutField.list(call { EbNative.installerOfferedAbout(it, caption, module, currentVersion).json() })
 
     /** Downloads and installs a module of a refreshed source into the library, replacing an older copy (one eBiblia does not
@@ -250,21 +252,23 @@ class EbInstallManager private constructor(private var handle: Long, @Volatile v
 
     // ---- USFM Bibles
 
-    /** A repository's catalogue, a JSON array of records with the apps' EBUSFMTranslation keys: the copy kept from the last
-     *  download, or a fresh one when there is none or [refresh] is true. Throws [EbException]. */
-    fun usfmCatalogue(repository: EbUsfmRepository, refresh: Boolean = false): String = withHandle {
-        String(EbNative.installerUsfmCatalogue(it, repository.json(), refresh, progress()), Charsets.UTF_8)
+    /** A repository's catalogue, by language in the reader's order and by title: the copy kept from the last download, or a fresh
+     *  one when there is none or [refresh] is true. Throws [EbException]. */
+    fun usfmCatalogue(repository: EbUsfmRepository, refresh: Boolean = false, locale: Locale = Locale.getDefault()):
+        List<EbLanguageGroup<EbUsfmRecord>> = withHandle {
+        val lists = EbNative.installerUsfmCatalogue(it, repository.json(), refresh, progress()).json() as? JSONArray
+        EbLanguageGroup.list(lists, "bibles", locale, EbUsfmRecord::of)
     }
 
     /** The size in bytes of a Bible's download, when the server says. */
     fun usfmSize(repository: EbUsfmRepository, id: String): Long? =
         (call { EbNative.installerUsfmSize(it, repository.json(), id).json() } as? Number)?.toLong()
 
-    /** Downloads a Bible a repository offers ([record], one of its catalogue's, as JSON) and installs it into the library's USFM
+    /** Downloads a Bible a repository offers ([record], one of its catalogue's) and installs it into the library's USFM
      *  folder in place of an earlier copy. Throws [EbException] ([Eb.ERR_UNSUPPORTED] when it holds no book of the Bible). */
-    fun installUsfm(repository: EbUsfmRepository, record: String, into: EbLibrary): EbUsfmBible = into.withHandle { library ->
+    fun installUsfm(repository: EbUsfmRepository, record: EbUsfmRecord, into: EbLibrary): EbUsfmBible = into.withHandle { library ->
         withHandle {
-            val bible = EbNative.installerInstallUsfm(it, repository.json(), record, library, progress()).json() as JSONObject
+            val bible = EbNative.installerInstallUsfm(it, repository.json(), record.json(), library, progress()).json() as JSONObject
             EbUsfmBible.of(bible)
         }
     }

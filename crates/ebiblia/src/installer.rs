@@ -6,15 +6,16 @@
 //! its `fetch` on the calling thread, which hands the body back through `eb_fetch_append` (in one piece or as it
 //! arrives), reports progress with `eb_fetch_progress`, asks `eb_fetch_cancelled`, and returns a status.
 
-use ebfetch::{Error, Fetch, FetchError, Installer, Protocol, Source, Status, UsfmRepository};
-use ebmodules::{about_fields, Module, UsfmRecord};
+use ebfetch::UsfmRepository;
+use ebfetch::{by_kind, by_language, Error, Fetch, FetchError, Installer, Language, Offered, Protocol, Source, Status};
+use ebmodules::{about_fields, Library, Module, UsfmRecord};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::ffi::{c_char, c_void, CString};
 use std::path::Path;
 use std::sync::{Arc, RwLock};
 
-use crate::library::{about_json, bible_json, library_failure, module_json, EbLibrary};
+use crate::library::{about_json, bible_json, kind_name, library_failure, module_json, EbLibrary};
 use crate::{answer, handle, json_arg, optional_text, text, EbBuffer, EbProgress, Failure, Progress};
 use crate::{EB_ERR_CANCELLED, EB_ERR_CORRUPT, EB_ERR_FETCH, EB_ERR_UNSUPPORTED};
 
@@ -381,8 +382,33 @@ pub unsafe extern "C" fn eb_installer_refresh(
     })
 }
 
-/// The modules a refreshed source offers, by name, each against the copy installed in `library`: an array of module
-/// objects (as `eb_library_modules`) with "status": "new", "updated", "older" or "same".
+/// A module a source offers, against the installed copy: its object with "status", and "locked" only when a key is still
+/// to be entered (installing over an unlocked copy keeps its key).
+fn offered_json(offered: &Offered, installed: &Library) -> Value {
+    let mut value = module_json(&offered.module, None);
+    value["status"] = json!(status_name(offered.status));
+    let unlocked_here = |m: &Module| m.is_encrypted() && !m.is_locked();
+    if installed.module(offered.module.name()).is_some_and(unlocked_here) {
+        value["locked"] = json!(false);
+    }
+    value
+}
+
+fn languages_json<T>(languages: &[Language<T>], works: &str, work: impl Fn(&T) -> Value) -> Value {
+    let language = |l: &Language<T>| {
+        json!({
+            "code": l.code, "name": l.name, "ownName": l.own_name, works: l.works.iter().map(&work).collect::<Vec<_>>(),
+        })
+    };
+    Value::Array(languages.iter().map(language).collect())
+}
+
+/// What a refreshed source offers, for a download screen: an array of `{"kind", "languages": [{"code", "name", "ownName",
+/// "modules": [module]}]}`, Bibles first, then commentaries, dictionaries and devotionals (a kind it has none of left
+/// out); the languages by their English names, one for each however the confs write it, and the modules by name. Each
+/// module is against the copy installed in `library`: "status" is "new", "updated", "older" or "same", and "locked" is
+/// false when the copy has its key. Left out: the modules of no kind the apps show, and those SWORD calls questionable.
+/// A module eBiblia does not read is there, with why ("refused").
 ///
 /// # Safety
 /// The handles are from `eb_installer_open` and `eb_library_open`; `caption` a C string; `out` is valid.
@@ -397,17 +423,13 @@ pub unsafe extern "C" fn eb_installer_offered(
         let installer = handle(installer, "installer")?;
         let library = handle(library, "library")?;
         let caption = text(caption, "caption")?;
-        let offered = installer.read().offered(caption, &library.current()).map_err(fetch_failure)?;
-        Ok(Value::Array(
-            offered
-                .iter()
-                .map(|o| {
-                    let mut value = module_json(&o.module, None);
-                    value["status"] = json!(status_name(o.status));
-                    value
-                })
-                .collect(),
-        ))
+        let installed = library.current();
+        let offered = installer.read().offered(caption, &installed).map_err(fetch_failure)?;
+        let kinds = by_kind(offered).into_iter().map(|(kind, languages)| {
+            let languages = languages_json(&languages, "modules", |o| offered_json(o, &installed));
+            json!({ "kind": kind_name(kind), "languages": languages })
+        });
+        Ok(Value::Array(kinds.collect()))
     })
 }
 
@@ -418,21 +440,26 @@ fn offered_module(installer: &EbInstaller, caption: &str, name: &str) -> Result<
     module.ok_or_else(|| Failure::not_found(format!("the source does not offer {name}")))
 }
 
-/// One module a refreshed source offers: its object, as `eb_library_module` gives an installed one's.
+/// One module a refreshed source offers, any it has: its object against the copy installed in `library`, as
+/// `eb_installer_offered` gives it.
 ///
 /// # Safety
-/// `installer` is a handle from `eb_installer_open`; the strings are C strings; `out` is valid.
+/// The handles are from `eb_installer_open` and `eb_library_open`; the strings are C strings; `out` is valid.
 #[no_mangle]
 pub unsafe extern "C" fn eb_installer_offered_module(
     installer: *const EbInstaller,
     caption: *const c_char,
     name: *const c_char,
+    library: *const EbLibrary,
     out: *mut EbBuffer,
 ) -> i32 {
     answer(out, || {
         let installer = handle(installer, "installer")?;
-        let module = offered_module(installer, text(caption, "caption")?, text(name, "module name")?)?;
-        Ok(module_json(&module, None))
+        let library = handle(library, "library")?;
+        let (caption, name) = (text(caption, "caption")?, text(name, "module name")?);
+        let installed = library.current();
+        let offered = installer.read().offered_module(caption, name, &installed).map_err(fetch_failure)?;
+        Ok(offered_json(&offered, &installed))
     })
 }
 
@@ -527,8 +554,9 @@ pub unsafe extern "C" fn eb_usfm_repositories(repositories_json: *const c_char, 
 }
 
 /// A repository's catalogue: the copy kept from the last download, or a fresh one when there is none or `refresh` is
-/// not zero. `repository` is one of `eb_usfm_repositories`' objects. An array of catalogue records (the apps'
-/// `EBUSFMTranslation`'s keys).
+/// not zero. `repository` is one of `eb_usfm_repositories`' objects. An array of `{"code", "name", "ownName", "bibles":
+/// [record]}`: the languages by their English names, with the names most of the catalogue's records give them ("ownName"
+/// null when none does), and each one's Bibles by title.
 ///
 /// # Safety
 /// `installer` is a handle from `eb_installer_open`; `repository` a C string; `progress` null or valid for the call;
@@ -549,7 +577,7 @@ pub unsafe extern "C" fn eb_installer_usfm_catalogue(
             .read()
             .usfm_catalogue(&repository, refresh != 0, &|| progress.cancelled())
             .map_err(fetch_failure)?;
-        Ok(json!(catalogue))
+        Ok(languages_json(&by_language(catalogue), "bibles", |record| json!(record)))
     })
 }
 

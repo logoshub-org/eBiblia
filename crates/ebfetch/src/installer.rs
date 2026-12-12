@@ -109,6 +109,21 @@ pub struct Offered {
 /// What a module's version is taken to be when its conf gives none.
 const NO_VERSION: &str = "1.0";
 
+fn compared(module: &Module, installed: &Library) -> Offered {
+    let status = match installed.module(module.name()) {
+        None => Status::New,
+        Some(mine) => {
+            let theirs = module.version().unwrap_or(NO_VERSION);
+            match version::compare(theirs, mine.version().unwrap_or(NO_VERSION)) {
+                std::cmp::Ordering::Greater => Status::Updated,
+                std::cmp::Ordering::Less => Status::Older,
+                std::cmp::Ordering::Equal => Status::Same,
+            }
+        }
+    };
+    Offered { module: module.clone(), status }
+}
+
 /// Bytes done and in all, for the whole of one install or refresh.
 pub type Progress<'a> = &'a mut dyn FnMut(u64, u64);
 
@@ -186,24 +201,14 @@ impl Installer {
     /// The modules a refreshed source offers, by name, each against the installed module of the same name.
     pub fn offered(&self, caption: &str, installed: &Library) -> Result<Vec<Offered>, Error> {
         let offered = self.offered_library(caption)?;
-        Ok(offered
-            .all()
-            .into_iter()
-            .map(|module| {
-                let status = match installed.module(module.name()) {
-                    None => Status::New,
-                    Some(mine) => {
-                        let theirs = module.version().unwrap_or(NO_VERSION);
-                        match version::compare(theirs, mine.version().unwrap_or(NO_VERSION)) {
-                            std::cmp::Ordering::Greater => Status::Updated,
-                            std::cmp::Ordering::Less => Status::Older,
-                            std::cmp::Ordering::Equal => Status::Same,
-                        }
-                    }
-                };
-                Offered { module: module.clone(), status }
-            })
-            .collect())
+        Ok(offered.all().into_iter().map(|module| compared(module, installed)).collect())
+    }
+
+    /// One module a refreshed source offers, against the installed module of the same name.
+    pub fn offered_module(&self, caption: &str, name: &str, installed: &Library) -> Result<Offered, Error> {
+        let offered = self.offered_library(caption)?;
+        let module = offered.module(name).ok_or_else(|| Error::NotOffered(name.to_string()))?;
+        Ok(compared(module, installed))
     }
 
     /// Downloads a module a refreshed source offers and installs it into `library` (as `Library::install_from_folder`

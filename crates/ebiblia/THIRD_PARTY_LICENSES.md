@@ -139,14 +139,14 @@ This file, with eBiblia's `LICENSE` and the notices below, goes with every nativ
 | zip | 9.9.0 | MIT | Copyright (c) 2014 Mathijs van de Nes |
 | zmij | 1.0.23 | MIT | David Tolnay |
 | Rust standard library (core, alloc, std) | the toolchain's | MIT; its Unicode tables under Unicode-3.0 | The Rust Project Developers (see https://thanks.rust-lang.org) |
-| Paratext's six standard versifications (org, eng, lxx, vul, rsc, rso `.vrs`), data in ebversification | libpalaso at b4f7a6d (`SIL.Scripture/Resources`) | MIT | Copyright (c) 2007-2026 SIL Global |
+| Language codes and names (`languages.tsv`), data in ebmodules | IANA Language Subtag Registry, 2026-11-30 (https://www.iana.org/assignments/language-subtag-registry) | CC0 1.0 | (IANA; dedicated to the public domain) |
 | usfm3's grouping of USFM markers (`data/markers.toml`), followed by ebtext's USFM reading; no code is copied | github.com/jcuenod/usfm3 | MIT | James Cuénod |
 
 ## MIT License
 
 Applies to every component above whose licence taken is MIT (and to unicode-ident and unicode-normalization
-under MIT, with their Unicode data under Unicode-3.0), with each one's copyright or authors above, among them the
-Paratext versification files (Copyright (c) 2007-2026 SIL Global) and usfm3's marker grouping (James Cuénod).
+under MIT, with their Unicode data under Unicode-3.0), with each one's copyright or authors above, among them
+usfm3's marker grouping (James Cuénod).
 
 ```
 Permission is hereby granted, free of charge, to any

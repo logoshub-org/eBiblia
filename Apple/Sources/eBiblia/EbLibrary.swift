@@ -18,7 +18,8 @@ public struct EbModuleInfo: Equatable, Decodable {
 	public var kind: EbModuleKind?
 	/// The conf's Category ("Daily Devotional", "Glossaries", ...), nil when it has none.
 	public var category: String?
-	public var language: String?
+	/// As `EbLanguage.code` writes it ("de"); "en" when the conf names none.
+	public var language: String
 	public var version: String?
 	public var sourceType: String?
 	/// "KJV" when the conf names none.
@@ -35,6 +36,10 @@ public struct EbModuleInfo: Equatable, Decodable {
 	public var declaresGreekAccents: Bool
 	public var declaresHebrewPoints: Bool
 	public var declaresCantillation: Bool
+	/// A devotional whose days are chapters to read (`readingChapters(forPlan:key:bible:)`).
+	public var readingPlan: Bool
+	/// What it takes installed, in bytes, as its conf says.
+	public var installSize: Int64?
 	/// A module the apps do not list (a utility one).
 	public var utility: Bool
 	/// Why eBiblia does not read it, or nil.
@@ -52,31 +57,6 @@ public enum EbModuleKind: String, Decodable {
 		case .commentary: return "Commentaries"
 		case .dictionary, .devotional: return "Lexicons / Dictionaries"
 		}
-	}
-}
-
-/// A module as a list shows it.
-public struct EbModuleSummary: Equatable {
-	public var name: String
-	/// The module's description, or its name when it has none.
-	public var title: String
-	public var type: String
-	public var kind: EbModuleKind?
-	public var category: String?
-	public var language: String?
-	public var version: String?
-	/// Enciphered and not yet unlocked.
-	public var locked: Bool
-
-	init(_ info: EbModuleInfo) {
-		name = info.name
-		title = info.title
-		type = info.type
-		kind = info.kind
-		category = info.category
-		language = info.language
-		version = info.version
-		locked = info.locked
 	}
 }
 
@@ -101,7 +81,17 @@ public struct EbRawChapter: Equatable {
 	public var entries: [EbRawEntry]
 }
 
-/// An entry of a dictionary-like module, or a passage's verse: a key and its text.
+/// A verse of a passage, with its words (`EbLibrary.passage(forModule:reference:from:limit:)`).
+public struct EbPassageVerse: Equatable, Decodable {
+	/// Where it is; a bridge is at its first verse, and named whole ("John 3:16-17").
+	public var verse: EbVerse
+	/// The last verse of a bridge, or nil.
+	public var lastVerse: Int?
+	/// The words alone (no headings, notes or markers).
+	public var text: String
+}
+
+/// An entry of a dictionary-like module: a key and its text.
 public struct EbEntry: Equatable {
 	public var key: String
 	public var raw: String
@@ -140,24 +130,56 @@ public struct EbAboutField: Equatable {
 	public var block: Bool
 }
 
+/// A USFM Bible as its repository's catalogue describes it.
+public struct EbUsfmRecord: Codable, Equatable, Identifiable {
+	/// The repository's id for it, which names its download and its folder ("eng-kjv2006").
+	public var id: String
+	/// As the repository writes it ("deu"); `EbLanguage` names it.
+	public var languageCode: String
+	/// The language in itself ("Deutsch"), and in English ("German, Standard"), as the repository says.
+	public var languageName: String
+	public var languageNameInEnglish: String
+	public var title: String
+	public var shortTitle: String
+	public var description: String
+	public var copyright: String
+	/// Its licence allows passing it on.
+	public var redistributable: Bool
+	/// "2026-12-02".
+	public var updateDate: String
+	public var oldTestamentBooks: Int
+	public var newTestamentBooks: Int
+	public var deuterocanonBooks: Int
+	public var rightToLeft: Bool
+	/// A versification chosen for it (one of `EbVersification.systems`), or nil: the nearest to its books.
+	public var chosenVersification: String?
+	/// The repository it came from; nil for a Bible installed before this was recorded (eBible.org's).
+	public var repositoryID: String?
+}
+
 /// An installed USFM Bible.
-public struct EbUsfmBible: Equatable {
+public struct EbUsfmBible: Equatable, Decodable {
 	/// Its folder's name: the name it is read, searched and removed by.
 	public var name: String
 	public var title: String
-	public var shortName: String?
+	public var shortName: String
 	public var folder: String
-	/// Its catalogue record (JSON, the apps' EBUSFMTranslation keys).
-	public var record: Data
+	/// Its catalogue's record of it.
+	public var record: EbUsfmRecord
+}
 
-	init?(json: Any) {
-		guard let object = json as? [String: Any], let name = object["name"] as? String else { return nil }
-		self.name = name
-		title = object["title"] as? String ?? name
-		shortName = object["shortName"] as? String
-		folder = object["folder"] as? String ?? ""
-		record = object["record"].flatMap { try? JSONSerialization.data(withJSONObject: $0, options: [.sortedKeys]) } ?? Data("null".utf8)
-	}
+/// Where a Strong's number or a morphology code is explained (`EbLibrary.lexicon(for:preferring:)`).
+public struct EbLexiconEntry: Equatable, Decodable {
+	/// The number or code as it is shown: "H7225", "N-NSF". Bare digits are a Greek number.
+	public var title: String
+	/// The feature of the modules that explain it: "GreekDef", "HebrewDef", "GreekParse" or "HebrewParse"; nil when no module
+	/// explains its kind (Strong's tense numbers).
+	public var feature: String?
+	/// The installed lexicons looked in: none when none of the kind is installed.
+	public var modules: [String]
+	/// The first that has it, and its key there; nil when none has.
+	public var module: String?
+	public var key: String?
 }
 
 /// The installed SWORD modules and USFM Bibles, read through eBiblia. One shared library serves the app. Its calls may be
@@ -169,12 +191,6 @@ public final class EbLibrary {
 	/// Posted when modules were installed or removed by anyone: a library that observes changes reads its folders again.
 	public static let modulesChangedNotification = Notification.Name("NotificationModulesChanged")
 
-	/// The words of a module's About page (its titles and feature names, localisation keys) in the reader's language.
-	nonisolated(unsafe) public static var localise: (String) -> String = { $0 }
-
-	/// The name of a language from its code, in the reader's language.
-	nonisolated(unsafe) public static var languageName: (String) -> String = { $0 }
-
 	/// The folder of SWORD modules (mods.d and modules).
 	public let path: String
 	/// Where USFM Bibles are kept, or nil for none.
@@ -184,9 +200,6 @@ public final class EbLibrary {
 
 	let handle: OpaquePointer
 	private var observer: NSObjectProtocol?
-	private let lock = NSLock()
-	/// The keys of the dictionaries read this run, by module name; guarded by `lock`.
-	private var dictionaryKeysInMemory: [String: [String]] = [:]
 
 	/// Opens the library in `path`. `usfmFolder` holds the USFM Bibles (made when first written to); the search indexes are
 	/// kept beside each module or Bible, or in `indexFolder` when one is given. Nil when the folder cannot be read.
@@ -218,11 +231,11 @@ public final class EbLibrary {
 	// MARK: The modules
 
 	/// The listed modules' facts, by name (utility modules left out).
-	public var moduleInfos: [EbModuleInfo] {
+	public var modules: [EbModuleInfo] {
 		(try? EbCall.decode([EbModuleInfo].self) { eb_library_modules(handle, $0) }) ?? []
 	}
 
-	public var moduleNames: [String] { moduleInfos.map(\.name) }
+	public var moduleNames: [String] { modules.map(\.name) }
 
 	/// A module's facts, listed or not; nil when there is none of that name.
 	public func info(forModule name: String) -> EbModuleInfo? {
@@ -240,23 +253,16 @@ public final class EbLibrary {
 	}
 
 	/// The modules of a kind, by name: the apps' lists (a dictionary here is one with no category of its own).
-	public func modules(of kind: EbModuleKind) -> [EbModuleSummary] {
-		moduleInfos.filter { $0.kind == kind }.map(EbModuleSummary.init).sorted { $0.name < $1.name }
-	}
+	public func modules(of kind: EbModuleKind) -> [EbModuleInfo] { modules.filter { $0.kind == kind } }
 
-	/// Every listed module, by name.
-	public var allModules: [EbModuleSummary] {
-		moduleInfos.map(EbModuleSummary.init).sorted { $0.name < $1.name }
-	}
-
-	/// The installed modules that declare a feature ("GreekDef", "HebrewDef", "GreekParse"), by name.
-	public func modules(withFeature feature: String) -> [EbModuleSummary] {
-		allModules.filter { hasFeature(feature, module: $0.name) }
+	/// The modules that declare a feature ("GreekDef", "HebrewDef", "GreekParse"), by name.
+	public func modules(withFeature feature: String) -> [EbModuleInfo] {
+		modules.filter { hasFeature(feature, module: $0.name) }
 	}
 
 	/// The installed USFM Bibles, by title.
 	public var usfmBibles: [EbUsfmBible] {
-		((try? EbCall.object { eb_library_usfm_bibles(handle, $0) }) as? [Any] ?? []).compactMap(EbUsfmBible.init(json:))
+		(try? EbCall.decode([EbUsfmBible].self) { eb_library_usfm_bibles(handle, $0) }) ?? []
 	}
 
 	// MARK: Installing and removing
@@ -264,13 +270,13 @@ public final class EbLibrary {
 	/// Installs the modules in an unpacked folder of modules (mods.d and modules), each replacing an installed one of its
 	/// name. The names installed; one eBiblia does not read is refused, and not named.
 	@discardableResult
-	public func installModules(fromFolder folder: String) -> [String] {
+	public func installFromFolder(_ folder: String) -> [String] {
 		installed { eb_library_install_folder(handle, folder, $0) }
 	}
 
-	/// Installs the modules of a zip laid out as a library, as `installModules(fromFolder:)`.
+	/// Installs the modules of a zip laid out as a library, as `installFromFolder`.
 	@discardableResult
-	public func installModules(fromZip zip: String) -> [String] {
+	public func installFromZip(_ zip: String) -> [String] {
 		installed { eb_library_install_zip(handle, zip, $0) }
 	}
 
@@ -279,28 +285,18 @@ public final class EbLibrary {
 		return results.filter { $0["installed"] as? Bool == true }.compactMap { $0["name"] as? String }
 	}
 
-	/// Removes a module (or, with no SWORD module of that name, the USFM Bible), its search index and its dictionary keys.
+	/// Removes a module (or, with no SWORD module of that name, the USFM Bible) and its search index.
 	@discardableResult
 	public func remove(module name: String) -> Bool {
-		releaseDictionaryKeys(name)
-		return (try? EbCall.json { eb_library_remove(handle, name, $0) }) != nil
+		(try? EbCall.json { eb_library_remove(handle, name, $0) }) != nil
 	}
 
 	// MARK: Locked modules
 
-	/// Enciphered, with no key entered.
-	public func isLocked(_ info: EbModuleInfo) -> Bool { info.locked }
-
-	/// Whether the module is enciphered and not yet unlocked.
-	public func isLocked(module name: String) -> Bool { info(forModule: name)?.locked ?? false }
-
-	/// Whether the module is enciphered (its conf has a CipherKey entry).
-	public func isEncrypted(_ name: String) -> Bool { info(forModule: name)?.encrypted ?? false }
-
 	/// Keeps the key the reader entered in the module's conf; a nil key takes it out, leaving the module
 	/// locked. False for a module that is not enciphered, or a key a conf cannot hold.
 	@discardableResult
-	public func unlock(moduleNamed name: String, key: String?) -> Bool {
+	public func setCipherKey(_ key: String?, module name: String) -> Bool {
 		(try? EbCall.json { eb_library_set_cipher_key(handle, name, key, $0) }) != nil
 	}
 
@@ -309,7 +305,7 @@ public final class EbLibrary {
 	@discardableResult
 	public func adoptCipherKeys(_ keys: [String: String]) -> [String] {
 		keys.sorted { $0.key < $1.key }.compactMap { name, key in
-			guard info(forModule: name)?.locked == true, unlock(moduleNamed: name, key: key) else { return nil }
+			guard info(forModule: name)?.locked == true, setCipherKey(key, module: name) else { return nil }
 			return name
 		}
 	}
@@ -320,7 +316,7 @@ public final class EbLibrary {
 	/// versification with the book names of `EbVersification.locale` and English ones. Nil when the module is not there or not
 	/// verse-keyed, is locked, or has no such chapter.
 	public func rawChapter(forModule name: String, reference: String) -> EbRawChapter? {
-		guard let place = place(of: reference, module: name) else { return nil }
+		guard let place = verse(of: reference, module: name) else { return nil }
 		return rawChapter(forModule: name, book: place.book, chapter: place.chapter)
 	}
 
@@ -338,7 +334,7 @@ public final class EbLibrary {
 	/// source types ScriptureViewer has no parser for. A psalm's title starts the verse it stands before; a bridge is given at
 	/// its first verse.
 	public func plainChapter(forModule name: String, reference: String) -> EbRawChapter? {
-		guard let place = place(of: reference, module: name),
+		guard let place = verse(of: reference, module: name),
 		      let verses = verseTexts(forModule: name, book: place.book, chapter: place.chapter) else { return nil }
 		var entries: [EbRawEntry] = []
 		var title: String?
@@ -364,21 +360,15 @@ public final class EbLibrary {
 		}
 	}
 
-	/// The plain text of one verse ("John 3:16", "Gen.1.1", or as the reader's locale writes it), the words alone; nil when
-	/// the module has none. A verse inside a bridge has the bridge's text.
-	public func strippedText(forModule name: String, key: String) -> String? {
-		guard let place = place(of: key, module: name),
-		      let verses = verseTexts(forModule: name, book: place.book, chapter: place.chapter) else { return nil }
-		return verses.first { !$0.title && $0.verse <= place.verse && place.verse <= ($0.lastVerse ?? $0.verse) }?.text
-	}
-
-	/// The plain text of each reference in `reference` (separated by white space), in the order given; those the module
-	/// has nothing for are left out. Nil when there is no such module.
-	public func passage(forModule name: String, reference: String) -> [EbEntry]? {
-		guard info(forModule: name) != nil else { return nil }
-		return reference.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.compactMap { part in
-			guard let text = strippedText(forModule: name, key: part), !text.isEmpty else { return nil }
-			return EbEntry(key: EbVersification.referenceString(part), raw: text)
+	/// The verses a reference names in a Bible or commentary (SWORD's or USFM), each with its words alone, in the reference's
+	/// order: one verse, or a whole list ("Ps 2:1; 3:4-6, 8; Mt 5:3", "Gen.1.1 Gen.1.2"). It is read in the work's own books, named
+	/// in `EbVersification.locale` or in English, and in a USFM Bible also as that Bible names them. `place` is where the reference
+	/// is written ("Judges 6:17"), for one that begins with no book ("8:2; 1Sa 14:9"). A verse the work has no words for is left
+	/// out; at most `limit` are given. Nil when there is no such Bible or commentary, or it cannot be read.
+	public func passage(forModule name: String, reference: String, from place: String? = nil, limit: Int? = nil) -> [EbPassageVerse]? {
+		let most = limit.map { UInt32(clamping: max($0, 1)) } ?? 0
+		return try? EbCall.decode([EbPassageVerse].self) {
+			eb_library_passage(handle, name, reference, place, most, EbVersification.locale, $0)
 		}
 	}
 
@@ -390,65 +380,63 @@ public final class EbLibrary {
 		return EbEntry(key: found, raw: text)
 	}
 
-	/// Where a reference points in the module's versification: the book (OSIS), chapter and verse of its first verse.
-	func place(of reference: String, module name: String) -> (book: String, chapter: Int, verse: Int)? {
-		let system = info(forModule: name)?.versification
-		return Self.firstVerse(of: reference, versification: system)
+	/// The chapter `count` chapters on from a reference's ("John 3"; -1 the one before, 0 the chapter itself) in a Bible's or
+	/// commentary's books, across their boundaries and over the chapters a USFM Bible lacks. The reference may name its book in
+	/// `EbVersification.locale`, in English or by its OSIS id. Nil past either end, and when the work has no such book.
+	public func step(inModule name: String, from reference: String, by count: Int) -> EbWorkChapter? {
+		guard let count = Int32(exactly: count) else { return nil }
+		return (try? EbCall.decode(EbWorkChapter?.self) {
+			eb_library_step(handle, name, reference, count, EbVersification.locale, $0)
+		}) ?? nil
 	}
 
-	static func firstVerse(of reference: String, versification: String?) -> (book: String, chapter: Int, verse: Int)? {
-		guard let verse = (try? EbCall.object({ eb_verses(reference, versification, EbVersification.locale, $0) }) as? [[String: Any]])?.first,
-		      let book = verse["book"] as? String, let chapter = verse["chapter"] as? Int, let number = verse["verse"] as? Int
-		else { return nil }
-		return (book, chapter, number)
+	/// The chapters of a Bible or commentary a reference names ("Genesis 4-7", "Ps 1; 3:2"), each once, in the order it names them;
+	/// read as `passage` reads it.
+	public func chapters(inModule name: String, reference: String) -> [EbWorkChapter] {
+		(try? EbCall.decode([EbWorkChapter].self) { eb_library_chapters(handle, name, reference, EbVersification.locale, $0) }) ?? []
+	}
+
+	/// The chapters of `bible` a reading plan's day (`key`, "11.10") sends the reader to, each once, in order; empty when its entry
+	/// names none. Nil when there is no such plan, day or Bible.
+	public func readingChapters(forPlan name: String, key: String, bible: String) -> [EbWorkChapter]? {
+		try? EbCall.decode([EbWorkChapter].self) { eb_library_reading(handle, name, key, bible, EbVersification.locale, $0) }
+	}
+
+	/// Where a reference points in the module's versification: its first verse.
+	func verse(of reference: String, module name: String) -> EbVerse? {
+		EbVersification.verses(inReference: reference, versification: info(forModule: name)?.versification).first
 	}
 
 	// MARK: Dictionaries
 
-	/// Whether the keys have been read this run.
-	public func dictionaryKeysLoaded(_ name: String) -> Bool {
-		lock.lock()
-		defer { lock.unlock() }
-		return dictionaryKeysInMemory[name] != nil
+	/// The keys of a dictionary, in the module's order, as they are shown ("Aaron", "03588", "N-NSF"): with `matching`, those that
+	/// hold it, case and accents aside. Every call that takes a key takes one of these.
+	public func dictionaryKeys(_ name: String, matching text: String? = nil) -> [String] {
+		guard let table = try? EbCall.table({ eb_library_keys(handle, name, text, $0) }) else { return [] }
+		return (0..<table.rows).map { table.string($0, EB_KEY_TEXT) }
 	}
 
-	/// Whether the keys can be had at once: always, as eBiblia reads a dictionary's keys in a fraction of a second.
-	public func dictionaryKeysCached(_ name: String) -> Bool { true }
-
-	/// Every key of a dictionary, in the module's order, capitalised as the app has always shown them; kept for this run.
-	public func dictionaryKeys(_ name: String) -> [String] {
-		lock.lock()
-		if let keys = dictionaryKeysInMemory[name] { lock.unlock(); return keys }
-		lock.unlock()
-		guard let table = try? EbCall.table({ eb_library_keys(handle, name, $0) }) else { return [] }
-		let keys = (0..<table.rows).map { table.string($0, EB_KEY_TEXT).capitalized }
-		lock.lock()
-		dictionaryKeysInMemory[name] = keys
-		lock.unlock()
-		return keys
+	/// What a dictionary's key stands for, to show beside it in a list: the word a Strong's number ("03588") numbers, or the first
+	/// line of what a module of morphology codes says of a code, whole. Nil for any other key. It reads the entry, so ask only for
+	/// the keys on screen.
+	public func keyMeaning(_ key: String, module name: String) -> String? {
+		(try? EbCall.object { eb_library_key_meaning(handle, name, key, $0) }) as? String
 	}
 
-	/// Gives the memory back (the keys of one dictionary, or all of them).
-	public func releaseDictionaryKeys(_ name: String? = nil) {
-		lock.lock()
-		defer { lock.unlock() }
-		if let name { dictionaryKeysInMemory[name] = nil } else { dictionaryKeysInMemory = [:] }
+	/// The installed lexicon that explains a Strong's number or a morphology code, given as a text's word carries it
+	/// ("strong:H7225", "G3056", "robinson:N-NSF"): its entry is `entryText(forModule:key:)`'s, of the module and key found.
+	/// `preferred` are looked in first (the reader's choice, the app's own), then every other lexicon of the kind. Nil for a token
+	/// that is neither.
+	public func lexicon(for token: String, preferring preferred: [String] = []) -> EbLexiconEntry? {
+		let names = (try? JSONEncoder().encode(preferred)).map { String(decoding: $0, as: UTF8.self) }
+		return (try? EbCall.decode(EbLexiconEntry?.self) { eb_library_lexicon(handle, token, names, $0) }) ?? nil
 	}
-
-	/// Forgets the keys (the module is being removed); there is no copy kept between runs.
-	public func removeDictionaryKeyCache(_ name: String) { releaseDictionaryKeys(name) }
 
 	// MARK: About
 
 	/// The module's About page: its fields as the library works them out.
 	public func about(forModule name: String, currentVersion: String? = nil) -> [EbAboutField] {
 		Self.aboutFields(from: try? EbCall.object { eb_library_about(handle, name, currentVersion, $0) })
-	}
-
-	/// The module's About page: `title` and `text` in the reader's language (`localise`,
-	/// `languageName`), and `block` when the text starts a new line. The conf's RTF is already plain text.
-	public func aboutFields(forModule name: String, currentVersion: String? = nil) -> [[String: Any]] {
-		Self.dictionaries(about(forModule: name, currentVersion: currentVersion))
 	}
 
 	static func aboutFields(from json: Any?) -> [EbAboutField] {
@@ -459,50 +447,7 @@ public final class EbLibrary {
 		}
 	}
 
-	static func dictionaries(_ fields: [EbAboutField]) -> [[String: Any]] {
-		fields.map { field in
-			let text: String
-			switch field.kind {
-			case .plain, .rtf: text = field.text
-			case .language: text = languageName(field.text)
-			case .features: text = field.features.map { "\u{2022} " + localise($0) }.joined(separator: "\n")
-			}
-			var entry: [String: Any] = ["title": localise(field.title), "text": text]
-			if field.block { entry["block"] = true }
-			return entry
-		}
-	}
-
 	// MARK: Searching
-
-	/// Where a search looks.
-	public enum SearchRange: Equatable {
-		case all, oldTestament, newTestament
-		/// The book of a reference ("John 3" searches John; "Johannes" with German names).
-		case book(String)
-	}
-
-	/// A verse a search found.
-	public struct SearchHit: Equatable {
-		/// The book's OSIS id ("John").
-		public var book: String
-		public var chapter: Int
-		/// For a title, the verse it stands before.
-		public var verse: Int
-		/// The last verse of a bridge, or nil.
-		public var lastVerse: Int?
-		/// A psalm's canonical title.
-		public var title: Bool
-		/// The verse as SWORD's search wrote it, in `EbVersification.locale` ("John 3:16", "3 John 1:2").
-		public var key: String
-	}
-
-	public struct SearchResult: Equatable {
-		/// In the module's order.
-		public var hits: [SearchHit]
-		/// The hits as SWORD's search wrote them.
-		public var keys: [String] { hits.map(\.key) }
-	}
 
 	/// Whether a Bible or commentary (SWORD's or a USFM Bible) has a current search index.
 	public func hasSearchIndex(_ name: String) -> Bool {
@@ -514,36 +459,50 @@ public final class EbLibrary {
 		((try? EbCall.object { eb_library_index_size(handle, name, $0) }) as? NSNumber)?.int64Value
 	}
 
-	/// Searches a Bible or commentary with a query as the apps' search sheets write it (&& all, || any, "a phrase", word* a
-	/// prefix, lemma:G25 a Strong's number). Its range and keys are read in `versification` (the module's own when nil). Nil
-	/// when it fails: no such module, not searchable, or no index (build it first).
-	public func search(module name: String, term: String, range: SearchRange = .all, versification: String? = nil) -> SearchResult? {
-		let system = versification ?? info(forModule: name)?.versification
+	/// Searches a Bible or commentary: the verses found, in the work's order; a psalm's title only when its verse is not found
+	/// too. Nil when it fails: no such module, not searchable, no index (build it first), or a range's book it does not have.
+	public func search(module name: String, for search: EbSearch, in range: EbSearchRange = .all) -> [EbSearchHit]? {
 		let (kind, book): (Int32, String?)
 		switch range {
 		case .all: (kind, book) = (EB_RANGE_ALL, nil)
 		case .oldTestament: (kind, book) = (EB_RANGE_OLD_TESTAMENT, nil)
 		case .newTestament: (kind, book) = (EB_RANGE_NEW_TESTAMENT, nil)
-		case .book(let reference):
-			guard let first = Self.firstVerse(of: reference, versification: system) else { return nil }
-			(kind, book) = (EB_RANGE_BOOK, first.book)
+		case .book(let reference): (kind, book) = (EB_RANGE_BOOK, reference)
 		}
-		guard let table = try? EbCall.table({ eb_library_search(handle, name, term, kind, book, $0) }) else { return nil }
-		let names = EbVersification.bookNames(system ?? "KJV")
-		let hits = (0..<table.rows).map { row -> SearchHit in
-			let book = table.string(row, EB_HIT_BOOK)
-			let chapter = table.cell(row, EB_HIT_CHAPTER), verse = table.cell(row, EB_HIT_VERSE)
+		guard let table = try? EbCall.table({
+			eb_library_search(handle, name, search.text, search.how, kind, book, EbVersification.locale, $0)
+		}) else { return nil }
+		return (0..<table.rows).map { row in
 			let last = table.cell(row, EB_HIT_LAST_VERSE)
-			return SearchHit(book: book, chapter: chapter, verse: verse, lastVerse: last == 0 ? nil : last,
-			                 title: table.cell(row, EB_HIT_TITLE) != 0, key: "\(names[book] ?? book) \(chapter):\(verse)")
+			return EbSearchHit(book: table.string(row, EB_HIT_BOOK), chapter: table.cell(row, EB_HIT_CHAPTER),
+			                   verse: table.cell(row, EB_HIT_VERSE), lastVerse: last == 0 ? nil : last,
+			                   title: table.cell(row, EB_HIT_TITLE) != 0, text: table.string(row, EB_HIT_TEXT),
+			                   englishText: table.string(row, EB_HIT_ENGLISH_TEXT))
 		}
-		return SearchResult(hits: hits)
+	}
+
+	/// Where the words a search finds are in a chapter's text, as `text(forModule:book:chapter:options:)` gives it for the same
+	/// `options`: to mark them when a result is opened. A word or its possessive, not a longer word; the whole of a word whose
+	/// beginning was typed; a phrase where its words follow one another; the words that carry a Strong's number. Nothing in
+	/// headings and notes, which are not searched. Empty when there is nothing to mark, or no such chapter. No index is needed.
+	public func searchMarks(forModule name: String, book: String, chapter: Int, options: EbTextOptions, search: EbSearch) -> [EbTextRange] {
+		guard let table = try? EbCall.table({
+			eb_library_search_marks(handle, name, book, Int32(clamping: chapter), options.rawValue, search.text, search.how, $0)
+		}) else { return [] }
+		return (0..<table.rows).map { EbTextRange(start: table.cell($0, EB_MARK_START), length: table.cell($0, EB_MARK_LENGTH)) }
+	}
+
+	/// The marks in a chapter named by a reference ("John 3"), read as `text(forModule:reference:options:)` reads it.
+	public func searchMarks(forModule name: String, reference: String, options: EbTextOptions, search: EbSearch) -> [EbTextRange] {
+		guard let place = verse(of: reference, module: name) else { return [] }
+		return searchMarks(forModule: name, book: place.book, chapter: place.chapter, options: options, search: search)
 	}
 
 	/// Builds the module's search index in place of any it had (seconds: call it off the main thread); `progress` is told
-	/// the percentage done, and `cancelled` asked whether to stop (cancelled, nothing is kept). False when it fails.
+	/// the percentage done, and `cancelled` asked whether to stop (cancelled, nothing is kept). `EB_OK`, else the failure's
+	/// status (`EB_ERR_CANCELLED` and the others).
 	@discardableResult
-	public func createSearchIndex(_ name: String, progress: ((Int) -> Void)? = nil, cancelled: (() -> Bool)? = nil) -> Bool {
+	public func createSearchIndex(_ name: String, progress: ((Int) -> Void)? = nil, cancelled: (() -> Bool)? = nil) -> Int32 {
 		var last = -1
 		let handler = EbProgressHandler(report: { done, total in
 			guard total > 0 else { return }
@@ -553,21 +512,23 @@ public final class EbLibrary {
 				progress?(percent)
 			}
 		}, cancelled: cancelled)
-		return (try? handler.with { p in try EbCall.json { eb_library_build_index(handle, name, p, $0) } }) != nil
+		return EbCall.status { out in handler.with { eb_library_build_index(handle, name, $0, out) } }
 	}
 
 	public func deleteSearchIndex(_ name: String) {
 		_ = try? EbCall.json { eb_library_delete_index(handle, name, $0) }
 	}
 
-	/// "Did you mean …?": for each word of the query the index lacks, its closest words (at most `limit`).
-	public func suggestions(module name: String, query: String, limit: Int = 5) -> [(word: String, candidates: [String])] {
-		let found = (try? EbCall.object { eb_library_suggestions(handle, name, query, UInt32(max(limit, 0)), $0) }) as? [[String: Any]] ?? []
-		return found.compactMap { item in (item["word"] as? String).map { ($0, item["candidates"] as? [String] ?? []) } }
+	/// "Did you mean …?": for each whole word of a search the index lacks, its closest words (at most `limit`).
+	public func suggestions(module name: String, for search: EbSearch, limit: Int = 5) -> [EbSuggestion] {
+		(try? EbCall.decode([EbSuggestion].self) {
+			eb_library_suggestions(handle, name, search.text, search.how, UInt32(clamping: limit), $0)
+		}) ?? []
 	}
 
-	/// The query with the closest words put in for those the index lacks, or nil when nothing is to change.
-	public func didYouMean(module name: String, query: String) -> String? {
-		(try? EbCall.object { eb_library_did_you_mean(handle, name, query, $0) }) as? String
+	/// What was typed with the closest words put in for those the index lacks, the rest as it was, to search the same way; nil
+	/// when nothing is to change.
+	public func didYouMean(module name: String, for search: EbSearch) -> String? {
+		(try? EbCall.object { eb_library_did_you_mean(handle, name, search.text, search.how, $0) }) as? String
 	}
 }

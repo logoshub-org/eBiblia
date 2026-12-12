@@ -3,16 +3,20 @@
 
 //! eBiblia's search: an index per Bible or commentary on
 //! Tantivy, built once on the device, of each verse's words and its words' Strong's numbers as the reader shows them
-//! (`ebtext`), searched with the queries the apps' search sheets write. A psalm's title is found as a title of its
+//! (`ebtext`), searched for what the reader typed, taken as they chose (`Search`), and the words of a chapter a search
+//! marks (`marks`). A psalm's title is found as a title of its
 //! own; a repeated or linked entry is one hit, at its first verse. SWORD modules are read by whoever holds the
 //! module (the reader is `ebsword`'s, kept out of this crate) and given chapter by chapter (`IndexBuilder::add_chapter`); a USFM Bible is
 //! indexed from its folder here (`index_usfm`).
 
 pub mod analysis;
 pub mod index;
+pub mod marks;
 pub mod query;
 
 pub use index::{BookRef, Error, Hit, IndexBuilder, Range, SearchIndex, Suggestion, FORMAT};
+pub use marks::marks;
+pub use query::{Search, Words};
 
 use ebtext::usfm::Bible;
 use std::path::Path;
@@ -27,7 +31,7 @@ pub fn index_usfm(
     let Some(bible) = Bible::open(folder) else { return Ok(None) };
     let mut builder = IndexBuilder::create(index_folder)?;
     for (done, file) in bible.books.iter().enumerate() {
-        let order = file.book.order() as u32;
+        let order = done as u32; // in the Bible's order
         let new_testament = file.book.testament == ebtext::usfm::Testament::New;
         let book = BookRef { index: order, osis: file.book.osis.to_string(), new_testament };
         if let Some(read) = bible.book(file) {

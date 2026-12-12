@@ -50,6 +50,13 @@ public enum EbCall {
 		return EbTable(taking: buffer)
 	}
 
+	/// The status of a call whose JSON is not wanted.
+	static func status(_ body: (UnsafeMutablePointer<eb_buffer>) -> Int32) -> Int32 {
+		var buffer = eb_buffer(data: nil, len: 0)
+		defer { eb_buffer_free(&buffer) }
+		return body(&buffer)
+	}
+
 	/// A call's JSON decoded as `T`.
 	public static func decode<T: Decodable>(_ type: T.Type, _ body: (UnsafeMutablePointer<eb_buffer>) -> Int32) throws -> T {
 		try JSONDecoder().decode(T.self, from: json(body))
@@ -100,7 +107,7 @@ extension Optional where Wrapped == EbProgressHandler {
 
 /// A bulky result laid out flat (the header's `eb_table`): rows of numbers, and the UTF-8 text their string cells point
 /// into, read where the library put them; the buffer is freed with the table. A string is two cells, its start and length.
-/// The columns are the header's: `EB_CHAPTER_*`, `EB_KEY_*`, `EB_VERSE_*`, `EB_HIT_*`.
+/// The columns are the header's: `EB_CHAPTER_*`, `EB_KEY_*`, `EB_VERSE_*`, `EB_HIT_*`, `EB_MARK_*`.
 public final class EbTable {
 	private var buffer: eb_buffer
 	public let rows: Int

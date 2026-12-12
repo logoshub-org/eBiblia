@@ -128,16 +128,17 @@ pub(crate) fn usfm_failure(e: ebmodules::UsfmError) -> Failure {
     }
 }
 
-fn kind_name(module: &Module) -> Option<&'static str> {
-    [
-        (Kind::Bible, "bible"),
-        (Kind::Commentary, "commentary"),
-        (Kind::Devotional, "devotional"),
-        (Kind::Dictionary, "dictionary"),
-    ]
-    .into_iter()
-    .find(|(kind, _)| module.is_kind(*kind))
-    .map(|(_, name)| name)
+fn module_kind(module: &Module) -> Option<&'static str> {
+    ebfetch::lists::KINDS.into_iter().find(|kind| module.is_kind(*kind)).map(kind_name)
+}
+
+pub(crate) fn kind_name(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Bible => "bible",
+        Kind::Commentary => "commentary",
+        Kind::Dictionary => "dictionary",
+        Kind::Devotional => "devotional",
+    }
 }
 
 /// A module's facts, as the lists, the readers and the About page need them. `root` is the library it is installed in,
@@ -148,9 +149,9 @@ pub(crate) fn module_json(module: &Module, root: Option<&Path>) -> Value {
         "title": module.title(),
         "description": module.description(),
         "type": module.sword_type(),
-        "kind": kind_name(module),
+        "kind": module_kind(module),
         "category": module.category(),
-        "language": module.language(),
+        "language": module.language_code(),
         "version": module.version(),
         "sourceType": module.source_type(),
         "versification": module.versification(),
@@ -163,6 +164,8 @@ pub(crate) fn module_json(module: &Module, root: Option<&Path>) -> Value {
         "declaresGreekAccents": module.has_feature("GreekAccents"),
         "declaresHebrewPoints": module.has_feature("HebrewPoints"),
         "declaresCantillation": module.has_feature("Cantillation"),
+        "readingPlan": module.is_reading_plan(),
+        "installSize": module.install_size(),
         "utility": module.is_utility(),
         "refused": module.support(root).err().map(|r| r.0),
     })

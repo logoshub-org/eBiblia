@@ -8,10 +8,11 @@
 //! folder left out), so a module installed again is indexed again. A SWORD module is read for its index by a reader of
 //! its own, so reading goes on meanwhile.
 
-use ebsearch::{BookRef, Error as SearchError, IndexBuilder, Range, SearchIndex};
+use ebsearch::{marks, BookRef, Error as SearchError, IndexBuilder, Range, Search, SearchIndex, Words};
 use ebsword::Testament;
 use ebtext::search_items;
 use ebtext::usfm::Bible;
+use ebversification::{chapters::reference, verses_in, Locale, Verse, WorkBook};
 use serde_json::{json, Value};
 use std::ffi::c_char;
 use std::fs;
@@ -22,7 +23,9 @@ use std::time::UNIX_EPOCH;
 
 use crate::library::{EbLibrary, Work};
 use crate::read::{self, Reader};
-use crate::{answer, handle, lock, text, EbBuffer, EbProgress, Failure, Progress, Table};
+use crate::text::parsed_chapter;
+use crate::versification::{locale, verse_names, with_books};
+use crate::{answer, handle, lock, optional_text, text, EbBuffer, EbProgress, Failure, Progress, Table};
 use crate::{EB_ERR_CANCELLED, EB_ERR_CORRUPT, EB_ERR_NO_INDEX, EB_ERR_UNSUPPORTED};
 
 pub const EB_RANGE_ALL: i32 = 0;
@@ -30,14 +33,29 @@ pub const EB_RANGE_OLD_TESTAMENT: i32 = 1;
 pub const EB_RANGE_NEW_TESTAMENT: i32 = 2;
 pub const EB_RANGE_BOOK: i32 = 3;
 
+/// How what the reader typed is taken (`ebsearch::Search`), a sum: all the words (0), any of them, or one phrase; each
+/// word as a word's beginning; Strong's numbers as numbers.
+pub const EB_SEARCH_ANY_WORD: u32 = 1;
+pub const EB_SEARCH_PHRASE: u32 = 2;
+pub const EB_SEARCH_WORD_STARTS: u32 = 4;
+pub const EB_SEARCH_STRONGS: u32 = 8;
+
 /// A search's table's columns (`EB_HIT_*`): the book's OSIS id (a string), the chapter, the verse (for a title, the verse
-/// it stands before), the last verse of a bridge (0 for none), and 1 for a psalm's title.
+/// it stands before), the last verse of a bridge (0 for none), 1 for a psalm's title, and the reference in the locale and
+/// in English (strings).
 pub const EB_HIT_BOOK: u32 = 0;
 pub const EB_HIT_CHAPTER: u32 = 2;
 pub const EB_HIT_VERSE: u32 = 3;
 pub const EB_HIT_LAST_VERSE: u32 = 4;
 pub const EB_HIT_TITLE: u32 = 5;
-pub const EB_HIT_COLUMNS: u32 = 6;
+pub const EB_HIT_TEXT: u32 = 6;
+pub const EB_HIT_ENGLISH_TEXT: u32 = 8;
+pub const EB_HIT_COLUMNS: u32 = 10;
+
+/// A search's marks' table's columns: where one starts in the chapter's text and how long it is, in UTF-16.
+pub const EB_MARK_START: u32 = 0;
+pub const EB_MARK_LENGTH: u32 = 1;
+pub const EB_MARK_COLUMNS: u32 = 2;
 
 fn search_failure(e: SearchError) -> Failure {
     match e {
@@ -219,7 +237,7 @@ fn build_usfm(bible_folder: &Path, folder: &Path, progress: Progress) -> Result<
         if progress.cancelled() {
             return Err(cancelled());
         }
-        let order = file.book.order() as u32;
+        let order = done as u32; // in the Bible's order
         let new_testament = file.book.testament == ebtext::usfm::Testament::New;
         let book = BookRef { index: order, osis: file.book.osis.to_string(), new_testament };
         if let Some(read) = bible.book(file) {
@@ -356,13 +374,42 @@ pub unsafe extern "C" fn eb_library_delete_index(
     })
 }
 
-unsafe fn range(range: i32, book: *const c_char) -> Result<Range, Failure> {
-    Ok(match range {
+/// What the reader typed and how it is taken (`EB_SEARCH_*`).
+unsafe fn search<'a>(typed: *const c_char, how: u32) -> Result<Search<'a>, Failure> {
+    let words = match how & (EB_SEARCH_ANY_WORD | EB_SEARCH_PHRASE) {
+        0 => Words::All,
+        EB_SEARCH_ANY_WORD => Words::Any,
+        EB_SEARCH_PHRASE => Words::Phrase,
+        _ => return Err(Failure::argument("a search is of any word or of a phrase, not both")),
+    };
+    if how > (EB_SEARCH_PHRASE | EB_SEARCH_WORD_STARTS | EB_SEARCH_STRONGS) {
+        return Err(Failure::argument(format!("no way to search {how}")));
+    }
+    Ok(Search {
+        text: text(typed, "search")?,
+        words,
+        word_starts: how & EB_SEARCH_WORD_STARTS != 0,
+        strongs: how & EB_SEARCH_STRONGS != 0,
+    })
+}
+
+/// The part of a work to search; the book is a reference's, in the work's own books.
+fn range(kind: i32, book: Option<&str>, books: &[WorkBook], locale: &Locale) -> Result<Range, Failure> {
+    Ok(match kind {
         EB_RANGE_ALL => Range::All,
         EB_RANGE_OLD_TESTAMENT => Range::OldTestament,
         EB_RANGE_NEW_TESTAMENT => Range::NewTestament,
-        EB_RANGE_BOOK => Range::Book(text(book, "book")?.to_string()),
-        _ => return Err(Failure::argument(format!("no range {range}"))),
+        EB_RANGE_BOOK => {
+            let written = book.ok_or_else(|| Failure::argument("no book to search"))?;
+            // as a reader may type it, else written out in full in another language (a range kept from before)
+            let osis = match verses_in(written, books, None, locale).first() {
+                Some(verse) => Some(books[verse.book].osis),
+                None => reference(written, locale).map(|r| r.book).filter(|osis| books.iter().any(|b| b.osis == *osis)),
+            };
+            let osis = osis.ok_or_else(|| Failure::not_found(format!("no book {written}")))?;
+            Range::Book(osis.to_string())
+        }
+        _ => return Err(Failure::argument(format!("no range {kind}"))),
     })
 }
 
@@ -375,45 +422,107 @@ unsafe fn index_of(library: *const EbLibrary, name: *const c_char) -> Result<Arc
     open_index(library, &work)?.ok_or_else(|| Failure::new(EB_ERR_NO_INDEX, format!("{name} has no search index")))
 }
 
-/// Searches a Bible or commentary with a query as the apps' search sheets write it (`&&`, `||`, quotes, `*`,
-/// `lemma:`), in a range (`EB_RANGE_*`; `book`, an OSIS id, for `EB_RANGE_BOOK`): a table of hits (`EB_HIT_*`) in the
-/// module's order, each book's id once in its text. `EB_ERR_NO_INDEX` until its index is built.
+/// Searches a Bible or commentary for what the reader typed, taken as they chose (`how`, a sum of `EB_SEARCH_*`;
+/// `ebsearch::Search`), in a range (`EB_RANGE_*`; for `EB_RANGE_BOOK`, the book of the reference `book`, read in the
+/// work's own books, in the locale or in English): a table of hits (`EB_HIT_*`) in the work's order. A verse is one hit; a
+/// psalm's title is one of its own only when its verse is not found too. References are named in the locale (null:
+/// English), a bridge whole. `EB_ERR_NO_INDEX` until its index is built; `EB_ERR_NOT_FOUND` for a book it does not have.
 ///
 /// # Safety
-/// `library` is a handle from `eb_library_open`; the strings are C strings (`book` may be null but for
-/// `EB_RANGE_BOOK`); `out` is valid.
+/// `library` is a handle from `eb_library_open`; `name` and `typed` C strings, `book` and `locale_name` null or C
+/// strings; `out` is valid.
 #[no_mangle]
 pub unsafe extern "C" fn eb_library_search(
     library: *const EbLibrary,
     name: *const c_char,
-    query: *const c_char,
+    typed: *const c_char,
+    how: u32,
     range_kind: i32,
     book: *const c_char,
+    locale_name: *const c_char,
     out: *mut EbBuffer,
 ) -> i32 {
     answer(out, || {
         let index = index_of(library, name)?;
-        let hits = index.search(text(query, "query")?, &range(range_kind, book)?).map_err(search_failure)?;
-        let mut table = Table::new(EB_HIT_COLUMNS as usize);
-        let mut books: Vec<(String, [u32; 2])> = Vec::new();
-        for h in &hits {
-            // the hits come book by book, so the last book is nearly always this one
-            let cells = match books.iter().rev().find(|(osis, _)| *osis == h.osis) {
-                Some((_, cells)) => *cells,
-                None => {
-                    let cells = table.text(&h.osis);
-                    books.push((h.osis.clone(), cells));
-                    cells
+        let search = search(typed, how)?;
+        let book = optional_text(book, "book")?;
+        let locale = locale(optional_text(locale_name, "locale")?);
+        with_books(handle(library, "library")?, text(name, "module name")?, |books| {
+            let hits = index.search(&search, &range(range_kind, book, books, locale)?).map_err(search_failure)?;
+            let mut table = Table::new(EB_HIT_COLUMNS as usize);
+            // the hits come book by book: the book of the last one, and its id in the table
+            let mut last: Option<(&WorkBook, [u32; 2])> = None;
+            for (i, hit) in hits.iter().enumerate() {
+                let place = |h: &ebsearch::Hit| (h.osis == hit.osis, h.chapter, h.verse);
+                if hit.title && hits.get(i + 1).is_some_and(|next| !next.title && place(next) == place(hit)) {
+                    continue;
                 }
-            };
-            table.row(&[cells[0], cells[1], h.chapter, h.verse, h.last_verse.unwrap_or(0), h.title as u32]);
+                let (book, id) = match last {
+                    Some(found) if found.0.osis == hit.osis => found,
+                    _ => {
+                        let known = books.iter().find(|b| b.osis == hit.osis);
+                        let known = known.ok_or_else(|| Failure::not_found(format!("no book {}", hit.osis)))?;
+                        (known, table.text(&hit.osis))
+                    }
+                };
+                last = Some((book, id));
+                let verse = Verse { book: 0, chapter: hit.chapter as u16, verse: hit.verse as u16 };
+                let [shown, english] = verse_names(book, &verse, hit.last_verse, locale);
+                let at = table.text(&shown);
+                let in_english = if english == shown { at } else { table.text(&english) };
+                let last_verse = hit.last_verse.unwrap_or(0);
+                table.row(&[
+                    id[0],
+                    id[1],
+                    hit.chapter,
+                    hit.verse,
+                    last_verse,
+                    hit.title as u32,
+                    at[0],
+                    at[1],
+                    in_english[0],
+                    in_english[1],
+                ]);
+            }
+            Ok(table)
+        })
+    })
+}
+
+/// The words a search marks in a chapter as `eb_library_text` gives it for the same `options`: a table of where each
+/// starts in the text and its length, in UTF-16 (`EB_MARK_*`), in order. Those the search finds a verse by, wherever they
+/// stand in the chapter: a word's possessive but not a longer word, the whole of a word whose beginning was typed, a
+/// phrase where its words follow one another, the words that carry a Strong's number; nothing in headings and notes. No
+/// index is needed.
+///
+/// # Safety
+/// `library` is a handle from `eb_library_open`; `name`, `book` and `typed` C strings; `out` is valid.
+#[no_mangle]
+pub unsafe extern "C" fn eb_library_search_marks(
+    library: *const EbLibrary,
+    name: *const c_char,
+    book: *const c_char,
+    chapter: i32,
+    options: u32,
+    typed: *const c_char,
+    how: u32,
+    out: *mut EbBuffer,
+) -> i32 {
+    answer(out, || {
+        let library = handle(library, "library")?;
+        let (name, book) = (text(name, "module name")?, text(book, "book")?);
+        let search = search(typed, how)?;
+        let (parsed, shown) = parsed_chapter(library, name, book, chapter, options)?;
+        let mut table = Table::new(EB_MARK_COLUMNS as usize);
+        for (start, length) in marks(&parsed, &shown, &search) {
+            table.row(&[start as u32, length as u32]);
         }
         Ok(table)
     })
 }
 
-/// "Did you mean …?": for each word of the query the index lacks, its closest words (at most `limit`): an array of
-/// `{"word", "candidates"}`.
+/// "Did you mean …?": for each whole word of a search (`eb_library_search`'s `typed` and `how`) the index lacks, its
+/// closest words (at most `limit`): an array of `{"word", "candidates"}`.
 ///
 /// # Safety
 /// `library` is a handle from `eb_library_open`; the strings are C strings; `out` is valid.
@@ -421,19 +530,20 @@ pub unsafe extern "C" fn eb_library_search(
 pub unsafe extern "C" fn eb_library_suggestions(
     library: *const EbLibrary,
     name: *const c_char,
-    query: *const c_char,
+    typed: *const c_char,
+    how: u32,
     limit: u32,
     out: *mut EbBuffer,
 ) -> i32 {
     answer(out, || {
         let index = index_of(library, name)?;
-        let suggestions = index.suggestions(text(query, "query")?, limit as usize).map_err(search_failure)?;
+        let suggestions = index.suggestions(&search(typed, how)?, limit as usize).map_err(search_failure)?;
         Ok(Value::Array(suggestions.iter().map(|s| json!({ "word": s.word, "candidates": s.candidates })).collect()))
     })
 }
 
-/// The query with the closest words put in for those the index lacks: a string, or null when it lacks none or has
-/// nothing close.
+/// What was typed with the closest words put in for those the index lacks, the rest as it was, to search the same way: a
+/// string, or null when the index lacks none or has nothing close.
 ///
 /// # Safety
 /// `library` is a handle from `eb_library_open`; the strings are C strings; `out` is valid.
@@ -441,11 +551,12 @@ pub unsafe extern "C" fn eb_library_suggestions(
 pub unsafe extern "C" fn eb_library_did_you_mean(
     library: *const EbLibrary,
     name: *const c_char,
-    query: *const c_char,
+    typed: *const c_char,
+    how: u32,
     out: *mut EbBuffer,
 ) -> i32 {
     answer(out, || {
         let index = index_of(library, name)?;
-        Ok(json!(index.did_you_mean(text(query, "query")?).map_err(search_failure)?))
+        Ok(json!(index.did_you_mean(&search(typed, how)?).map_err(search_failure)?))
     })
 }

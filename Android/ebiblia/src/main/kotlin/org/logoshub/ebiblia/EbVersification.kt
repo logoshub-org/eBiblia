@@ -9,17 +9,15 @@ import org.json.JSONObject
 
 /** One book of a versification system. */
 data class EbVersificationBook(
-    /** As the locale names it ("III John", "Genèse"). */
+    /** In the locale ("3 John", "Genèse"). */
     val name: String,
     /** "Gen". */
     val osis: String,
     val newTestament: Boolean,
     /** The verses in each chapter, first chapter first. */
     val versesPerChapter: List<Int>,
-    /** The name as the app shows it: Roman numerals as digits, and no "of John" ("III John" is "3 John"). */
-    val displayName: String = name,
     val abbreviation: String = osis,
-    /** SWORD's English name ("Genesis"). */
+    /** In English ("Genesis"), whatever the locale. */
     val englishName: String = name,
 ) {
     val chapters: Int get() = versesPerChapter.size
@@ -33,18 +31,57 @@ data class EbVerse(
     val verse: Int,
     /** "John.3.16". */
     val osis: String,
-    /** In the locale, as SWORD writes it ("III John 1:2"). */
+    /** The reference in the locale ("3 John 1:2"). */
     val text: String,
-    /** As the apps show it ("3 John 1:2"). */
-    val displayText: String,
+    /** In English, whatever the locale. */
+    val englishText: String,
+) {
+    internal companion object {
+        fun from(verse: JSONObject) = EbVerse(verse.getString("book"), verse.getInt("chapter"), verse.getInt("verse"),
+            verse.getString("osis"), verse.getString("text"), verse.getString("englishText"))
+    }
+}
+
+/** What a reference names ([EbVersification.reference]). */
+data class EbReference(
+    /** The book's OSIS id ("3John"). */
+    val book: String,
+    /** The book in the locale ("3 John"). */
+    val name: String,
+    /** In English, whatever the locale. */
+    val englishName: String,
+    /** Null for a book alone ("Jude"). */
+    val chapter: Int?,
+    val verse: Int?,
+    /** The last of several verses ("John 3:16-18"). */
+    val lastVerse: Int?,
 )
+
+/** A chapter of a work: one stepped to ([EbLibrary.step]), or one a reference or a reading plan names. */
+data class EbWorkChapter(
+    /** The OSIS id ("3John"). */
+    val book: String,
+    val chapter: Int,
+    /** Its last verse: where stepping back into it starts. */
+    val lastVerse: Int,
+    /** Its reference in the locale ("3 John 1"). */
+    val text: String,
+    /** In English, whatever the locale. */
+    val englishText: String,
+) {
+    internal companion object {
+        fun of(o: JSONObject) = EbWorkChapter(o.getString("book"), o.getInt("chapter"), o.getInt("lastVerse"), o.getString("text"),
+            o.getString("englishText"))
+    }
+}
 
 /** A locale eBiblia has book names for ([name] "de", "pt_BR"). */
 data class EbLocale(val name: String, val description: String)
 
 /**
  * Versification systems, book names and references: not tied to a library. They are read and written in [locale], the
- * interface language chosen once for the app with [chooseLocale]. The same calls as Swift's `EbVersification`.
+ * interface language chosen once for the app with [chooseLocale]. A book has one name in a language, the one shown ("3 John"
+ * for SWORD's "III John"); SWORD's spelling is understood wherever a name is given. The same calls as Swift's `EbVersification`.
  */
 object EbVersification {
     /** The locale book names and references are read and written in (null: English). Reading a chapter by its reference, a
@@ -70,21 +107,6 @@ object EbVersification {
     /** The versification systems ("KJV", "NRSV", ...). */
     val systems: List<String> get() = (EbNative.versificationSystems().json() as? JSONArray).strings()
 
-    /** One of Paratext's six versifications (for USFM Bibles), by its code ("eng") or name ("English"), in any case; null for
-     *  any other name. */
-    fun paratextSystem(name: String): EbParatextVersification? =
-        try {
-            (EbNative.versificationParatext(name).json() as? JSONObject)?.let(EbParatextVersification::of)
-        } catch (e: EbException) {
-            null
-        }
-
-    /** Paratext's six versifications, in Paratext's numbering (Original, Septuagint, Vulgate, English, Russian Protestant,
-     *  Russian Orthodox). */
-    val paratextSystems: List<EbParatextVersification> by lazy {
-        (EbNative.versificationParatext(null).json() as? JSONArray).objects().map(EbParatextVersification::of)
-    }
-
     /** The books of a system in canonical order, named in [locale]; an unknown system gives KJV's. */
     fun books(system: String): List<EbVersificationBook> {
         val locale = locale
@@ -98,7 +120,6 @@ object EbVersification {
                 osis = b.getString("osis"),
                 newTestament = b.optBoolean("newTestament"),
                 versesPerChapter = if (chapters == null) emptyList() else (0 until chapters.length()).map { chapters.getInt(it) },
-                displayName = b.text("displayName") ?: b.getString("name"),
                 abbreviation = b.text("abbreviation") ?: b.getString("osis"),
                 englishName = b.text("englishName") ?: b.getString("name"),
             )
@@ -107,28 +128,24 @@ object EbVersification {
         return books
     }
 
-    /** SWORD's English name for a book named in [locale] ("1. Mose" is "Genesis"); the name itself when it is not known. */
-    fun englishBookName(name: String): String = EbNative.englishBookName(name, locale).json() as? String ?: name
-
-    /** The verses a reference names ("Jn 3:16", "1 Cor 13", "Rom 5, 8:1-4", "Gen.1.1"), read in a system (empty: KJV) with the
+    /** The verses a reference names ("Jn 3:16", "1 Cor 13", "Rom 5, 8:1-4", "Gen.1.1"), read in a system (null: KJV) with the
      *  book names of [locale] and English ones. */
-    fun verses(reference: String, versification: String = ""): List<EbVerse> {
+    fun verses(reference: String, versification: String? = null): List<EbVerse> {
         val found = try {
-            EbNative.verses(reference, versification.ifEmpty { null }, locale).json() as? JSONArray
+            EbNative.verses(reference, versification, locale).json() as? JSONArray
         } catch (e: EbException) {
             null
         }
-        return found.objects().map {
-            val text = it.text("text") ?: ""
-            EbVerse(it.getString("book"), it.getInt("chapter"), it.getInt("verse"), it.text("osis") ?: "", text,
-                it.text("displayText") ?: text)
-        }
+        return found.objects().map { EbVerse.from(it) }
     }
 
-    /** The verses a passage names ("John 3:16-18, Rom 5"), one reference each as the apps write them ("John 3:16"). */
-    fun verseReferences(passage: String, versification: String = ""): List<String> = verses(passage, versification).map { it.displayText }
-
-    /** A reference with SWORD's Roman numerals as digits ("III John 1:1" is "3 John 1:1"). */
-    fun referenceString(reference: String): String =
-        reference.replace("III ", "3 ").replace("II ", "2 ").replace("I ", "1 ").replace(" of John ", " ")
+    /** What a reference names, its book written out in full ("3 John 1:2", "John 3:16-18", "Jude"): in [locale], in English or
+     *  another of SWORD's languages, or as its OSIS id. Null when there is no such book, or what follows it is not a chapter and
+     *  verses. [verses] reads what a reader types. */
+    fun reference(text: String): EbReference? {
+        val found = EbNative.reference(text, locale).json() as? JSONObject ?: return null
+        fun number(key: String) = if (found.isNull(key)) null else found.getInt(key)
+        return EbReference(found.getString("book"), found.getString("name"), found.getString("englishName"), number("chapter"),
+            number("verse"), number("lastVerse"))
+    }
 }

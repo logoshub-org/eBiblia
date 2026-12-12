@@ -3,14 +3,14 @@
 
 //! A module's search index: a Tantivy index in a folder of its own, a document per verse (and per psalm title), with
 //! the verse's words (`analysis`) and its words' Strong's numbers, and where it is. Built once, from the module's
-//! chapters as the reader parses them (`ebtext`), and searched as the apps' search sheets ask (`query`).
+//! chapters as the reader parses them (`ebtext`), and searched for what the reader typed (`query`).
 //!
 //! Kept small, as it is kept on a phone beside the module: each word with the verses that have it and its places in
 //! them (for phrases), each Strong's number once with its verses, and the columns that say where a verse is. No counts
 //! or lengths for ranking (hits come unranked, in the module's order) and nothing stored.
 
 use crate::analysis::{self, WordTokenizer, TOKENIZER};
-use crate::query::{self, Field as QueryField, Node};
+use crate::query::{self, Node, Search, Term as Sought};
 use ebtext::{search_items, ParsedText, StrongsNumber, VerseText};
 use std::path::{Path, PathBuf};
 use tantivy::collector::DocSetCollector;
@@ -19,7 +19,7 @@ use tantivy::schema::{Field, IndexRecordOption, NumericOptions, Schema, TextFiel
 use tantivy::{doc, Index, IndexReader, IndexWriter, ReloadPolicy, Term};
 
 /// The index's format. An index in another (an older eBiblia's) is built again.
-pub const FORMAT: u32 = 5;
+pub const FORMAT: u32 = 7;
 const FORMAT_FILE: &str = "ebsearch-format";
 
 /// The memory the writer may use while building (Tantivy needs at least 15 MB per thread; one thread on a phone).
@@ -60,7 +60,7 @@ impl From<std::io::Error> for Error {
     }
 }
 
-/// A book as the index knows it: its place in the module's order (the versification's, or Paratext's for USFM), its
+/// A book as the index knows it: its place in the module's order (the versification's, or a USFM Bible's own), its
 /// OSIS id, and its testament.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BookRef {
@@ -207,14 +207,12 @@ fn strongs_key(number: &StrongsNumber) -> String {
     format!("{letter}{}", number.number)
 }
 
-/// The keys a query's Strong's number finds: its own; for a bare number ("430"), either language's and the bare one.
-/// None when it is not a Strong's number.
-fn lemma_keys(text: &str) -> Option<Vec<String>> {
-    let number = StrongsNumber::parse(text.trim())?;
-    Some(match number.language {
-        Some(_) => vec![strongs_key(&number)],
+/// The keys a search's Strong's number finds: its own; for a bare number ("430"), either language's and the bare one.
+fn lemma_keys(number: &StrongsNumber) -> Vec<String> {
+    match number.language {
+        Some(_) => vec![strongs_key(number)],
         None => ["H", "G", ""].iter().map(|letter| format!("{letter}{}", number.number)).collect(),
-    })
+    }
 }
 
 /// Builds a module's index in a folder of its own (replacing what is there).
@@ -319,10 +317,10 @@ impl SearchIndex {
         self.len() == 0
     }
 
-    /// The verses `query` finds in `range`, in the module's order (a title before its verse); each verse once.
-    pub fn search(&self, query: &str, range: &Range) -> Result<Vec<Hit>, Error> {
-        let Some(node) = query::parse(query) else { return Ok(Vec::new()) };
-        let Some(mut q) = self.query(&node) else { return Ok(Vec::new()) };
+    /// The verses `search` finds in `range`, in the module's order (a title before its verse); each verse once.
+    pub fn search(&self, search: &Search, range: &Range) -> Result<Vec<Hit>, Error> {
+        let Some(node) = query::parse(search) else { return Ok(Vec::new()) };
+        let mut q = self.query(&node)?;
         let f = self.fields;
         q = match range {
             Range::All => q,
@@ -388,130 +386,82 @@ impl SearchIndex {
         Ok(keyed.into_iter().map(|(_, hit)| hit).collect())
     }
 
-    fn query(&self, node: &Node) -> Option<Box<dyn Query>> {
+    fn query(&self, node: &Node) -> Result<Box<dyn Query>, Error> {
         let f = self.fields;
-        match node {
+        let word = |w: &String| Term::from_field_text(f.text, w);
+        Ok(match node {
             Node::All(parts) | Node::Any(parts) => {
                 let occur = if matches!(node, Node::All(_)) { Occur::Must } else { Occur::Should };
-                let clauses: Vec<(Occur, Box<dyn Query>)> =
-                    parts.iter().filter_map(|p| self.query(p)).map(|q| (occur, q)).collect();
-                match clauses.len() {
-                    0 => None,
-                    1 => clauses.into_iter().next().map(|(_, q)| q),
-                    _ => Some(Box::new(BooleanQuery::new(clauses))),
-                }
+                let clauses: Result<Vec<_>, Error> = parts.iter().map(|p| Ok((occur, self.query(p)?))).collect();
+                Box::new(BooleanQuery::new(clauses?))
             }
-            Node::Word { field: QueryField::Lemma, text, .. } | Node::Phrase { field: QueryField::Lemma, text } => {
-                // a bare number looks in either language (each number is indexed once, `strongs_key`)
-                let clauses: Vec<(Occur, Box<dyn Query>)> = lemma_keys(text)?
-                    .iter()
-                    .map(|key| {
-                        let term = TermQuery::new(Term::from_field_text(f.lemma, key), IndexRecordOption::Basic);
-                        (Occur::Should, Box::new(term) as Box<dyn Query>)
-                    })
-                    .collect();
-                match clauses.len() {
-                    0 => None,
-                    1 => clauses.into_iter().next().map(|(_, q)| q),
-                    _ => Some(Box::new(BooleanQuery::new(clauses))),
-                }
+            Node::Term(Sought::Word(w)) => Box::new(TermQuery::new(word(w), IndexRecordOption::Basic)),
+            Node::Term(Sought::Start(w)) => Box::new(FuzzyTermQuery::new_prefix(word(w), 0, false)),
+            // the index keeps the runs between spaces: the word is looked for inside them
+            Node::Term(Sought::Inside(w)) => {
+                Box::new(RegexQuery::from_pattern(&format!(".*{}.*", analysis::regex_escaped(w)), f.text)?)
             }
-            Node::Word { field: QueryField::Text, text, prefix } => self.words_query(text, *prefix),
-            Node::Phrase { field: QueryField::Text, text } => self.words_query(text, false),
-        }
+            Node::Term(Sought::Phrase(words)) => Box::new(PhraseQuery::new(words.iter().map(word).collect())),
+            // a bare number looks in either language (each number is indexed once, `strongs_key`)
+            Node::Term(Sought::Number(number)) => {
+                let keys = lemma_keys(number).into_iter().map(|key| {
+                    let term = TermQuery::new(Term::from_field_text(f.lemma, &key), IndexRecordOption::Basic);
+                    (Occur::Should, Box::new(term) as Box<dyn Query>)
+                });
+                Box::new(BooleanQuery::new(keys.collect()))
+            }
+        })
     }
 
-    /// One word (a prefix when asked), or words one after another. A word in a script written without spaces between
-    /// words (Thai and the like, `analysis::is_unspaced`) is looked for inside the index's words, as the runs between
-    /// spaces are what the index keeps; words of such scripts typed apart must all be in the verse.
-    fn words_query(&self, text: &str, prefix: bool) -> Option<Box<dyn Query>> {
-        let words: Vec<String> = analysis::words(text).into_iter().map(|(w, _, _)| w).collect();
-        if !words.is_empty() && words.iter().all(|w| analysis::is_unspaced(w)) {
-            let clauses: Vec<(Occur, Box<dyn Query>)> = words
-                .iter()
-                .filter_map(|w| {
-                    RegexQuery::from_pattern(&format!(".*{}.*", analysis::regex_escaped(w)), self.fields.text).ok()
-                })
-                .map(|q| (Occur::Must, Box::new(q) as Box<dyn Query>))
-                .collect();
-            return match clauses.len() {
-                0 => None,
-                1 => clauses.into_iter().next().map(|(_, q)| q),
-                _ => Some(Box::new(BooleanQuery::new(clauses))),
-            };
-        }
-        let terms: Vec<Term> = words.iter().map(|w| Term::from_field_text(self.fields.text, w)).collect();
-        match terms.len() {
-            0 => None,
-            1 if prefix => Some(Box::new(FuzzyTermQuery::new_prefix(terms[0].clone(), 0, false))),
-            1 => Some(Box::new(TermQuery::new(terms[0].clone(), IndexRecordOption::Basic))),
-            _ => Some(Box::new(PhraseQuery::new(terms))),
-        }
-    }
-
-    /// "Did you mean …?": for each word of `query` that the index does not have
-    /// (a word, or a word of a phrase; not a Strong's number, a word's start, or a word of a script written without
-    /// spaces), the index's words closest to it, at most `limit`, the closest first and then the most used. Empty when
-    /// every word is there. The words given are as the index keeps them (lower-cased, accents and points folded; a final
-    /// sigma shown as ς).
-    pub fn suggestions(&self, query: &str, limit: usize) -> Result<Vec<Suggestion>, Error> {
-        let Some(node) = query::parse(query) else { return Ok(Vec::new()) };
-        let mut typed: Vec<String> = Vec::new();
-        query::words_of(&node, &mut typed);
+    /// "Did you mean …?": for each word of `search` that the index does not have (a whole word, alone or in a phrase; not
+    /// a Strong's number, a word's beginning, or a word of a script written without spaces), the index's words closest to
+    /// it, at most `limit`, the closest first and then the most used. Empty when every word is there. The words given are
+    /// as the index keeps them (lower-cased, accents and points folded; a final sigma shown as ς).
+    pub fn suggestions(&self, search: &Search, limit: usize) -> Result<Vec<Suggestion>, Error> {
         let searcher = self.reader.searcher();
         let mut out: Vec<Suggestion> = Vec::new();
         let mut vocabulary: Option<Vec<(String, u64)>> = None;
-        for word in typed {
-            for (folded, _, _) in analysis::words(&word) {
-                if analysis::is_unspaced(&folded) || out.iter().any(|s| s.word == folded) {
-                    continue;
-                }
-                if searcher.doc_freq(&Term::from_field_text(self.fields.text, &folded))? > 0 {
-                    continue;
-                }
-                if vocabulary.is_none() {
-                    vocabulary = Some(self.vocabulary()?);
-                }
-                let words = vocabulary.as_ref().unwrap();
-                let wanted: Vec<char> = folded.chars().collect();
-                let most = if wanted.len() <= 4 { 1 } else { 2 };
-                let mut close: Vec<(usize, u64, &str)> = words
-                    .iter()
-                    .filter_map(|(w, n)| {
-                        let d = edit_distance(&wanted, w, most)?;
-                        Some((d, *n, w.as_str()))
-                    })
-                    .collect();
-                close.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)).then(a.2.cmp(b.2)));
-                let candidates: Vec<String> = close.into_iter().take(limit).map(|(_, _, w)| shown(w)).collect();
-                out.push(Suggestion { word: folded, candidates });
+        for (folded, _) in query::whole_words(search) {
+            if analysis::is_unspaced(&folded) || out.iter().any(|s| s.word == folded) {
+                continue;
             }
+            if searcher.doc_freq(&Term::from_field_text(self.fields.text, &folded))? > 0 {
+                continue;
+            }
+            if vocabulary.is_none() {
+                vocabulary = Some(self.vocabulary()?);
+            }
+            let words = vocabulary.as_ref().unwrap();
+            let wanted: Vec<char> = folded.chars().collect();
+            let most = if wanted.len() <= 4 { 1 } else { 2 };
+            let mut close: Vec<(usize, u64, &str)> = words
+                .iter()
+                .filter_map(|(w, n)| {
+                    let d = edit_distance(&wanted, w, most)?;
+                    Some((d, *n, w.as_str()))
+                })
+                .collect();
+            close.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)).then(a.2.cmp(b.2)));
+            let candidates: Vec<String> = close.into_iter().take(limit).map(|(_, _, w)| shown(w)).collect();
+            out.push(Suggestion { word: folded, candidates });
         }
         Ok(out)
     }
 
-    /// `query` with each word the index lacks replaced by its closest word: one "Did you mean …?" line. None when every
-    /// word is there or one has nothing close.
-    pub fn did_you_mean(&self, query: &str) -> Result<Option<String>, Error> {
-        let Some(node) = query::parse(query) else { return Ok(None) };
-        let suggestions = self.suggestions(query, 1)?;
+    /// What was typed with each word the index lacks replaced by its closest word, the rest as typed: one "Did you mean
+    /// …?" line, to search the same way. None when every word is there or one has nothing close.
+    pub fn did_you_mean(&self, search: &Search) -> Result<Option<String>, Error> {
+        let suggestions = self.suggestions(search, 1)?;
         if suggestions.is_empty() || suggestions.iter().any(|s| s.candidates.is_empty()) {
             return Ok(None);
         }
-        let replace = |word: &str| -> String {
-            let folded: Vec<String> = analysis::words(word).into_iter().map(|(w, _, _)| w).collect();
-            if !folded.iter().any(|w| suggestions.iter().any(|s| &s.word == w)) {
-                return word.to_string(); // a word the index has stays as typed
+        let mut line = search.text.to_string();
+        for (word, at) in query::whole_words(search).into_iter().rev() {
+            if let Some(suggestion) = suggestions.iter().find(|s| s.word == word) {
+                line.replace_range(at, &suggestion.candidates[0]);
             }
-            folded
-                .iter()
-                .map(|w| {
-                    suggestions.iter().find(|s| &s.word == w).map(|s| s.candidates[0].clone()).unwrap_or(w.clone())
-                })
-                .collect::<Vec<_>>()
-                .join(" ")
-        };
-        Ok(Some(query::to_query(&node, &replace)))
+        }
+        Ok(Some(line))
     }
 
     /// Every word of the text field with how many verses have it (one segment's count after another, summed).

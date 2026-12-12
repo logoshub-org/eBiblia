@@ -15,7 +15,9 @@ installing). The HTTP request itself is the app's: it gives a `Fetch` (URLSessio
   HTTPS where offered, else HTTP; one offered only by FTP is left out.
 - **A source's modules** (`src/installer.rs`): `refresh` fetches `mods.d.tar.gz` and keeps its confs in a folder per
   source; `offered` compares each with the installed module (new, updated, older, same, by SWORD's version comparison);
-  `offered_library` gives their facts and About pages before installing.
+  `offered_library` gives their facts and About pages before installing, `offered_module` one of them.
+- **The lists** (`src/lists.rs`): what a source offers by kind and then by language, and a catalogue's Bibles by language. A
+  conf's "de" and eBible.org's "deu" are one language.
 - **Installing** (`Installer::install`): a module ebsword can't read is refused before anything is fetched. Its package
   (`packages/<Module>.zip`) first; without one, its folder's listing and each file, with progress. The conf is written
   as SWORD writes it. `ebmodules` installs it. Cancelling leaves nothing behind. Errors carry SWORD's codes.
@@ -42,6 +44,7 @@ when it is not there.
 | `src/sources.rs` | `Sources` (`InstallMgr.conf`), `Source`, the defaults, the master list |
 | `src/installer.rs` | `Installer`: refresh, offered, install; `Error`, `Status`, `Offered` |
 | `src/listing.rs` | A server's folder listing (Apache's, nginx's) |
+| `src/lists.rs` | `by_kind`, `by_language`: what the download screens list |
 | `src/version.rs` | Versions compared as SWORD compares them |
 | `src/usfm.rs` | eBible.org: `UsfmRepository`, the catalogue, installing |
 | `src/bin/fetchdump.rs` | The installer on a folder copy of a repository, for `tools/parity_fetch.sh` |

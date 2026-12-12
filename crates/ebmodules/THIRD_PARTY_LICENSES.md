@@ -30,9 +30,13 @@ eBiblia takes the one named here; all are compatible with Apache-2.0. Versions a
 | simd-adler32 | 0.3.10 | MIT | Copyright (c) 2021 Marvin Countryman |
 | adler2 | 2.0.1 | 0BSD | Copyright (C) Jonas Schievink |
 | Rust standard library (core, alloc, std) | the toolchain's | MIT; its Unicode tables under Unicode-3.0 | The Rust Project Developers (see https://thanks.rust-lang.org) |
+| Language codes and names (`languages.tsv`) | IANA Language Subtag Registry, 2026-11-30 (https://www.iana.org/assignments/language-subtag-registry) | CC0 1.0 | (IANA; dedicated to the public domain) |
 
 Used only while building, not linked in: serde_derive, zeroize_derive, syn, quote, proc-macro2, unicode-ident (procedural macros) and
 cfg_aliases (a build script).
+
+The language table is data, not code: `tools/make_languages.py` makes it from IANA's registry, which IANA offers under CC0 1.0
+(https://www.iana.org/help/licensing-terms). No notice is required.
 
 ## MIT License
 

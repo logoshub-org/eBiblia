@@ -9,7 +9,7 @@ import java.nio.ByteOrder
 /**
  * eBiblia's C interface (`crates/ebiblia/include/ebiblia.h`) for Kotlin: a native method per call, with the same
  * arguments (handles are Longs, a String? may be null) and the call's result as bytes: JSON (UTF-8), or for the four bulky
- * calls ([libraryChapter], [libraryKeys], [libraryVerseTexts], [librarySearch]) a table, read with [EbTable]. A failure
+ * calls ([libraryChapter], [libraryKeys], [libraryVerseTexts], [librarySearch], [librarySearchMarks]) a table, read with [EbTable]. A failure
  * throws [EbException] with the status and the error's JSON. What each call gives is in the header. The typed API is built
  * on this; use that.
  *
@@ -52,8 +52,16 @@ object EbNative {
     @JvmStatic external fun libraryCommentaryText(library: Long, name: String, book: String, chapter: Int, verse: Int, options: Int): ByteArray
     @JvmStatic external fun libraryVerseText(library: Long, name: String, book: String, chapter: Int, verse: Int, options: Int): ByteArray
     @JvmStatic external fun libraryUsfmBible(library: Long, name: String): ByteArray
-    @JvmStatic external fun libraryKeys(library: Long, name: String): ByteArray
+    @JvmStatic external fun libraryStep(library: Long, name: String, reference: String, by: Int, locale: String?): ByteArray
+    @JvmStatic external fun libraryChapters(library: Long, name: String, reference: String, locale: String?): ByteArray
+    @JvmStatic external fun libraryReading(library: Long, name: String, key: String, bible: String, locale: String?): ByteArray
+    @JvmStatic external fun libraryKeys(library: Long, name: String, matching: String?): ByteArray
+    @JvmStatic external fun libraryKeyMeaning(library: Long, name: String, key: String): ByteArray
+    /** [preferred] is a JSON array of module names, or null. */
+    @JvmStatic external fun libraryLexicon(library: Long, token: String, preferred: String?): ByteArray
     @JvmStatic external fun libraryVerseTexts(library: Long, name: String, book: String, chapter: Int): ByteArray
+    @JvmStatic external fun libraryPassage(library: Long, name: String, reference: String, from: String?, limit: Int,
+        locale: String?): ByteArray
 
     // ---- Search
 
@@ -61,21 +69,25 @@ object EbNative {
     @JvmStatic external fun libraryIndexSize(library: Long, name: String): ByteArray
     @JvmStatic external fun libraryBuildIndex(library: Long, name: String, progress: EbProgress?): ByteArray
     @JvmStatic external fun libraryDeleteIndex(library: Long, name: String): ByteArray
-    /** [range] is one of [Eb]'s RANGE_ constants; [book] an OSIS id for [Eb.RANGE_BOOK]. */
-    @JvmStatic external fun librarySearch(library: Long, name: String, query: String, range: Int, book: String?): ByteArray
-    @JvmStatic external fun librarySuggestions(library: Long, name: String, query: String, limit: Int): ByteArray
-    @JvmStatic external fun libraryDidYouMean(library: Long, name: String, query: String): ByteArray
+    /** What was [typed], taken as [how] says (a sum of [Eb]'s SEARCH_ constants), in a [range] (one of its RANGE_ constants; the
+     *  [book] of a reference for [Eb.RANGE_BOOK]). */
+    @JvmStatic external fun librarySearch(library: Long, name: String, typed: String, how: Int, range: Int, book: String?,
+        locale: String?): ByteArray
+    @JvmStatic external fun librarySearchMarks(library: Long, name: String, book: String, chapter: Int, options: Int, typed: String,
+        how: Int): ByteArray
+    @JvmStatic external fun librarySuggestions(library: Long, name: String, typed: String, how: Int, limit: Int): ByteArray
+    @JvmStatic external fun libraryDidYouMean(library: Long, name: String, typed: String, how: Int): ByteArray
 
     // ---- Versifications, book names and references
 
     @JvmStatic external fun versificationSystems(): ByteArray
     @JvmStatic external fun versificationBooks(system: String?, locale: String?): ByteArray
-    @JvmStatic external fun versificationParatext(name: String?): ByteArray
     @JvmStatic external fun locales(): ByteArray
     /** [preferred] is a JSON array of language tags, the first preferred first. */
     @JvmStatic external fun localeChoose(preferred: String): ByteArray
     @JvmStatic external fun verses(reference: String, system: String?, locale: String?): ByteArray
-    @JvmStatic external fun englishBookName(name: String, locale: String?): ByteArray
+    @JvmStatic external fun reference(text: String, locale: String?): ByteArray
+    @JvmStatic external fun language(code: String): ByteArray
 
     // ---- Downloads
 
@@ -89,7 +101,7 @@ object EbNative {
     @JvmStatic external fun installerSync(installer: Long, progress: EbProgress?): ByteArray
     @JvmStatic external fun installerRefresh(installer: Long, caption: String, progress: EbProgress?): ByteArray
     @JvmStatic external fun installerOffered(installer: Long, caption: String, library: Long): ByteArray
-    @JvmStatic external fun installerOfferedModule(installer: Long, caption: String, name: String): ByteArray
+    @JvmStatic external fun installerOfferedModule(installer: Long, caption: String, name: String, library: Long): ByteArray
     @JvmStatic external fun installerOfferedConfigEntry(installer: Long, caption: String, name: String, key: String): ByteArray
     @JvmStatic external fun installerOfferedAbout(installer: Long, caption: String, name: String, current: String?): ByteArray
     @JvmStatic external fun installerInstall(installer: Long, caption: String, name: String, library: Long, progress: EbProgress?): ByteArray
@@ -118,6 +130,12 @@ object Eb {
     const val RANGE_OLD_TESTAMENT = 1
     const val RANGE_NEW_TESTAMENT = 2
     const val RANGE_BOOK = 3
+
+    /** How what was typed is taken, a sum: all the words (0), any of them, or one phrase; and the rest. */
+    const val SEARCH_ANY_WORD = 1
+    const val SEARCH_PHRASE = 2
+    const val SEARCH_WORD_STARTS = 4
+    const val SEARCH_STRONGS = 8
 
     /** What [EbFetcher.fetch] returns: these, or the HTTP status of an answer that is an error (400 and above). */
     const val FETCH_OK = 0
@@ -155,19 +173,26 @@ object Eb {
     const val OPTION_HEBREW_POINTS = 256
     const val OPTION_CANTILLATION = 512
 
-    /** ... and [EbNative.librarySearch]'s. */
+    /** ... [EbNative.librarySearch]'s ... */
     const val HIT_BOOK = 0
     const val HIT_CHAPTER = 2
     const val HIT_VERSE = 3
     const val HIT_LAST_VERSE = 4
     const val HIT_TITLE = 5
-    const val HIT_COLUMNS = 6
+    const val HIT_TEXT = 6
+    const val HIT_ENGLISH_TEXT = 8
+    const val HIT_COLUMNS = 10
+
+    /** ... and [EbNative.librarySearchMarks]'. */
+    const val MARK_START = 0
+    const val MARK_LENGTH = 1
+    const val MARK_COLUMNS = 2
 }
 
 /**
  * A bulky result laid out flat (the header's `eb_table`): `rows` and `columns`, then the cells row by row, then the UTF-8
  * text their string cells point into, little-endian. A string is two cells, its start and length in the text; it is
- * decoded only when asked for. The columns are [Eb]'s CHAPTER_, KEY_, VERSE_ and HIT_ constants.
+ * decoded only when asked for. The columns are [Eb]'s CHAPTER_, KEY_, VERSE_, HIT_ and MARK_ constants.
  */
 class EbTable(private val bytes: ByteArray) {
     private val buffer: ByteBuffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)

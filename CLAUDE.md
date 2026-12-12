@@ -5,6 +5,14 @@ CrossWire-style repositories and USFM Bibles from eBible.org. It has a C interfa
 the library PocketSword (iOS and Android) is built on. It parses each chapter for the reader and hands it to
 ScriptureViewer as encoded text to draw.
 
+## Status
+
+Version 0.6.0 (the `ebiblia` crate's `Cargo.toml` holds the number). It reads SWORD Bibles, commentaries, dictionaries and
+devotionals, and eBible.org's USFM Bibles; it lists, downloads and installs them; it parses and presents text for the
+reader; it has the study look-ups, reading plans, references, and a search index for each work. General books (RawGenBook)
+are refused at install. There is one set of versifications, SWORD's 18 systems, and no verse is converted between them. The
+API may still change where that makes it more logical. What is left to do is in `planning/PLAN.md`.
+
 ## Read first
 
 1. `docs/ARCHITECTURE.md`: the crates and their boundaries, how the main operations flow, what is on the device, the
@@ -20,7 +28,10 @@ ScriptureViewer as encoded text to draw.
   `docs/ARCHITECTURE.md` in the same change.
 - A change to the Swift or Kotlin API changes `docs/API.md`.
 - A change to what is indexed bumps `ebsearch::FORMAT`, so existing indexes are rebuilt.
-- The docs describe the library as it is. Plans, status and history are kept outside this repository.
+- The docs describe the library as it is. Plans, status and history are in `planning/` (`PLAN.md`, `DECISIONS.md` with
+  E1 onwards, `history/`), which is local only: `.git/info/exclude` keeps it out of git, and it is never committed.
+  A new decision gets an E-number in `planning/DECISIONS.md`; what is left to do goes in `planning/PLAN.md`, and an item
+  is removed when it is done.
 
 ## Rules
 
@@ -52,6 +63,13 @@ ScriptureViewer as encoded text to draw.
 
 ## Build and test
 
+The Rust crates need only Rust 1.89 or later. The Apple build needs a Mac with Xcode and the Rust targets `aarch64-apple-ios`,
+`aarch64-apple-ios-sim` and `aarch64-apple-darwin`; the Android build needs `aarch64-linux-android` and
+`x86_64-linux-android`, the Android SDK and NDK (`ANDROID_HOME`) and a JDK 17 or later (Android Studio's is found by itself).
+
+To start: `cargo test --release`. Before a change is finished: the first three commands below, and `tools/test_bindings.sh`
+when the C interface, Swift or Kotlin is touched.
+
 ```
 cargo test --release                          # offline: the fixtures, and the corpus tests when the corpus is here
 cargo fmt --check
@@ -73,9 +91,9 @@ crates/ebmodules/tools/make_fixtures.sh       # remake the conf fixtures' expect
 crates/ebversification/tools/parity_names.sh  # every locale's book names against SWORD
 crates/ebversification/tools/parity_refs.sh   # every reference in the corpus's modules against SWORD (after parity_corpus.sh)
 crates/ebversification/tools/make_fixtures.sh # remake its fixtures
-tools/parity_swordkit.sh                      # ebmodules and ebversification against SwordKit 0.2.0's C layer (~/source/SwordKit)
-tools/parity_fetch.sh                         # ebfetch against SwordKit 0.2.0's install manager (the corpus's copy of CrossWire)
-tools/parity_usfm.sh                          # ebfetch's eBible.org part against the apps' own (~/source/pocketsword, swiftc; the corpus's copy of eBible.org)
+tools/parity_swordkit.sh                      # ebmodules and ebversification against SwordKit's C layer (~/source/SwordKit); exits 1 on known differences
+tools/parity_fetch.sh                         # ebfetch against SwordKit's install manager (the corpus's copy of CrossWire)
+tools/parity_usfm.sh                          # ebfetch's eBible.org part against the apps' earlier code (from ~/source/pocketsword's history, swiftc; the corpus's copy of eBible.org)
 crates/ebtext/tools/parity_decoder.sh         # every corpus text, encoded, against ScriptureViewer's decoder (~/source/ScriptureViewer, swiftc); --tag <tag> for a release
 crates/ebtext/tools/parity_stripped.sh        # every local Bible's verses against SWORD's stripped text
 crates/ebtext/tools/make_fixtures.sh          # remake ebtext's fixtures and save their reading as accepted (review the diff)
@@ -85,6 +103,10 @@ cargo run --release -p ebtext --example encoded_fixtures -- <ScriptureViewer>   
 cargo run --release -p ebsearch --example search -- <root> <conf> <index folder> [query ...]
 ```
 
+`Package.swift` takes the published release's XCFramework; `EBIBLIA_LOCAL=1` makes it use the local one in `build/apple`. The
+Android build makes version `0.0.0-local` in `build/android-release/maven` when none is given. An app that uses the local
+builds needs them made again after any change here.
+
 CI (`.github/workflows/ci.yml`) runs the first three on Linux on every push; `weekly.yml` the network tests;
 `release.yml`, run by hand, takes the version from the `ebiblia` crate's `Cargo.toml`, builds and publishes a release on
 GitHub and writes it into `Package.swift`.
@@ -93,13 +115,13 @@ GitHub and writes it into `Package.swift`.
 
 - `~/source/pocketsword`: the apps (Swift and SwiftUI, Kotlin and Compose), which use eBiblia and ScriptureViewer.
 - `~/source/ScriptureViewer`: the text model (`ScriptureText`) and the viewers. It has no parsers: it decodes the
-  encoded text eBiblia gives; its decoder is the oracle for the encoded text (`parity_decoder.sh`). Its 0.3.3, the last
-  release with parsers, is where ebtext's accepted reading came from (`docs/ARCHITECTURE.md` §8).
-- `~/source/SwordKit`: frozen at 0.2.0 (cfc0f32), an oracle. Don't change it.
+  encoded text eBiblia gives, and its decoder is the oracle for that text (`parity_decoder.sh`). A change to the encoded
+  text changes both.
+- `~/source/SwordKit`: an oracle, frozen. Don't change it.
 - `~/swordbuild` (built from `~/source/sword-git`): SWORD 1.9.0 and its utilities (`mod2imp`, `imp2vs`, `imp2ld`,
   `mod2zmod`), the black-box oracle.
 - `~/source/eBiblia-Corpus` (the private `eBiblia-Corpus` repository; elsewhere, `EBIBLIA_CORPUS`): the test corpus,
   real modules and USFM Bibles with SWORD's and ebtext's accepted readings of each, the bundled modules, the
   repositories' confs, and fixed copies of the parts of crosswire.org and ebible.org the fetch comparisons use. Never
   committed here.
-- `~/source/pocketsword-dumps`: where the corpus came from, and the repository survey (`module-survey/`).
+- `~/source/pocketsword-dumps`: a survey of the published modules (`module-survey/`).

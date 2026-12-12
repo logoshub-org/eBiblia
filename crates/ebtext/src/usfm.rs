@@ -365,6 +365,11 @@ fn link_target(attribute_text: &str, text: &str) -> Option<String> {
         return Some(href.clone());
     }
     let location = trimmed(pairs.get("loc").or_else(|| pairs.get("")).map(String::as_str).unwrap_or(text));
+    // a target that lost its book (BSB's `\ref Song of Solomon 1:1–17|1:1-17\ref*`): the words are its numbers with the book
+    let with_hyphens = text.replace(['\u{2013}', '\u{2014}'], "-");
+    let book = trimmed(&with_hyphens).strip_suffix(&location).map(trimmed).unwrap_or_default();
+    let lost = location.starts_with(|c: char| c.is_ascii_digit()) && !location.chars().any(char::is_alphabetic);
+    let location = if lost && book.chars().any(char::is_alphabetic) { format!("{book} {location}") } else { location };
     (!location.is_empty()).then(|| format!("passage:{location}"))
 }
 
@@ -383,6 +388,15 @@ enum Skip {
     Until(String),
     Milestone,
     Sidebar,
+}
+
+/// An introduction's paragraphs after a verse's text (an essay after a book's last verse): the verse ends before them,
+/// unless it goes on in a later paragraph.
+struct Essay {
+    /// Where the verse's own text ended.
+    verse_end: usize,
+    /// Where the essay ended, once a paragraph of the Bible's text begins.
+    over: Option<usize>,
 }
 
 struct ParagraphState {
@@ -438,6 +452,7 @@ struct UsfmBuilder {
     note_is_cross_reference: bool,
     note_dropping: bool,
     note_ordinal: usize,
+    essay: Option<Essay>,
 }
 
 impl UsfmBuilder {
@@ -468,6 +483,7 @@ impl UsfmBuilder {
             note_is_cross_reference: false,
             note_dropping: false,
             note_ordinal: 0,
+            essay: None,
         }
     }
 
@@ -487,6 +503,9 @@ impl UsfmBuilder {
             self.begin_pending_verse();
         }
         self.end_block();
+        if let Some(end) = self.end_essay() {
+            self.out.end_verse(Some(end));
+        }
         self.out.finish_parsed()
     }
 
@@ -651,6 +670,9 @@ impl UsfmBuilder {
                     top.attributes = after;
                     top.in_attributes = true;
                     text = before;
+                    if top.style == Style::Link {
+                        top.text += &text; // `content` no longer adds to it
+                    }
                     if top.style == Style::Word && !top.saw_text && trimmed(&text) == "-" {
                         top.placeholder = true;
                         return;
@@ -680,7 +702,14 @@ impl UsfmBuilder {
         if self.divine_name_depth > 0 {
             raw = raw.to_uppercase();
         }
-        if self.out.in_note() {
+        let in_note = self.out.in_note();
+        for frame in self.characters.iter_mut() {
+            // a note's words are not those of a link the note is in
+            if frame.style == Style::Link && !frame.in_attributes && frame.in_note == in_note {
+                frame.text += &raw;
+            }
+        }
+        if in_note {
             if !self.note_dropping {
                 self.out.append_to_note(&raw);
             }
@@ -688,11 +717,6 @@ impl UsfmBuilder {
                 *target += &raw;
             }
             return;
-        }
-        for frame in self.characters.iter_mut() {
-            if frame.style == Style::Link && !frame.in_attributes {
-                frame.text += &raw;
-            }
         }
         if self.heading.as_ref().is_some_and(|h| !h.shown) {
             self.out.count_hidden_words(&raw);
@@ -794,9 +818,39 @@ impl UsfmBuilder {
 
     fn begin_pending_verse(&mut self) {
         let Some(verse) = self.pending_verse.take() else { return };
-        let end = self.out.content_end();
+        let end = self.end_essay().unwrap_or_else(|| self.out.content_end());
         self.out.end_verse(Some(end));
         self.out.begin_verse(verse.first, verse.last, verse.label);
+    }
+
+    /// An introduction's paragraph inside a verse: its words are the editor's, not the verse's.
+    fn begin_essay(&mut self) {
+        if self.out.current_verse.is_none_or(|v| v == 0) {
+            return;
+        }
+        let end = self.out.content_end();
+        match &mut self.essay {
+            Some(Essay { over: None, .. }) => return,
+            // straight after another, with no words of the verse between
+            Some(Essay { over, .. }) if *over == Some(end) => *over = None,
+            essay => *essay = Some(Essay { verse_end: end, over: None }),
+        }
+        self.out.editorial_depth += 1;
+    }
+
+    /// A paragraph of the Bible's text begins: the essay is over.
+    fn leave_essay(&mut self) {
+        if let Some(Essay { over: over @ None, .. }) = &mut self.essay {
+            *over = Some(self.out.content_end());
+            self.out.editorial_depth -= 1;
+        }
+    }
+
+    /// Where the verse's own text ended, when an essay is the last of it.
+    fn end_essay(&mut self) -> Option<usize> {
+        self.leave_essay();
+        let essay = self.essay.take()?;
+        (essay.over == Some(self.out.content_end())).then_some(essay.verse_end)
     }
 
     fn close_short_lived(&mut self) {
@@ -812,6 +866,11 @@ impl UsfmBuilder {
 
     fn start_paragraph(&mut self, role: Option<ParagraphRole>) {
         self.end_block();
+        if role.is_some_and(|r| !r.is_canonical()) {
+            self.begin_essay();
+        } else {
+            self.leave_essay();
+        }
         self.out.line_break(true, false);
         self.paragraph_opening = true;
         self.last_paragraph_role = role;
@@ -945,6 +1004,12 @@ impl UsfmBuilder {
             }
             Style::Link => {
                 let target = link_target(&frame.attributes, &frame.text);
+                if frame.in_note && !self.note_dropping {
+                    // a note has no spans: the verses its links go to are its references, as a `\xt`'s are
+                    if let Some(reference) = target.as_deref().and_then(|t| t.strip_prefix("passage:")) {
+                        self.out.add_note_reference(reference.to_string());
+                    }
+                }
                 if let Some(handle) = frame.handle {
                     self.out.close_span(handle, target.map(Attribute::Link));
                 }
@@ -1213,14 +1278,13 @@ pub fn parse(text: &str) -> ParsedText {
 
 // Bibles
 
-pub use ebversification::paratext::ParatextBook;
-use ebversification::paratext::{self, BookShape, Versification, VersificationBook};
-pub use ebversification::Testament;
+use ebversification::{System, WorkBook};
+pub use ebversification::{Testament, UsfmBook};
 
 /// A book file of a USFM Bible: its book, its path, and what indexing it found.
 #[derive(Clone, Debug)]
 pub struct BookFile {
-    pub book: &'static ParatextBook,
+    pub book: &'static UsfmBook,
     pub path: PathBuf,
     pub chapters: Vec<u32>,
     /// Each chapter's highest verse number (the end of a bridge counts), from the `\v` markers.
@@ -1233,24 +1297,40 @@ pub struct BookFile {
     pub abbreviation: Option<String>,
 }
 
+/// The books in the Bible's order: by the numbers their files' names begin with, which is how the Bible prints them (the
+/// deuterocanon between the testaments, or within the Old); in Paratext's order when a file has no number.
+pub(crate) fn in_order(books: &mut [BookFile]) {
+    let numbered = books.iter().all(|b| b.number().is_some());
+    books.sort_by_key(|b| (b.number().filter(|_| numbered), b.book.order()));
+}
+
 impl BookFile {
+    /// The number its file's name begins with, before the book's code ("41-TOBeng.usfm" 41, "091SA.usfm" 9, and
+    /// Paratext's "A4EZA.usfm", which follows 99, 104); None when there is none ("1SA.usfm").
+    fn number(&self) -> Option<u32> {
+        let name = self.path.file_name()?.to_str()?.to_ascii_uppercase();
+        let before = name.find(self.book.code).map_or(name.as_str(), |at| &name[..at]);
+        let digits = |s: &str| s.bytes().take_while(u8::is_ascii_digit).count();
+        match (digits(before), before.as_bytes()) {
+            (0, [letter @ b'A'..=b'Z', digit @ b'0'..=b'9', rest @ ..])
+                if !rest.iter().any(u8::is_ascii_alphanumeric) =>
+            {
+                Some(100 + u32::from(letter - b'A') * 10 + u32::from(digit - b'0'))
+            }
+            (0, _) => None,
+            (n, _) => before[..n].parse().ok(),
+        }
+    }
+
     /// A chapter's last verse; 0 for one with no verses.
     pub fn last_verse(&self, chapter: u32) -> u32 {
         self.last_verses.get(&chapter).copied().unwrap_or(0)
     }
-}
 
-/// Where a USFM Bible's versification came from.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum VersificationSource {
-    /// A Paratext `Settings.xml` (`<Versification>` 1 to 6).
-    Settings,
-    /// A `.vrs` file in the folder, by name.
-    VrsFile(String),
-    /// None was declared: the Paratext system the text fits best.
-    BestFit,
-    /// The one asked for (the Bible's record names one).
-    Chosen,
+    /// Each chapter's last verse, the first chapter first; 0 for one the book does not have.
+    pub fn verses_per_chapter(&self) -> Vec<u32> {
+        (1..=self.chapters.iter().copied().max().unwrap_or(0)).map(|c| self.last_verse(c)).collect()
+    }
 }
 
 /// What a Bible's text carries, so a reader is offered only the options that do something.
@@ -1291,12 +1371,24 @@ pub struct Bible {
     known_features: Option<Features>,
 }
 
-/// A file's text as Foundation reads UTF-8: None when it is not UTF-8; a byte-order mark at its start dropped.
-fn read_utf8(path: &Path) -> Option<String> {
-    crate::usfm_files::utf8(&std::fs::read(path).ok()?)
-}
-
 impl Bible {
+    /// Its books as its files hold them, for reading references in them and stepping through them: each chapter's verses up
+    /// to its highest number (0 for a chapter it does not have), and what the Bible calls the book, the surest first: its
+    /// abbreviation, its short and its full title, and its code.
+    pub fn work_books(&self) -> Vec<WorkBook<'_>> {
+        let mut books = Vec::with_capacity(self.books.len());
+        for file in &self.books {
+            let titles = [&file.abbreviation, &file.short_name, &file.long_name];
+            books.push(WorkBook {
+                name: file.book.name,
+                osis: file.book.osis,
+                verses: file.verses_per_chapter(),
+                own_names: titles.into_iter().flatten().map(String::as_str).chain([file.book.code]).collect(),
+            });
+        }
+        books
+    }
+
     /// The Bible in `folder`, or None when it holds no book: from its summary when that names exactly the book files
     /// there, else by reading each book.
     pub fn open(folder: &Path) -> Option<Bible> {
@@ -1313,7 +1405,7 @@ impl Bible {
         for path in files {
             let Some(text) = crate::usfm_files::read_book(&path) else { continue };
             let Some(book) = Book::new(&text) else { continue };
-            let Some(known) = ParatextBook::by_code(&book.code) else { continue };
+            let Some(known) = UsfmBook::by_code(&book.code) else { continue };
             if books.iter().any(|b| b.book.code == known.code) {
                 continue;
             }
@@ -1327,7 +1419,7 @@ impl Bible {
                 abbreviation: book.abbreviation,
             });
         }
-        books.sort_by(|a, b| a.book.order().cmp(&b.book.order()).then(a.book.code.cmp(b.book.code)));
+        in_order(&mut books);
         (!books.is_empty()).then(|| Bible { folder: folder.to_path_buf(), books, known_features: None })
     }
 
@@ -1356,71 +1448,12 @@ impl Bible {
         Book::new(&crate::usfm_files::read_book(&file.path)?)
     }
 
-    /// The Bible's versification (ScriptureViewer's `USFMBible.versification`): its books as its files hold them (each
-    /// chapter's verses up to its highest number), with the mappings and excluded verses of a Paratext system: the one
-    /// `chosen` names (a code or name, `paratext::system`), else the one the folder declares (a `.vrs` file, or a
-    /// `Settings.xml` `<Versification>` of 1 to 6), else the one its text fits best.
-    pub fn versification(&self, chosen: Option<&str>) -> (Versification, VersificationSource) {
-        let (system, source) = match chosen.and_then(paratext::system) {
-            Some(system) => (system.clone(), VersificationSource::Chosen),
-            None => match self.declared() {
-                Some(declared) => declared,
-                None => {
-                    let lasts: Vec<Box<dyn Fn(u32) -> i64 + '_>> =
-                        self.books.iter().map(|b| Box::new(move |c| b.last_verse(c) as i64) as Box<_>).collect();
-                    let shapes: Vec<BookShape> = self
-                        .books
-                        .iter()
-                        .zip(&lasts)
-                        .map(|(b, last)| BookShape {
-                            osis: b.book.osis,
-                            chapters: &b.chapters,
-                            last_verse: last.as_ref(),
-                        })
-                        .collect();
-                    (paratext::best_fit(&shapes).clone(), VersificationSource::BestFit)
-                }
-            },
-        };
-        let books = self
-            .books
-            .iter()
-            .map(|b| {
-                let last = b.chapters.iter().copied().max().unwrap_or(0);
-                VersificationBook {
-                    name: b.book.name.to_string(),
-                    osis: b.book.osis.to_string(),
-                    verses_per_chapter: (1..=last).map(|c| b.last_verse(c) as i64).collect(),
-                    testament: b.book.testament,
-                }
-            })
-            .collect();
-        (Versification { name: system.name, books, mappings: system.mappings, excluded: system.excluded }, source)
-    }
-
-    /// The system the folder declares: a `.vrs` file (the first by name whose books read), else a Paratext
-    /// `Settings.xml`'s `<Versification>`, 1 to 6 in Paratext's numbering.
-    fn declared(&self) -> Option<(Versification, VersificationSource)> {
-        let mut files: Vec<PathBuf> =
-            std::fs::read_dir(&self.folder).ok()?.filter_map(|e| e.ok().map(|e| e.path())).collect();
-        files.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
-        let name = |p: &PathBuf| p.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
-        if let Some(vrs) =
-            files.iter().find(|p| p.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("vrs")))
-        {
-            if let Some(text) = read_utf8(vrs) {
-                let read = paratext::read_vrs(&text, None);
-                if !read.books.is_empty() {
-                    return Some((read, VersificationSource::VrsFile(name(vrs))));
-                }
-            }
-        }
-        let settings = files.iter().find(|p| name(p).to_lowercase() == "settings.xml")?;
-        let text = read_utf8(settings)?;
-        let value = text.split_once("<Versification>")?.1.split_once("</Versification>")?.0;
-        let number: usize = value.trim_matches(|c: char| unicode::is_horizontal_white_space(c as u32)).parse().ok()?;
-        let system = paratext::systems().get(number.checked_sub(1)?)?;
-        Some((system.clone(), VersificationSource::Settings))
+    /// The versification it follows: the one `chosen` names (one of SWORD's systems), else the nearest to its books. Its name
+    /// is what is used of it: the Bible's books, chapters and verses are its own (`work_books`).
+    pub fn versification(&self, chosen: Option<&str>) -> &'static System {
+        chosen
+            .and_then(|name| ebversification::system(Some(name)))
+            .unwrap_or_else(|| ebversification::nearest(&self.work_books()))
     }
 
     /// What the books' text carries: the summary's, else found by reading the files (until every feature is found).
@@ -1443,6 +1476,84 @@ impl Bible {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_links_target() {
+        let targets = |usfm: &str| -> Vec<String> {
+            let read = parse(usfm).full;
+            let links = read.spans.into_iter().filter_map(|s| match s.attribute {
+                Attribute::Link(target) => Some(target),
+                _ => None,
+            });
+            links.collect()
+        };
+        assert_eq!(
+            targets("\\r (\\ref John 1:1–5|JHN 1:1-5\\ref*; \\ref Hebrews 11:1\\ref*)"),
+            ["passage:JHN 1:1-5", "passage:Hebrews 11:1"]
+        );
+        // BSB's targets that lost their book: the words name it
+        assert_eq!(targets("\\r (\\ref Song of Solomon 1:1–17|1:1-17\\ref*)"), ["passage:Song of Solomon 1:1-17"]);
+        assert_eq!(targets("\\p \\ref verse 3|3:3\\ref*"), ["passage:3:3"]);
+        assert_eq!(targets("\\p \\ref 3:3|3:3\\ref*"), ["passage:3:3"]);
+    }
+
+    #[test]
+    fn a_notes_links_are_its_references() {
+        let notes = |usfm: &str| -> Vec<(String, Vec<String>)> {
+            parse(usfm).full.notes.into_iter().map(|n| (n.text, n.references)).collect()
+        };
+        let one = |text: &str, references: &[&str]| {
+            vec![(text.to_string(), references.iter().map(|r| r.to_string()).collect::<Vec<_>>())]
+        };
+        // a target names what the words leave out (BSB, 1 Corinthians 5:13)
+        assert_eq!(
+            notes(
+                "\\p \\v 1 Evil.\\f + \\fr 5:13 \\ft See \\ref Deuteronomy 13:5|DEU 13:5\\ref*, \\ref 17:7|DEU 17:7\\ref*; also \\ref Job 1\\ref*.\\f*"
+            ),
+            one("See Deuteronomy 13:5, 17:7; also Job 1.", &["DEU 13:5", "DEU 17:7", "Job 1"])
+        );
+        // in a cross-reference's `\xt`, once each
+        assert_eq!(
+            notes("\\p \\v 1 A\\x - \\xo 1:1 \\xt \\+ref Mark 1:1|MRK 1:1\\+ref*; \\+ref Luke 2|LUK 2\\+ref*\\x*"),
+            one("Mark 1:1; Luke 2", &["MRK 1:1", "LUK 2"])
+        );
+        // a link to the web is not a reference, and a note in a link is not the link's words
+        assert_eq!(notes("\\p \\v 1 A\\f + \\ft \\jmp here|link-href=\"https://a.b\"\\jmp*\\f*"), one("here", &[]));
+        let read = parse("\\p \\v 1 \\ref Mark 1:1\\f + \\ft Or so\\f*\\ref* b").full;
+        assert!(
+            read.spans.iter().any(|s| s.attribute == Attribute::Link("passage:Mark 1:1".into())),
+            "{:?}",
+            read.spans
+        );
+        assert!(read.notes[0].references.is_empty());
+    }
+
+    /// An introduction's paragraphs after a verse are not the verse's words, unless the verse goes on after them.
+    #[test]
+    fn an_essay_after_a_verse() {
+        let read = |usfm: &str| -> (Vec<(u32, String)>, String, Vec<u32>) {
+            let parsed = parse(usfm);
+            let verses = crate::verse_texts(&parsed.present(&crate::Presentation::words_only()));
+            let full = parsed.full;
+            (
+                verses.into_iter().map(|v| (v.verse, v.text)).collect(),
+                full.text,
+                full.words.iter().map(|w| w.verse).collect(),
+            )
+        };
+        let one = |verse: u32, text: &str| (verse, text.to_string());
+        let (verses, text, words) =
+            read("\\p \\v 15 So Job\n\\p \\v 16 died old.\n\\s1 A RECAPITULATION\n\\ip For brevity\\f + \\ft Why\\f*.\n\\iq1 Two.");
+        assert_eq!(verses, [one(15, "So Job"), one(16, "died old.")]);
+        assert!(text.contains("For brevity") && text.contains("Two."), "shown all the same: {text}");
+        assert_eq!(words, [15, 15, 16, 16]);
+        let (verses, _, words) = read("\\p \\v 1 One.\n\\iex Between.\n\\p \\v 2 Two.");
+        assert_eq!((verses, words), (vec![one(1, "One."), one(2, "Two.")], vec![1, 2]));
+        // the verse goes on: none of its own words are lost
+        let (verses, _, words) = read("\\p \\v 1 One\n\\iex Between.\n\\p and on.\n\\p \\v 2 Two.");
+        assert!(verses[0].1.ends_with("and on."), "{verses:?}");
+        assert_eq!(words, [1, 1, 1, 2]);
+    }
 
     #[test]
     fn tokenizes() {

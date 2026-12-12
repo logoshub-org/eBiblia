@@ -275,6 +275,33 @@ impl ParsedText {
         self.mapped(out, &map, &removed, &units, options)
     }
 
+    /// Where ranges of the whole text (`full`, start and length) are in the text `present` gives for `options`; one
+    /// the options hide is left out, and ranges that meet or overlap are one. In order.
+    pub fn ranges_in_presented(
+        &self,
+        options: &Presentation,
+        ranges: impl IntoIterator<Item = (usize, usize)>,
+    ) -> Vec<(usize, usize)> {
+        // each carried through as a span, so it is moved exactly as the text's own are
+        let carrier = Attribute::Link("\u{0}range".into());
+        let mut carried = self.clone();
+        carried.full.spans.extend(ranges.into_iter().map(|(start, length)| Span {
+            start,
+            length,
+            attribute: carrier.clone(),
+        }));
+        let mut out: Vec<(usize, usize)> = Vec::new();
+        for span in carried.present(options).spans.iter().filter(|s| s.attribute == carrier) {
+            match out.last_mut() {
+                Some(last) if span.start <= last.0 + last.1 => {
+                    last.1 = last.1.max(span.start + span.length - last.0);
+                }
+                _ => out.push((span.start, span.length)),
+            }
+        }
+        out
+    }
+
     fn mapped(
         &self,
         presented: Vec<u16>,

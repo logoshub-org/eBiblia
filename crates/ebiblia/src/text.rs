@@ -9,11 +9,12 @@
 use ebmodules::{Module, ModuleType, UsfmBible};
 use ebtext::encoded;
 use ebtext::present::option;
-use ebtext::usfm::{Bible, Book, Features, VersificationSource};
+use ebtext::usfm::{Bible, Book, Features};
 use ebtext::{
-    entry_text, parse_chapter, quoted_verse, ModuleFacts, PassageIdentity, Presentation, Profile, ScriptureText,
+    entry_text, parse_chapter, quoted_verse, ModuleFacts, ParsedText, PassageIdentity, Presentation, Profile,
+    ScriptureText,
 };
-use ebversification::paratext::Versification;
+use ebversification::{System, Testament};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::ffi::c_char;
@@ -72,8 +73,7 @@ fn encode(text: &ScriptureText) -> Encoded {
 pub(crate) struct OpenedUsfm {
     stamp: Option<SystemTime>,
     pub(crate) bible: Bible,
-    pub(crate) versification: Versification,
-    pub(crate) source: VersificationSource,
+    pub(crate) versification: &'static System,
     books: Mutex<Vec<(String, Arc<Book>)>>,
     features: OnceLock<Features>,
 }
@@ -126,12 +126,11 @@ impl EbLibrary {
         // after compacting, which changes the folder
         let stamp = usfm_stamp(bible);
         let opened = Bible::open(&bible.folder).ok_or_else(|| Failure::not_found("the folder holds no Bible"))?;
-        let (versification, source) = opened.versification(bible.record.chosen_versification.as_deref());
+        let versification = opened.versification(bible.record.chosen_versification.as_deref());
         let opened = Arc::new(OpenedUsfm {
             stamp,
             bible: opened,
             versification,
-            source,
             books: Mutex::new(Vec::new()),
             features: OnceLock::new(),
         });
@@ -144,14 +143,16 @@ fn chapter_number(chapter: i32) -> Result<u32, Failure> {
     u32::try_from(chapter).ok().filter(|&c| c >= 1).ok_or_else(|| Failure::not_found("no such chapter"))
 }
 
-/// A chapter of a Bible or commentary, parsed and presented: what `eb_library_text` gives, as a model.
-pub(crate) fn chapter_text(
+/// A chapter of a Bible or commentary, parsed, and how the reader's options present it in that work: presented, it is
+/// what `eb_library_text` gives.
+pub(crate) fn parsed_chapter(
     library: &EbLibrary,
     name: &str,
     book: &str,
-    chapter: u32,
+    chapter: i32,
     options: u32,
-) -> Result<ScriptureText, Failure> {
+) -> Result<(ParsedText, Presentation), Failure> {
+    let chapter = chapter_number(chapter)?;
     match library.work(name)? {
         Work::Sword(module) => {
             let opened = library.reader(name)?;
@@ -170,7 +171,7 @@ pub(crate) fn chapter_text(
                 book: known.osis.to_string(),
                 chapter: Some(chapter),
             });
-            Ok(parsed.present(&presentation(options, declares(&module))))
+            Ok((parsed, presentation(options, declares(&module))))
         }
         Work::Usfm(bible) => {
             let opened = library.usfm_opened(&bible)?;
@@ -180,11 +181,11 @@ pub(crate) fn chapter_text(
             let mut parsed = read.chapter(chapter).ok_or_else(|| Failure::not_found("no such chapter"))?;
             parsed.full.identity = Some(PassageIdentity {
                 work: bible.name().to_string(),
-                versification: opened.versification.name.clone(),
+                versification: opened.versification.name.to_string(),
                 book: file.book.osis.to_string(),
                 chapter: Some(chapter),
             });
-            Ok(parsed.present(&presentation(options, USFM_DECLARES)))
+            Ok((parsed, presentation(options, USFM_DECLARES)))
         }
     }
 }
@@ -208,7 +209,8 @@ pub unsafe extern "C" fn eb_library_text(
     answer(out, || {
         let library = handle(library, "library")?;
         let (name, book) = (text(name, "module name")?, text(book, "book")?);
-        Ok(encode(&chapter_text(library, name, book, chapter_number(chapter)?, options)?))
+        let (parsed, shown) = parsed_chapter(library, name, book, chapter, options)?;
+        Ok(encode(&parsed.present(&shown)))
     })
 }
 
@@ -329,14 +331,12 @@ fn verse_entries(
 
 // A USFM Bible's description
 
-/// A USFM Bible's books and versification, and what its text carries: `{"name", "versification": {"name", "source":
-/// "chosen" | "settings" | "vrsFile" | "bestFit", "file" (a `.vrs` file's name), "books": [{"osis", "name",
-/// "newTestament", "versesPerChapter"}], "mappings": [{"here", "original", "count"}], "excluded": [verse]}, "books":
-/// [{"code", "osis", "name", "shortName", "longName", "abbreviation", "chapters"}], "features": {"headings",
-/// "footnotes", "crossReferences", "redLetter", "strongs", "morphology"}}`; a verse is `{"book", "chapter", "verse",
-/// "part"}`. The versification's books are the Bible's own (each chapter's verses up to its highest number); its name,
-/// mappings and excluded verses are the Paratext system's its record chooses, else the one its folder declares, else
-/// the one its text fits best. The features are found by reading the books once.
+/// A USFM Bible's books, the versification it follows, and what its text carries: `{"name", "versification", "books":
+/// [{"code", "osis", "name", "shortName", "longName", "abbreviation", "newTestament", "versesPerChapter", "chapters"}],
+/// "features": {"headings", "footnotes", "crossReferences", "redLetter", "strongs", "morphology"}}`. The books are the
+/// Bible's own, each chapter's verses up to its highest number (0 for one it does not have). The versification is the name of
+/// the one of SWORD's systems its record chooses, else of the nearest to its books. The features are found by reading the
+/// books once.
 ///
 /// # Safety
 /// `library` is a handle from `eb_library_open`; `name` a C string; `out` is valid.
@@ -351,29 +351,20 @@ pub unsafe extern "C" fn eb_library_usfm_bible(
         let name = text(name, "Bible name")?;
         let bible = library.current().usfm_bible(name).ok_or_else(|| Failure::not_found(format!("no Bible {name}")))?;
         let opened = library.usfm_opened(&bible)?;
-        let v = &opened.versification;
-        let (source, file) = match &opened.source {
-            VersificationSource::Chosen => ("chosen", None),
-            VersificationSource::Settings => ("settings", None),
-            VersificationSource::VrsFile(file) => ("vrsFile", Some(file.clone())),
-            VersificationSource::BestFit => ("bestFit", None),
-        };
-        let mut versification = crate::versification::paratext_json(v);
-        versification["source"] = json!(source);
-        versification["file"] = json!(file);
         let files: Vec<Value> = opened
             .bible
             .books
             .iter()
             .map(|f| {
-                json!({ "code": f.book.code, "osis": f.book.osis, "name": f.book.name, "shortName": f.short_name,
-                        "longName": f.long_name, "abbreviation": f.abbreviation, "chapters": f.chapters })
+                json!({ "code": f.book.code, "osis": f.book.osis, "name": ebversification::display_name(f.book.name), "shortName": f.short_name,
+                        "longName": f.long_name, "abbreviation": f.abbreviation, "chapters": f.chapters,
+                        "newTestament": f.book.testament == Testament::New, "versesPerChapter": f.verses_per_chapter() })
             })
             .collect();
         let features = opened.features();
         Ok(json!({
             "name": bible.name(),
-            "versification": versification,
+            "versification": opened.versification.name,
             "books": files,
             "features": {
                 "headings": features.headings, "footnotes": features.footnotes,

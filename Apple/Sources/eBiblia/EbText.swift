@@ -4,7 +4,7 @@
 // Texts parsed and presented for the reader: a chapter, a dictionary's entry, what a commentary says on a
 // verse, a verse quoted on its own, each as encoded text: bytes ScriptureViewer's `ScriptureText(encoded:)` reads. eBiblia and
 // ScriptureViewer do not depend on each other; the app passes the bytes from one to the other. Also a USFM Bible's books,
-// versification and features, and Paratext's versifications.
+// versification and features.
 
 import Foundation
 
@@ -30,56 +30,21 @@ public struct EbTextOptions: OptionSet, Hashable, Sendable {
 	public static let cantillation = EbTextOptions(rawValue: UInt32(EB_OPTION_CANTILLATION))
 }
 
-/// A verse numbered by a Paratext versification: "ESG 4:17a" is book "EsthGr", chapter 4, verse 17, part "a".
-public struct EbParatextVerse: Equatable, Decodable, Sendable {
-	public var book: String
-	public var chapter: Int
-	public var verse: Int
-	public var part: String?
-}
-
-/// A versification as Paratext writes one (SIL's six, or a USFM Bible's own): its books, and where its verses are in the
-/// Original.
-public struct EbParatextVersification: Equatable, Decodable, Sendable {
-	public struct Book: Equatable, Decodable, Sendable {
-		public var osis: String
-		/// SWORD's English name ("I Samuel"), or Paratext's for a book SWORD lacks.
-		public var name: String
-		public var newTestament: Bool
-		/// The verses in each chapter, first chapter first.
-		public var versesPerChapter: [Int]
-	}
-
-	public struct Mapping: Equatable, Decodable, Sendable {
-		public var here: EbParatextVerse
-		public var original: EbParatextVerse
-		public var count: Int
-	}
-
-	/// "English", "Original", or a `.vrs` file's own name.
-	public var name: String
-	public var books: [Book]
-	public var mappings: [Mapping]
-	public var excluded: [EbParatextVerse]
-	/// For a USFM Bible's: where it came from, "chosen" (its record names it), "settings" or "vrsFile" (its folder declares it),
-	/// "bestFit" (its text fits it best); nil for one of the six.
-	public var source: String?
-	/// The `.vrs` file's name, for "vrsFile".
-	public var file: String?
-}
-
 /// A USFM Bible as eBiblia reads it: its book files, its versification, and what its text carries.
 public struct EbUsfmBibleInfo: Equatable, Decodable, Sendable {
 	public struct BookFile: Equatable, Decodable, Sendable {
 		/// The USFM code ("GEN").
 		public var code: String
 		public var osis: String
-		/// SWORD's English name.
+		/// In English: SWORD's name, or USFM's for a book SWORD does not have.
 		public var name: String
 		/// The book's own titles: `\toc2` (else `\h`), `\toc1`, `\toc3`.
 		public var shortName: String?
 		public var longName: String?
 		public var abbreviation: String?
+		public var newTestament: Bool
+		/// Each chapter's last verse, the first chapter first; 0 for a chapter the book does not have.
+		public var versesPerChapter: [Int]
 		/// The chapters in the file's order.
 		public var chapters: [Int]
 	}
@@ -95,9 +60,10 @@ public struct EbUsfmBibleInfo: Equatable, Decodable, Sendable {
 
 	/// Its folder's name.
 	public var name: String
-	/// Its books as its files hold them, with a Paratext system's name and mappings.
-	public var versification: EbParatextVersification
-	/// Its book files, in Paratext's order.
+	/// The versification it follows ("NRSV", one of `EbVersification.systems`), as an `EbModuleInfo` names a module's: the one
+	/// its record chooses, else the nearest to its books. Its books, chapters and verses are its own, below.
+	public var versification: String
+	/// Its books as its files hold them, in their order.
 	public var books: [BookFile]
 	public var features: Features
 }
@@ -118,7 +84,7 @@ extension EbLibrary {
 	/// versification, with the book names of `EbVersification.locale` and English ones), as `text(forModule:book:chapter:options:)` gives
 	/// it.
 	public func text(forModule name: String, reference: String, options: EbTextOptions) -> Data? {
-		guard let place = place(of: reference, module: name) else { return nil }
+		guard let place = verse(of: reference, module: name) else { return nil }
 		return text(forModule: name, book: place.book, chapter: place.chapter, options: options)
 	}
 
@@ -139,7 +105,7 @@ extension EbLibrary {
 	/// What a commentary says on one verse of a chapter named by a reference ("Genesis 1"), as
 	/// `commentaryText(forModule:book:chapter:verse:options:)` gives it.
 	public func commentaryText(forModule name: String, reference: String, verse: Int, options: EbTextOptions = []) -> Data? {
-		guard let place = place(of: reference, module: name) else { return nil }
+		guard let place = self.verse(of: reference, module: name) else { return nil }
 		return commentaryText(forModule: name, book: place.book, chapter: place.chapter, verse: verse, options: options)
 	}
 
@@ -152,7 +118,7 @@ extension EbLibrary {
 
 	/// One verse by a reference ("John 3:16"), as `verseText(forModule:book:chapter:verse:options:)` gives it.
 	public func verseText(forModule name: String, reference: String, options: EbTextOptions) -> Data? {
-		guard let place = place(of: reference, module: name) else { return nil }
+		guard let place = verse(of: reference, module: name) else { return nil }
 		return verseText(forModule: name, book: place.book, chapter: place.chapter, verse: place.verse, options: options)
 	}
 

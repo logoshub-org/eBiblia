@@ -4,7 +4,7 @@
 # One module: ebsearch against SWORD's search without an index (tools/parity_search.sh). Chooses
 # queries from the module's own text (SWORD's stripped text): words of several frequencies, two words together, either
 # of two words, a phrase, a word's start (the Fuzzy switch), Strong's numbers, and some in a part of the Bible; writes
-# each as the apps' search sheets do (EBSearchQuery) for ebsearch and as SWORD's own search types for SWORD; runs
+# each in ebsearch's syntax (src/query.rs) and as SWORD's own search types for SWORD; runs
 # both; and sorts every verse that one finds and the other does not:
 #
 #   inside a longer word        SWORD's searches match within words ("love" in "beloved"); the index matches words
@@ -51,7 +51,7 @@ def unescape(raw):
 
 
 def fold(s):
-    return "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.combining(c)).lower()
+    return "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.combining(c)).lower().replace("\u2019", "'")
 
 
 def is_edge(c):
@@ -126,15 +126,15 @@ if w:
 for number in ("G25", "G26", "G3056", "G2316", "H430", "H3068", "H1254"):
     if number.startswith("H"):
         zero = "H0" + number[1:]
-        ours_q = f"(lemma:{zero} || lemma:{number} || {number})"
+        ours_q = f"lemma:{number}"
         sword_q = [(-3, "", f"Word//Lemma./{number}/"), (-3, "", f"Word//Lemma./{zero}/")]
     else:
-        ours_q = f"(lemma:{number} || {number})"
+        ours_q = f"lemma:{number}"
         sword_q = [(-3, "", f"Word//Lemma./{number}/")]
     queries.append((f"strongs {number}", ours_q, sword_q, "strongs"))
 if device_kjv:
-    for q in ("beginning", "Melchizedek", "faith hope love"):
-        queries.append((f"device {q}", q, [(-2, "", w) for w in q.split()], "any" if " " in q else "word"))
+    for q in ("beginning", "Melchizedek", "faith || hope || love"):
+        queries.append((f"device {q}", q, [(-2, "", w) for w in q.split(" || ")], "any" if " " in q else "word"))
 
 if quick:
     keep = {"word", "all", "any", "phrase", "start", "strongs"}
@@ -155,7 +155,7 @@ for line in run.stdout.splitlines():
     if line.startswith("query "):
         current = line[6:line.rindex(": ")]
         ours_hits[current] = []
-    elif current is not None:
+    elif current is not None and not line.startswith(("did you mean: ", "  ")):   # what it says when it finds none
         ours_hits[current].append(line)
 # SWORD
 lines = [f"{t}\t{scope}\t{term}" for q in queries for (t, scope, term) in q[2]]

@@ -103,8 +103,13 @@ pub enum Kind {
 }
 
 /// The categories that take a dictionary out of the dictionaries' list.
-const OTHER_CATEGORIES: [&str; 4] =
-    ["Glossaries", "Daily Devotional", "Essays", "Cults / Unorthodox / Questionable Material"];
+const OTHER_CATEGORIES: [&str; 4] = ["Glossaries", "Daily Devotional", "Essays", QUESTIONABLE];
+
+/// SWORD's category for what it offers with a warning.
+const QUESTIONABLE: &str = "Cults / Unorthodox / Questionable Material";
+
+/// The reading plans whose confs do not say they are one (`Feature=ReadingPlan`).
+const READING_PLANS: [&str; 4] = ["BibleCompanion", "MCheyne", "OneYearRead", "CitireAnuala"];
 
 /// The markups' prefixes of a `GlobalOptionFilter` that declares a feature ("OSISStrongs" declares "Strongs").
 const FILTER_PREFIXES: [&str; 5] = ["GBF", "ThML", "UTF8", "OSIS", ""];
@@ -163,6 +168,19 @@ impl Module {
     /// `Lang`.
     pub fn language(&self) -> Option<&str> {
         self.conf.get("Lang")
+    }
+
+    /// The module's language, one code for each whatever `Lang` writes ("de" for "deu"); "en" when there is none.
+    pub fn language_code(&self) -> String {
+        match self.language() {
+            None | Some("") => "en".to_string(),
+            Some(lang) => crate::languages::canonical(lang),
+        }
+    }
+
+    /// `InstallSize`, in bytes; None when there is none, or it is no number.
+    pub fn install_size(&self) -> Option<u64> {
+        self.conf.get("InstallSize")?.trim().parse().ok()
     }
 
     pub fn version(&self) -> Option<&str> {
@@ -226,6 +244,17 @@ impl Module {
     /// `Category=Utility`: SWORD keeps these apart and does not list them.
     pub fn is_utility(&self) -> bool {
         self.category() == Some("Utility")
+    }
+
+    /// Of SWORD's category "Cults / Unorthodox / Questionable Material".
+    pub fn is_questionable(&self) -> bool {
+        self.category() == Some(QUESTIONABLE)
+    }
+
+    /// A devotional whose entries are each a day's chapters to read: its conf says so (`Feature=ReadingPlan`), or it is
+    /// one of the plans that do not say.
+    pub fn is_reading_plan(&self) -> bool {
+        self.conf.all("Feature").contains(&"ReadingPlan") || READING_PLANS.contains(&self.name())
     }
 
     /// Whether the module belongs in a list of `kind`.
@@ -346,6 +375,16 @@ mod tests {
         assert_eq!((m.versification(), m.title()), ("NRSV", "A Bible"));
         assert!(m.unicode() && m.right_to_left() && !m.osis_q_to_tick() && m.is_locked());
         assert!(module(&[("ModDrv", "zText"), ("Encoding", "SCSU")]).unicode());
+    }
+
+    #[test]
+    fn language_size_and_reading_plans() {
+        let m = module(&[("ModDrv", "zLD"), ("Lang", "deu"), ("InstallSize", "1234"), ("Feature", "ReadingPlan")]);
+        assert_eq!((m.language_code().as_str(), m.install_size(), m.is_reading_plan()), ("de", Some(1234), true));
+        let m = module(&[("ModDrv", "zLD"), ("InstallSize", "2MB"), ("Feature", "DailyDevotion")]);
+        assert_eq!((m.language_code().as_str(), m.install_size(), m.is_reading_plan()), ("en", None, false));
+        let plan = Module::from_conf(Conf::from_pairs("MCheyne", [("ModDrv", "RawLD")])).unwrap();
+        assert!(plan.is_reading_plan());
     }
 
     #[test]

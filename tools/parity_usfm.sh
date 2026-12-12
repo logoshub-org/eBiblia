@@ -4,8 +4,9 @@
 #
 # ebfetch's eBible.org part against the apps' own behaviour.
 #
-#   1. The catalogue: eBible.org's translations.csv read by the apps' shared Swift (PocketSword's
-#      Shared/Downloads/Sources/Downloads/EBUSFMTranslation.swift, unchanged, compiled with tools/usfm_catalogue_probe.swift)
+#   1. The catalogue: eBible.org's translations.csv read by the apps' shared Swift of before they used
+#      ebfetch's (PocketSword's Shared/Downloads/Sources/Downloads/EBUSFMTranslation.swift as it last stood, from its
+#      history at b70578ce, compiled with tools/usfm_catalogue_probe.swift)
 #      and by ebfetch (src/bin/fetchdump.rs catalogue): every record, every field.
 #   2. Installing: each Bible below, as the apps install it (its zip unpacked as it is into USFM/<id>/, with its catalogue
 #      record as ebible.json) and by ebfetch (fetchdump usfm), from the same copy of eBible.org: every file the same,
@@ -30,7 +31,8 @@ BIBLES="eng-kjv2006 engwebp arb-vd grcbrent grcmt"
 mkdir -p "$WEB" "$OUT/probe"
 (cd "$WS" && cargo build --release --quiet -p ebfetch --bins)
 DUMP="$WS/target/release/fetchdump"
-SHARED="$POCKETSWORD/Shared/Downloads/Sources/Downloads/EBUSFMTranslation.swift"
+SHARED="$OUT/probe/EBUSFMTranslation.swift"
+[ -s "$SHARED" ] || git -C "$POCKETSWORD" show b70578ce:Shared/Downloads/Sources/Downloads/EBUSFMTranslation.swift > "$SHARED"
 if [ ! -x "$OUT/usfm_catalogue_probe" ] || [ "$WS/tools/usfm_catalogue_probe.swift" -nt "$OUT/usfm_catalogue_probe" ] || [ "$SHARED" -nt "$OUT/usfm_catalogue_probe" ]; then
 	cp "$WS/tools/usfm_catalogue_probe.swift" "$OUT/probe/main.swift"   # top-level code: compiled as main.swift
 	swiftc -O -o "$OUT/usfm_catalogue_probe" "$SHARED" "$OUT/probe/main.swift"

@@ -8,34 +8,60 @@ import Foundation
 
 /// One book of a versification system.
 public struct EbVersificationBook: Equatable {
-	/// As the locale names it ("III John", "Genèse").
+	/// In the locale ("3 John", "Genèse").
 	public var name: String
 	/// "Gen".
 	public var osis: String
 	/// The verses in each chapter, first chapter first.
 	public var versesPerChapter: [Int]
 	public var newTestament: Bool
-	/// The name as the app shows it: Roman numerals as digits, and no "of John" ("III John" is "3 John").
-	public var displayName: String
 	public var abbreviation: String
-	/// SWORD's English name ("Genesis").
+	/// In English ("Genesis"), whatever the locale.
 	public var englishName: String
 
 	public var chapters: Int { versesPerChapter.count }
 }
 
 /// A verse a reference names.
-public struct EbVerse: Equatable {
+public struct EbVerse: Equatable, Decodable {
 	/// The OSIS id ("John").
 	public var book: String
 	public var chapter: Int
 	public var verse: Int
 	/// "John.3.16".
 	public var osis: String
-	/// In the locale, as SWORD writes it ("III John 1:2").
+	/// The reference in the locale ("3 John 1:2").
 	public var text: String
-	/// As the apps show it ("3 John 1:2").
-	public var displayText: String
+	/// In English, whatever the locale.
+	public var englishText: String
+}
+
+/// What a reference names (`EbVersification.reference(_:)`).
+public struct EbReference: Equatable, Decodable {
+	/// The book's OSIS id ("3John").
+	public var book: String
+	/// The book in the locale ("3 John").
+	public var name: String
+	/// In English, whatever the locale.
+	public var englishName: String
+	/// Nil for a book alone ("Jude").
+	public var chapter: Int?
+	public var verse: Int?
+	/// The last of several verses ("John 3:16-18").
+	public var lastVerse: Int?
+}
+
+/// A chapter of a work: one stepped to (`EbLibrary.step`), or one a reference or a reading plan names.
+public struct EbWorkChapter: Equatable, Decodable {
+	/// The OSIS id ("3John").
+	public var book: String
+	public var chapter: Int
+	/// Its last verse: where stepping back into it starts.
+	public var lastVerse: Int
+	/// Its reference in the locale ("3 John 1").
+	public var text: String
+	/// In English, whatever the locale.
+	public var englishText: String
 }
 
 /// A locale eBiblia has book names for.
@@ -46,7 +72,8 @@ public struct EbLocale: Equatable {
 }
 
 /// Versification systems, book names and references, in the interface language chosen once with `chooseLocale`. Not tied to a
-/// library.
+/// library. A book has one name in a language, the one shown ("3 John" for SWORD's "III John"); SWORD's spelling is understood
+/// wherever a name is given.
 public enum EbVersification {
 
 	private static let state = NSLock()
@@ -95,7 +122,6 @@ public enum EbVersification {
 			guard let osis = book["osis"] as? String, let name = book["name"] as? String else { return nil }
 			return EbVersificationBook(name: name, osis: osis, versesPerChapter: book["versesPerChapter"] as? [Int] ?? [],
 			                           newTestament: book["newTestament"] as? Bool ?? false,
-			                           displayName: book["displayName"] as? String ?? name,
 			                           abbreviation: book["abbreviation"] as? String ?? osis,
 			                           englishName: book["englishName"] as? String ?? name)
 		}
@@ -107,50 +133,22 @@ public enum EbVersification {
 		return books
 	}
 
-	/// The books' names as the apps show them, by OSIS id.
+	/// The books' names by OSIS id.
 	static func bookNames(_ system: String) -> [String: String] {
-		Dictionary(books(system).map { ($0.osis, $0.displayName) }, uniquingKeysWith: { first, _ in first })
-	}
-
-	/// SWORD's English name for a book named in `locale` ("1. Mose" is "Genesis"); the name itself when it is not known.
-	public static func englishBookName(_ name: String) -> String {
-		(try? EbCall.object { eb_english_book_name(name, locale, $0) }) as? String ?? name
+		Dictionary(books(system).map { ($0.osis, $0.name) }, uniquingKeysWith: { first, _ in first })
 	}
 
 	/// The verses a reference names ("Jn 3:16", "1 Cor 13", "Rom 5, 8:1-4", "Gen.1.1"), read in a system (nil: KJV) with the
-	/// book names of `locale` and English ones.
+	/// book names of `locale` and English ones; numbers before a book name nothing. `EbLibrary.passage` gives a work's verses,
+	/// with their words.
 	public static func verses(inReference reference: String, versification: String? = nil) -> [EbVerse] {
-		((try? EbCall.object { eb_verses(reference, versification, locale, $0) }) as? [[String: Any]] ?? []).compactMap { verse in
-			guard let book = verse["book"] as? String, let chapter = verse["chapter"] as? Int, let number = verse["verse"] as? Int
-			else { return nil }
-			let text = verse["text"] as? String ?? ""
-			return EbVerse(book: book, chapter: chapter, verse: number, osis: verse["osis"] as? String ?? "", text: text,
-			               displayText: verse["displayText"] as? String ?? text)
-		}
+		(try? EbCall.decode([EbVerse].self) { eb_verses(reference, versification, locale, $0) }) ?? []
 	}
 
-	/// The verses a passage names, one reference each as the apps write them ("Genesis 4:25", "Genesis 4:26").
-	public static func verseReferences(forPassage reference: String, versification: String) -> [String] {
-		verses(inReference: reference, versification: versification).map(\.displayText)
-	}
-
-	/// A reference with SWORD's Roman numerals as digits ("III John 1:1" is "3 John 1:1").
-	public static func referenceString(_ reference: String) -> String {
-		reference.replacingOccurrences(of: "III ", with: "3 ").replacingOccurrences(of: "II ", with: "2 ")
-			.replacingOccurrences(of: "I ", with: "1 ").replacingOccurrences(of: " of John ", with: " ")
-	}
-
-	// MARK: Paratext's versifications
-
-	/// One of Paratext's six versifications (for USFM Bibles), by its code ("eng") or name ("English"), in any case; nil for any
-	/// other name.
-	public static func paratextSystem(_ name: String) -> EbParatextVersification? {
-		try? EbCall.decode(EbParatextVersification.self) { eb_versification_paratext(name, $0) }
-	}
-
-	/// Paratext's six versifications, in Paratext's numbering (Original, Septuagint, Vulgate, English, Russian Protestant, Russian
-	/// Orthodox).
-	public static var paratextSystems: [EbParatextVersification] {
-		(try? EbCall.decode([EbParatextVersification].self) { eb_versification_paratext(nil, $0) }) ?? []
+	/// What a reference names, its book written out in full ("3 John 1:2", "John 3:16-18", "Jude"): in `locale`, in English or
+	/// another of SWORD's languages, or as its OSIS id. Nil when there is no such book, or what follows it is not a chapter and
+	/// verses. `verses(inReference:versification:)` reads what a reader types.
+	public static func reference(_ text: String) -> EbReference? {
+		(try? EbCall.decode(EbReference?.self) { eb_reference(text, locale, $0) }) ?? nil
 	}
 }

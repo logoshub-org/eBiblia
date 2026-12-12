@@ -12,8 +12,8 @@
 //   download, "swordCode" (SWORD's code for the failure: -1 cancelled, -2 timed out, -3 denied, -5 an HTTP error,
 //   -9 no transport, -10 anything else) and "httpStatus". The buffer is the library's: free it with eb_buffer_free,
 //   whatever the status. A result is JSON (UTF-8, no zero byte at the end; keys camelCase; a missing value null), but
-//   for the four bulky calls (eb_library_chapter, eb_library_keys, eb_library_verse_texts, eb_library_search), whose
-//   result is an eb_table: numbers and text laid out flat, read in place without parsing.
+//   for the bulky calls (eb_library_chapter, eb_library_keys, eb_library_verse_texts, eb_library_search,
+//   eb_library_search_marks), whose result is an eb_table: numbers and text laid out flat, read in place without parsing.
 // - Handles (eb_library, eb_installer) may be used from any thread, by several at once. Long calls (installing,
 //   building an index, refreshing a source) run on the calling thread, so call them off the main thread; they do not
 //   hold the library up, so reading goes on meanwhile. A handle must not be closed while a call on it runs.
@@ -22,14 +22,18 @@
 // The JSON objects that recur:
 //   module:  {"name", "title" (the description, or the name), "description", "type" (SWORD's: "Biblical Texts",
 //            "Commentaries", "Lexicons / Dictionaries", "Generic Books"), "kind" ("bible", "commentary",
-//            "devotional", "dictionary" or null: the apps' lists), "category", "language", "version",
+//            "devotional", "dictionary" or null: the apps' lists), "category", "language" (one code for each
+//            language, as eb_language gives it; "en" when the conf names none), "version",
 //            "sourceType", "versification" ("KJV" when the conf names none), "rightToLeft", "unicode",
 //            "osisQToTick", "verseKeyed", "encrypted", "locked" (enciphered, no key entered),
-//            "declaresGreekAccents", "declaresHebrewPoints", "declaresCantillation", "utility",
+//            "declaresGreekAccents", "declaresHebrewPoints", "declaresCantillation",
+//            "readingPlan" (a devotional whose days are chapters to read), "installSize" (bytes, or null), "utility",
 //            "refused" (why eBiblia does not read it, or null)}
 //   bible:   an installed USFM Bible: {"name" (its folder's), "title", "shortName", "folder", "record"}
 //   record:  a USFM Bible's catalogue record, with the apps' EBUSFMTranslation keys ("id", "languageCode", "title",
 //            ...)
+//   chapter: a chapter of a work: {"book" (OSIS), "chapter", "lastVerse", "text" (its reference in the locale,
+//            "3 John 1"), "englishText" (in English)}
 //   about:   [{"title" (a localisation key, "AboutModuleName"), "kind" ("plain", "rtf": RTF made plain text,
 //            "language": a code for the app to name, "features"), "text", "features" (localisation keys, for
 //            "features"), "block" (the text starts a line of its own)}]
@@ -180,11 +184,27 @@ int32_t eb_library_chapter(const eb_library *library, const char *name, const ch
 /// (as the module names it), "text"}.
 int32_t eb_library_entry(const eb_library *library, const char *name, const char *key, eb_buffer *out);
 
-/// Every key of a dictionary, in the module's order: an eb_table of strings. A large dictionary takes a moment.
-int32_t eb_library_keys(const eb_library *library, const char *name, eb_buffer *out);
+/// The keys of a dictionary, in the module's order, as they are shown ("Aaron" for a module's "AARON"; a number or a code
+/// as it is): an eb_table of strings. With `matching` (or null: all), those that hold it, case and accents aside. Every
+/// call that takes a key takes one of these.
+int32_t eb_library_keys(const eb_library *library, const char *name, const char *matching, eb_buffer *out);
 
 #define EB_KEY_TEXT 0              // the key (start, length)
 #define EB_KEY_COLUMNS 2
+
+/// What a dictionary's key stands for, to show beside it in a list: the word a Strong's number ("03588") numbers, or the
+/// first line of what a module of morphology codes says of a code ("Noun, Nominative, Singular, Feminine"). A string;
+/// null for any other key. The entry is read, so ask only for the keys on screen.
+int32_t eb_library_key_meaning(const eb_library *library, const char *name, const char *key, eb_buffer *out);
+
+/// The installed lexicon that explains a Strong's number or a morphology code, as a text's word carries it
+/// ("strong:H7225", "G3056", "robinson:N-NSF"); its entry is then eb_library_entry_text's. {"title" (as it is shown:
+/// "H7225", "N-NSF"; bare digits are Greek), "feature" (what the modules that explain it declare: "GreekDef",
+/// "HebrewDef", "GreekParse", "HebrewParse"; null when no module explains its kind), "modules" (the installed ones
+/// looked in: the `preferred`, a JSON array of names or null, then every other that declares the feature), "module" and
+/// "key" (the first that has it, and its key there; both null when none has)}. So an empty "modules" is no lexicon
+/// installed, and a null "module" beside others no such entry. null for a token that is neither.
+int32_t eb_library_lexicon(const eb_library *library, const char *token, const char *preferred, eb_buffer *out);
 
 /// A chapter's verses as plain text, the words alone (no headings, notes or markers), as the search reads them, for
 /// its result rows: an eb_table, a psalm's canonical title its own row. From a SWORD Bible or commentary, or a USFM
@@ -197,6 +217,17 @@ int32_t eb_library_verse_texts(const eb_library *library, const char *name, cons
 #define EB_VERSE_TITLE 2           // 1 for a psalm's canonical title
 #define EB_VERSE_TEXT 3            // the text (start, length)
 #define EB_VERSE_COLUMNS 5
+
+/// The verses a reference names in a Bible or commentary, each with its words, in the reference's order: an array of
+/// {"verse": {as eb_verses}, "lastVerse", "text"}, the words alone, as eb_library_verse_texts gives them. The whole
+/// reference is read at once ("Ps 2:1; 3:4-6, 8; Mt 5:3", "Gen.1.1 Gen.1.2", "1 Thessalonians 1"), in the work's own
+/// books: a SWORD module's are its versification's, named in the locale (null: English) or in English; a USFM Bible's its
+/// own, also by its own names for them. `from` is where the reference is written ("Judges 6:17"; null: not known): what
+/// numbers before any book are in. A bridge is given once, whole: "lastVerse" is its last verse (else null), its "verse"
+/// its first, named "John 3:16-17"; verse 0 (a link to a psalm's title) is the title. A verse the work has no words for is
+/// left out; at most `limit` are given (0: all). EB_ERR_UNSUPPORTED for a dictionary.
+int32_t eb_library_passage(const eb_library *library, const char *name, const char *reference, const char *from,
+		uint32_t limit, const char *locale, eb_buffer *out);
 
 /* ---- Texts for the reader ---------------------------------------------------------------------------------------- */
 
@@ -244,21 +275,38 @@ int32_t eb_library_commentary_text(const eb_library *library, const char *name, 
 int32_t eb_library_verse_text(const eb_library *library, const char *name, const char *book, int32_t chapter,
 		int32_t verse, uint32_t options, eb_buffer *out);
 
-/// A USFM Bible's books, versification and what its text carries: {"name", "versification": {"name", "source"
-/// ("chosen" by its record, "settings" or "vrsFile" its folder declares, "bestFit" for its text), "file" (a .vrs
-/// file's name, or null), "books": [{"osis", "name", "newTestament", "versesPerChapter"}], "mappings": [{"here",
-/// "original", "count"}], "excluded": [verse]}, "books": [{"code", "osis", "name", "shortName", "longName",
-/// "abbreviation", "chapters"}], "features": {"headings", "footnotes", "crossReferences", "redLetter", "strongs",
-/// "morphology"}}, a verse {"book", "chapter", "verse", "part"}. The versification's books are the Bible's own; its name,
-/// mappings and excluded verses those of a Paratext system (eb_versification_paratext).
+/// A USFM Bible's books, the versification it follows and what its text carries: {"name", "versification", "books":
+/// [{"code", "osis", "name", "shortName", "longName", "abbreviation", "newTestament", "versesPerChapter", "chapters"}],
+/// "features": {"headings", "footnotes", "crossReferences", "redLetter", "strongs", "morphology"}}. The books are the Bible's
+/// own, each chapter's verses up to its highest number (0 for one it does not have); the versification is the name of one of
+/// SWORD's systems (eb_versification_systems): the one its record chooses, else the nearest to its books.
 int32_t eb_library_usfm_bible(const eb_library *library, const char *name, eb_buffer *out);
+
+/// The chapter `by` chapters on from a reference's ("John 3", "John 3:16"; -1 the one before, 0 the chapter itself) in a
+/// Bible or commentary's books, over the books' boundaries: a SWORD module's are its versification's, a USFM Bible's its
+/// own, over the chapters it lacks. The reference's book is named in the locale (null: English), in English, by its OSIS
+/// id, or in another of SWORD's languages. chapter; null past either end, and when the reference names no chapter or a
+/// book the work does not have. EB_ERR_UNSUPPORTED for a dictionary.
+int32_t eb_library_step(const eb_library *library, const char *name, const char *reference, int32_t by,
+		const char *locale, eb_buffer *out);
+
+/// The chapters of a Bible or commentary a reference names ("Genesis 4-7", "Ps 1; 3:2"), read as eb_library_passage reads
+/// it: [chapter], each once, in the order it names them.
+int32_t eb_library_chapters(const eb_library *library, const char *name, const char *reference, const char *locale,
+		eb_buffer *out);
+
+/// The chapters of a Bible the entry of a reading plan (`name`) for a day (`key`, "11.10") sends the reader to, those its
+/// links name: [chapter], each once, in their order; empty for an entry that names none. EB_ERR_NOT_FOUND when the plan
+/// has no such day.
+int32_t eb_library_reading(const eb_library *library, const char *name, const char *key, const char *bible,
+		const char *locale, eb_buffer *out);
 
 /* ---- Search --------------------------------------------------------------------------------------------------------- */
 
 #define EB_RANGE_ALL 0
 #define EB_RANGE_OLD_TESTAMENT 1
 #define EB_RANGE_NEW_TESTAMENT 2
-#define EB_RANGE_BOOK 3            // the book named by `book`, an OSIS id
+#define EB_RANGE_BOOK 3            // the book of the reference `book`
 
 /// Whether a Bible or commentary (SWORD or USFM) has a current search index: true or false. An index built from an
 /// older copy of the module, or in an older format, is not current.
@@ -275,44 +323,67 @@ int32_t eb_library_build_index(const eb_library *library, const char *name, cons
 /// Deletes a Bible's or commentary's search index. null.
 int32_t eb_library_delete_index(const eb_library *library, const char *name, eb_buffer *out);
 
-/// Searches with a query as the apps' search sheets write it (&& all, || any, "a phrase", word* a prefix,
-/// lemma:G25 a Strong's number), in a range (EB_RANGE_*; `book` for EB_RANGE_BOOK, else null): an eb_table of hits
-/// in the module's order, each book's id once in its text. EB_ERR_NO_INDEX until the index is built.
-int32_t eb_library_search(const eb_library *library, const char *name, const char *query, int32_t range,
-		const char *book, eb_buffer *out);
+// A search is what the reader typed (`typed`) and how it is taken (`how`, a sum): a verse has all the words (0), any of
+// them, or all of them as one phrase. What is typed may say more: "a phrase", bless* a word's beginning, AND or &&, OR or
+// ||, parentheses, lemma:G26 a Strong's number.
+#define EB_SEARCH_ANY_WORD 1
+#define EB_SEARCH_PHRASE 2         // not with EB_SEARCH_ANY_WORD; with EB_SEARCH_STRONGS, all the words
+#define EB_SEARCH_WORD_STARTS 4    // each word is a word's beginning; not a phrase's
+#define EB_SEARCH_STRONGS 8        // "G26", "h0430", "430" (either language) are Strong's numbers; other words are words
+
+/// Searches a Bible or commentary in a range (EB_RANGE_*; for EB_RANGE_BOOK `book` is a reference, "John 3" or "Jn 3",
+/// read in the work's own books, in the locale or in English; else null): an eb_table of hits in the work's order. A verse
+/// is one hit; a psalm's title is one of its own only when its verse is not found too. References are in the locale (null:
+/// English), a bridge whole ("John 3:16-17"). EB_ERR_NO_INDEX until the index is built; EB_ERR_NOT_FOUND for a book the
+/// work does not have.
+int32_t eb_library_search(const eb_library *library, const char *name, const char *typed, uint32_t how, int32_t range,
+		const char *book, const char *locale, eb_buffer *out);
 
 #define EB_HIT_BOOK 0              // the book's OSIS id (start, length)
 #define EB_HIT_CHAPTER 2
 #define EB_HIT_VERSE 3             // for a title, the verse it stands before
 #define EB_HIT_LAST_VERSE 4        // the last verse of a bridge; 0 for none
 #define EB_HIT_TITLE 5             // 1 for a psalm's title
-#define EB_HIT_COLUMNS 6
+#define EB_HIT_TEXT 6              // the reference in the locale (start, length)
+#define EB_HIT_ENGLISH_TEXT 8      // ... and in English (start, length)
+#define EB_HIT_COLUMNS 10
 
-/// "Did you mean …?": for each word of the query the index lacks, its closest words (at most `limit`): [{"word",
+/// The words a search marks in a chapter as eb_library_text gives it for the same `options`: an eb_table of where each is
+/// in the text, in UTF-16, in order. They are the words the search finds a verse by, wherever they stand in the chapter:
+/// a word's possessive but not a longer word, the whole of a word whose beginning was typed, a phrase where its words
+/// follow one another, the words that carry a Strong's number; nothing in headings and notes. No index is needed.
+int32_t eb_library_search_marks(const eb_library *library, const char *name, const char *book, int32_t chapter,
+		uint32_t options, const char *typed, uint32_t how, eb_buffer *out);
+
+#define EB_MARK_START 0
+#define EB_MARK_LENGTH 1
+#define EB_MARK_COLUMNS 2
+
+/// "Did you mean …?": for each whole word of a search the index lacks, its closest words (at most `limit`): [{"word",
 /// "candidates"}].
-int32_t eb_library_suggestions(const eb_library *library, const char *name, const char *query, uint32_t limit,
+int32_t eb_library_suggestions(const eb_library *library, const char *name, const char *typed, uint32_t how,
+		uint32_t limit, eb_buffer *out);
+
+/// What was typed with the closest words put in for those the index lacks, the rest as it was, to search the same way: a
+/// string, or null when nothing is to change.
+int32_t eb_library_did_you_mean(const eb_library *library, const char *name, const char *typed, uint32_t how,
 		eb_buffer *out);
 
-/// The query with the closest words put in for those the index lacks: a string, or null when nothing is to change.
-int32_t eb_library_did_you_mean(const eb_library *library, const char *name, const char *query, eb_buffer *out);
-
 /* ---- Versifications, book names and references ---------------------------------------------------------------- */
-/* A locale is named in each call ("de", "pt_BR"; "fr-CA" is "fr"; null or one SWORD lacks: English). */
+/* A locale is named in each call ("de", "pt_BR"; "fr-CA" is "fr"; null or one SWORD lacks: English).
+ * A book has one name in a language, the one shown: "3 John" for SWORD's "III John", "Revelation" for its "Revelation of
+ * John". SWORD's spelling is understood wherever a name is given. */
 
 /// The versification systems: [string] ("KJV", "NRSV", ...).
 int32_t eb_versification_systems(eb_buffer *out);
 
 /// The books of a system (null, or one SWORD does not have: KJV's) named in a locale: {"system", "books": [{"osis",
-/// "name", "displayName" ("3 John" for SWORD's "III John"), "abbreviation", "englishName", "newTestament",
-/// "versesPerChapter"}]}.
+/// "name", "abbreviation", "englishName", "newTestament", "versesPerChapter"}]}.
 int32_t eb_versification_books(const char *system, const char *locale, eb_buffer *out);
 
-/// Paratext's standard versifications (SIL's), for USFM Bibles: the one named (its code, "eng", or its name,
-/// "English", in any case), {"name", "books": [{"osis", "name", "newTestament", "versesPerChapter"}], "mappings":
-/// [{"here", "original", "count"}], "excluded": [verse]}, a verse {"book", "chapter", "verse", "part"}; with a null name
-/// all six, in Paratext's numbering (Original, Septuagint, Vulgate, English, Russian Protestant, Russian Orthodox).
-/// EB_ERR_NOT_FOUND for a name that is none.
-int32_t eb_versification_paratext(const char *name, eb_buffer *out);
+/// A language's code in one spelling and its name in English: {"code", "name"}: "de" and "German" for "deu", "ger" or "de".
+/// For a code of no language known, the code as it is and a null name.
+int32_t eb_language(const char *code, eb_buffer *out);
 
 /// SWORD's locales: [{"name", "description"}], English first.
 int32_t eb_locales(eb_buffer *out);
@@ -323,12 +394,16 @@ int32_t eb_locale_choose(const char *preferred, eb_buffer *out);
 
 /// The verses a reference names ("Jn 3:16", "1 Cor 13", "Rom 5, 8:1-4"), read in a system (or null: KJV) with the
 /// book names of a locale and SWORD's English ones: [{"book" (OSIS), "chapter", "verse", "osis" ("John.3.16"),
-/// "text" ("John 3:16" in the locale), "displayText" (as the apps show it: "3 John 1:1")}].
+/// "text" ("John 3:16" in the locale), "englishText" (in English)}]. Numbers before a book name nothing.
+/// eb_library_passage gives the verses of a work, with their words.
 int32_t eb_verses(const char *reference, const char *system, const char *locale, eb_buffer *out);
 
-/// SWORD's English name for a book's name in a locale ("1. Mose" in "de" is "Genesis"; an English name is itself): a
-/// string, or null when the locale has no such name.
-int32_t eb_english_book_name(const char *name, const char *locale, eb_buffer *out);
+/// What a reference names, its book written out in full ("3 John 1:2", "John 3:16-18", "1. Mose 3", "Jude"): {"book"
+/// (OSIS), "name", "englishName", "chapter", "verse", "lastVerse"}, the book named in the locale and in English; null for
+/// what it does not say ("lastVerse" when it names one verse). The book may be named in the locale, in English or another
+/// of SWORD's languages, or by its OSIS id. Null when no versification has the book, or what follows it is not a chapter
+/// and verses. eb_verses reads what a reader types.
+int32_t eb_reference(const char *text, const char *locale, eb_buffer *out);
 
 /* ---- Downloads ----------------------------------------------------------------------------------------------------- */
 /* The HTTP is the app's (URLSession, Android's HTTP client): it gives an eb_fetcher when it opens the installer. For
@@ -399,14 +474,18 @@ int32_t eb_installer_sync(const eb_installer *installer, const eb_progress *prog
 int32_t eb_installer_refresh(const eb_installer *installer, const char *caption, const eb_progress *progress,
 		eb_buffer *out);
 
-/// The modules a refreshed source offers, by name, each against the copy installed in `library`: [module] with
-/// "status": "new", "updated", "older" or "same". EB_ERR_NOT_FOUND before the source is refreshed.
+/// What a refreshed source offers, for a download screen: [{"kind", "languages": [{"code", "name", "ownName" (null),
+/// "modules": [module]}]}]: Bibles, commentaries, dictionaries and devotionals, in that order (a kind it has none of left
+/// out), the languages by their English names and the modules by name. Each module is against the copy installed in
+/// `library`: "status" is "new", "updated", "older" or "same", and "locked" false when the copy has its key. Modules of no
+/// kind, and SWORD's "Cults / Unorthodox / Questionable Material", are left out; one eBiblia does not read is there,
+/// "refused". EB_ERR_NOT_FOUND before the source is refreshed.
 int32_t eb_installer_offered(const eb_installer *installer, const char *caption, const eb_library *library,
 		eb_buffer *out);
 
-/// One module a refreshed source offers: module.
+/// One module a refreshed source offers, of any kind: module, with "status" and "locked" as in eb_installer_offered.
 int32_t eb_installer_offered_module(const eb_installer *installer, const char *caption, const char *name,
-		eb_buffer *out);
+		const eb_library *library, eb_buffer *out);
 
 /// A value from the conf of a module a refreshed source offers ("InstallSize", "About", ...): a string or null.
 int32_t eb_installer_offered_config_entry(const eb_installer *installer, const char *caption, const char *name,
@@ -427,7 +506,8 @@ int32_t eb_installer_install(const eb_installer *installer, const char *caption,
 int32_t eb_usfm_repositories(const char *repositories_json, eb_buffer *out);
 
 /// A repository's catalogue (`repository`, one of eb_usfm_repositories' objects): the copy kept from the last
-/// download, or a fresh one when there is none or `refresh` is not zero. [record].
+/// download, or a fresh one when there is none or `refresh` is not zero. [{"code", "name" (in English), "ownName" (or
+/// null), "bibles": [record]}]: the languages by their English names, each one's Bibles by title.
 int32_t eb_installer_usfm_catalogue(const eb_installer *installer, const char *repository, int32_t refresh,
 		const eb_progress *progress, eb_buffer *out);
 

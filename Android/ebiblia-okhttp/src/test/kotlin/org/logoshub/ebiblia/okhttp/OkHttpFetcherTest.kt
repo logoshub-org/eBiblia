@@ -65,8 +65,8 @@ class OkHttpFetcherTest {
     @Test
     fun aCatalogueFetched() {
         server.enqueue(MockResponse().setBody(catalogue))
-        val records = JSONArray(String(EbNative.installerUsfmCatalogue(installer, repository("/translations.csv"), true, null)))
-        assertEquals("eng-sample", records.getJSONObject(0).getString("id"))
+        val languages = JSONArray(String(EbNative.installerUsfmCatalogue(installer, repository("/translations.csv"), true, null)))
+        assertEquals("eng-sample", languages.getJSONObject(0).getJSONArray("bibles").getJSONObject(0).getString("id"))
         assertEquals("/translations.csv", server.takeRequest().path)
     }
 

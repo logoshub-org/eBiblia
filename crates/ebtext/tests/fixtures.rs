@@ -100,7 +100,7 @@ fn a_compacted_usfm_bible_reads_as_its_plain_files() {
     let compact = Bible::open(&folder).unwrap();
     assert_eq!(shape(&compact), shape(&plain));
     assert_eq!(compact.features(), plain.features());
-    assert_eq!(compact.versification(None), plain.versification(None));
+    assert_eq!(compact.versification(None).name, plain.versification(None).name);
     assert_eq!(support::usfm_dumps(&folder), plain_dumps, "the same reading, chapter by chapter");
 
     // the summary is what opens it: a book in it opens though its file was not read
@@ -115,6 +115,74 @@ fn a_compacted_usfm_bible_reads_as_its_plain_files() {
     assert_eq!(shape(&reread), shape(&plain), "a second Genesis is not kept (the first of each code is)");
     std::fs::remove_file(folder.join("99-extra.usfm.gz")).unwrap();
     std::fs::remove_dir_all(folder).unwrap();
+}
+
+/// The books of the Syriac and Ethiopian Bibles open, in their order, and are read by code; a summary written before eBiblia
+/// knew them, which leaves them out, is not used.
+#[test]
+fn every_usfm_book_opens() {
+    use ebtext::usfm::Bible;
+    use ebversification::{verses_in, ENGLISH};
+    let folder = sample_copy("every");
+    let added = ["4BA", "REP", "3MQ", "2MQ", "1MQ", "LBA", "2BA", "PS3"];
+    for code in added {
+        std::fs::write(folder.join(format!("{code}.usfm")), format!("\\id {code}\n\\c 1\n\\p\n\\v 1 One.\n\\v 2 Two."))
+            .unwrap();
+    }
+    let check = || {
+        let bible = Bible::open(&folder).unwrap();
+        let codes: Vec<&str> = bible.books.iter().map(|b| b.book.code).filter(|c| added.contains(c)).collect();
+        assert_eq!(codes, ["PS3", "2BA", "LBA", "1MQ", "2MQ", "3MQ", "REP", "4BA"]);
+        let books = bible.work_books();
+        for code in added {
+            let read = verses_in(&format!("{code} 1:2"), &books, None, &ENGLISH);
+            assert_eq!(read.iter().map(|v| (books[v.book].own_names[0], v.verse)).collect::<Vec<_>>(), [(code, 2)]);
+        }
+    };
+    check();
+    assert!(Bible::compact(&folder).unwrap());
+    check();
+    let path = folder.join("ebiblia-books.txt");
+    let summary = std::fs::read_to_string(&path).unwrap();
+    let older =
+        summary.lines().filter(|l| !(l.starts_with("book\t") && added.iter().any(|c| l.contains(&format!("\t{c}\t")))));
+    let older = older.collect::<Vec<_>>().join("\n").replace("ebiblia-books 2", "ebiblia-books 1");
+    std::fs::write(&path, older).unwrap();
+    check();
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+/// A Bible's books are in the order of its files' numbers; with a file that has none, in Paratext's.
+#[test]
+fn books_are_in_the_files_order() {
+    use ebtext::usfm::Bible;
+    let order = |names: &[(&str, &str)]| -> String {
+        let folder = std::env::temp_dir().join(format!("ebtext-order-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        for (name, code) in names {
+            std::fs::write(folder.join(name), format!("\\id {code}\n\\c 1\n\\p\n\\v 1 One.")).unwrap();
+        }
+        let codes = || Bible::open(&folder).unwrap().books.iter().map(|b| b.book.code).collect::<Vec<_>>().join(" ");
+        let plain = codes();
+        assert!(Bible::compact(&folder).unwrap());
+        assert_eq!(codes(), plain, "from the summary");
+        assert_eq!(Bible::open(&folder).unwrap().work_books().len(), names.len());
+        std::fs::remove_dir_all(&folder).unwrap();
+        plain
+    };
+    // eBible's: the deuterocanon between the testaments
+    assert_eq!(order(&[("70-MATx.usfm", "MAT"), ("41-TOBx.usfm", "TOB"), ("40-MALx.usfm", "MAL")]), "MAL TOB MAT");
+    // a printed Catholic order
+    assert_eq!(order(&[("17-TOB.usfm", "TOB"), ("16-NEH.usfm", "NEH"), ("22-JOB.usfm", "JOB")]), "NEH TOB JOB");
+    // the number is what comes before the code, which may begin with one
+    let paratext =
+        [("08RUT.SFM", "RUT"), ("091SA.SFM", "1SA"), ("102SA.SFM", "2SA"), ("111KI.SFM", "1KI"), ("67REV.SFM", "REV")];
+    assert_eq!(order(&paratext), "RUT 1SA 2SA 1KI REV");
+    assert_eq!(order(&[("A4EZA.SFM", "EZA"), ("87PSS.SFM", "PSS"), ("C3LAO.SFM", "LAO")]), "PSS EZA LAO");
+    // no numbers, or one without
+    assert_eq!(order(&[("1CH.usfm", "1CH"), ("GEN.usfm", "GEN"), ("2JN.usfm", "2JN")]), "GEN 1CH 2JN");
+    assert_eq!(order(&[("02-MAT.usfm", "MAT"), ("03-GEN.usfm", "GEN"), ("TOB.usfm", "TOB")]), "GEN MAT TOB");
 }
 
 /// A Bible opened before its books were gzipped still reads them: a book's file is found in its other form.

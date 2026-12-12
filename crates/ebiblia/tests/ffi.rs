@@ -251,10 +251,20 @@ fn chapters_entries_and_keys_as_sl_sword_reads_them() {
     });
 
     let mut lex = ebsword::LexModule::open(&fixtures(), &fixtures().join("mods.d/dictzip.conf")).unwrap();
-    let rows = table(|out| unsafe { eb_library_keys(lib.handle, c("DictZip").as_ptr(), out) });
+    let rows = table(|out| unsafe { eb_library_keys(lib.handle, c("DictZip").as_ptr(), null(), out) });
     assert_eq!(rows.columns, EB_KEY_COLUMNS as usize);
     let keys: Vec<String> = (0..rows.len()).map(|r| rows.string(r, EB_KEY_TEXT)).collect();
-    assert_eq!(keys, lex.keys().unwrap());
+    let own: Vec<String> = lex.keys().unwrap();
+    let own: Vec<&str> = own.iter().map(|key| if key == "LOVE" { "Love" } else { key }).collect();
+    assert_eq!(keys, own, "words as words, codes as they are");
+    let matching = |text: &str| {
+        let rows = table(|out| unsafe { eb_library_keys(lib.handle, c("DictZip").as_ptr(), c(text).as_ptr(), out) });
+        (0..rows.len()).map(|r| rows.string(r, EB_KEY_TEXT)).collect::<Vec<_>>()
+    };
+    assert_eq!(matching(" lÓv"), ["Love"], "case and accents aside");
+    assert_eq!(matching("g000"), keys[1..10]);
+    assert_eq!(matching("zz"), [""; 0]);
+    assert_eq!(matching("").len(), keys.len());
     let first = keys[0].to_lowercase();
     let entry = ok(|out| unsafe { eb_library_entry(lib.handle, c("DictZip").as_ptr(), c(&first).as_ptr(), out) });
     let theirs = lex.entry(&first).unwrap().unwrap();
@@ -372,22 +382,6 @@ fn texts_for_the_reader() {
 }
 
 #[test]
-fn paratext_versifications() {
-    let all = ok(|out| unsafe { eb_versification_paratext(null(), out) });
-    let names: Vec<&str> = all.as_array().unwrap().iter().map(|s| s["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["Original", "Septuagint", "Vulgate", "English", "Russian Protestant", "Russian Orthodox"]);
-    let english = ok(|out| unsafe { eb_versification_paratext(c("eng").as_ptr(), out) });
-    assert_eq!(english["name"], "English");
-    assert_eq!(
-        english["books"][0],
-        json!({ "osis": "Gen", "name": "Genesis", "newTestament": false,
-        "versesPerChapter": english["books"][0]["versesPerChapter"] })
-    );
-    assert_eq!(english["mappings"].as_array().unwrap().len(), 269);
-    fails(EB_ERR_NOT_FOUND, |out| unsafe { eb_versification_paratext(c("KJV").as_ptr(), out) });
-}
-
-#[test]
 fn verse_texts_for_result_rows() {
     let lib = library("texts");
     let verses = verse_items(&table(|out| unsafe {
@@ -396,6 +390,50 @@ fn verse_texts_for_result_rows() {
     let sixteen = verses.iter().find(|v| v["verse"] == 16 && v["title"] == false).unwrap();
     assert!(sixteen["text"].as_str().unwrap().starts_with("For God so loved the world"), "{sixteen}");
     assert_eq!(sixteen["lastVerse"], Value::Null);
+}
+
+/// `eb_library_passage` with no limit: each verse as (its reference, its words).
+fn passage(lib: &Lib, name: &str, reference: &str, from: Option<&str>) -> Vec<(String, String)> {
+    let from = from.map(c);
+    let found = ok(|out| unsafe {
+        let from = from.as_ref().map_or(null(), |f| f.as_ptr());
+        eb_library_passage(lib.handle, c(name).as_ptr(), c(reference).as_ptr(), from, 0, null(), out)
+    });
+    let text = |v: &Value| v.as_str().unwrap().to_string();
+    found.as_array().unwrap().iter().map(|v| (text(&v["verse"]["text"]), text(&v["text"]))).collect()
+}
+
+#[test]
+fn a_passages_verses_and_their_words() {
+    let lib = library("passage");
+    let references = |reference: &str, from: Option<&str>| -> Vec<String> {
+        passage(&lib, "KJVZip", reference, from).into_iter().map(|(r, _)| r).collect()
+    };
+    let sixteen = passage(&lib, "KJVZip", "John.3.16", None);
+    assert_eq!(sixteen.len(), 1);
+    assert!(sixteen[0].1.starts_with("For God so loved the world"), "{sixteen:?}");
+    // read as a whole, not cut at its spaces
+    assert_eq!(references("Jn 3:16-17, 19.", None), ["John 3:16", "John 3:17", "John 3:19"]);
+    assert_eq!(references("John.3.16 John.3.17", None), ["John 3:16", "John 3:17"]);
+    // numbers before a book are where the reference is written
+    assert_eq!(references("3:16; Jn 3:17", None), ["John 3:17"]);
+    assert_eq!(references("3:16; Jn 3:17", Some("John 1:5")), ["John 3:16", "John 3:17"]);
+    assert_eq!(references("16, 17", Some("John 3")), ["John 3:16", "John 3:17"]);
+    assert!(references("Nothing at all", None).is_empty());
+    let first = ok(|out| unsafe {
+        eb_library_passage(lib.handle, c("KJVZip").as_ptr(), c("John 3").as_ptr(), null(), 2, c("de").as_ptr(), out)
+    });
+    assert_eq!(first.as_array().unwrap().len(), 2);
+    assert_eq!(first[1]["verse"]["osis"], "John.3.2");
+    assert_eq!(first[1]["verse"]["text"], "Johannes 3:2");
+    assert_eq!(first[1]["verse"]["englishText"], "John 3:2");
+    assert_eq!(first[1]["lastVerse"], Value::Null);
+    fails(EB_ERR_NOT_FOUND, |out| unsafe {
+        eb_library_passage(lib.handle, c("Nope").as_ptr(), c("John 3").as_ptr(), null(), 0, null(), out)
+    });
+    fails(EB_ERR_UNSUPPORTED, |out| unsafe {
+        eb_library_passage(lib.handle, c("DictZip").as_ptr(), c("John 3").as_ptr(), null(), 0, null(), out)
+    });
 }
 
 #[test]
@@ -445,19 +483,28 @@ unsafe extern "C" fn always_cancelled(_: *mut c_void) -> i32 {
     1
 }
 
-fn hits(lib: &Lib, name: &str, query: &str, range: i32, book: Option<&str>) -> Vec<String> {
-    let book = book.map(c);
+/// A search's table, what is typed taken as `how` says.
+fn searched(
+    lib: &Lib,
+    name: &str,
+    typed: &str,
+    how: u32,
+    range: i32,
+    book: Option<&str>,
+    locale: Option<&str>,
+) -> Rows {
+    let (book, locale) = (book.map(c), locale.map(c));
+    let ptr = |s: &Option<CString>| s.as_ref().map_or(null(), |s| s.as_ptr());
     let found = table(|out| unsafe {
-        eb_library_search(
-            lib.handle,
-            c(name).as_ptr(),
-            c(query).as_ptr(),
-            range,
-            book.as_ref().map_or(null(), |b| b.as_ptr()),
-            out,
-        )
+        let (name, typed) = (c(name), c(typed));
+        eb_library_search(lib.handle, name.as_ptr(), typed.as_ptr(), how, range, ptr(&book), ptr(&locale), out)
     });
     assert_eq!(found.columns, EB_HIT_COLUMNS as usize);
+    found
+}
+
+fn hits(lib: &Lib, name: &str, typed: &str, range: i32, book: Option<&str>) -> Vec<String> {
+    let found = searched(lib, name, typed, 0, range, book, None);
     (0..found.len())
         .map(|r| {
             let title = if found.cell(r, EB_HIT_TITLE) != 0 { " title" } else { "" };
@@ -476,7 +523,7 @@ fn search_built_searched_and_stale() {
     assert_eq!(has(), false);
     assert_eq!(size(), Value::Null);
     let none = fails(EB_ERR_NO_INDEX, |out| unsafe {
-        eb_library_search(lib.handle, name.as_ptr(), c("God").as_ptr(), EB_RANGE_ALL, null(), out)
+        eb_library_search(lib.handle, name.as_ptr(), c("God").as_ptr(), 0, EB_RANGE_ALL, null(), null(), out)
     });
     assert_eq!(none["error"], "noIndex");
 
@@ -505,18 +552,45 @@ fn search_built_searched_and_stale() {
     assert!(beginning.contains(&"Gen 1:1".to_string()), "{beginning:?}");
     assert!(hits(&lib, "KJVZip", "beginning", EB_RANGE_NEW_TESTAMENT, None).iter().all(|h| !h.starts_with("Gen")));
     assert!(hits(&lib, "KJVZip", "God", EB_RANGE_BOOK, Some("John")).iter().all(|h| h.starts_with("John")));
-    fails(EB_ERR_ARGUMENT, |out| unsafe {
-        eb_library_search(lib.handle, name.as_ptr(), c("God").as_ptr(), 7, null(), out)
-    });
+    // the book is a reference's, in the locale, in English, in another language or as typed
+    for (book, locale) in
+        [("John 3", None), ("Johannes", Some("de")), ("John", Some("de")), ("Johannes 3", None), ("Jn 3", None)]
+    {
+        let found = searched(&lib, "KJVZip", "Nicodemus", 0, EB_RANGE_BOOK, Some(book), locale);
+        assert_eq!(found.len(), 3, "{book} {locale:?}");
+    }
+    // references as the locale and English name them
+    let german = searched(&lib, "KJVZip", "Nicodemus", 0, EB_RANGE_ALL, None, Some("de"));
+    assert_eq!(german.string(0, EB_HIT_TEXT), "Johannes 3:1");
+    assert_eq!(german.string(0, EB_HIT_ENGLISH_TEXT), "John 3:1");
+    // as the reader chose
+    let found = |typed: &str, how: u32| searched(&lib, "KJVZip", typed, how, EB_RANGE_ALL, None, None).len();
+    assert_eq!(found("Nicodemus Eden", 0), 0);
+    assert_eq!(found("Nicodemus Eden", EB_SEARCH_ANY_WORD), 6);
+    assert_eq!(found("God so loved", EB_SEARCH_PHRASE), 1);
+    assert_eq!(found("nicodem", EB_SEARCH_WORD_STARTS), 3);
+    assert_eq!(found("g25", EB_SEARCH_STRONGS), 3);
+    let refused = |how: u32, range: i32, book: Option<&str>, code: i32| {
+        let book = book.map(c);
+        fails(code, |out| unsafe {
+            let (typed, book) = (c("God"), book.as_ref().map_or(null(), |b| b.as_ptr()));
+            eb_library_search(lib.handle, name.as_ptr(), typed.as_ptr(), how, range, book, null(), out)
+        });
+    };
+    refused(0, 7, None, EB_ERR_ARGUMENT);
+    refused(EB_SEARCH_ANY_WORD | EB_SEARCH_PHRASE, EB_RANGE_ALL, None, EB_ERR_ARGUMENT);
+    refused(16, EB_RANGE_ALL, None, EB_ERR_ARGUMENT);
+    refused(0, EB_RANGE_BOOK, None, EB_ERR_ARGUMENT);
+    refused(0, EB_RANGE_BOOK, Some("Tobit"), EB_ERR_NOT_FOUND);
 
     let suggestions =
-        ok(|out| unsafe { eb_library_suggestions(lib.handle, name.as_ptr(), c("lovedd").as_ptr(), 3, out) });
+        ok(|out| unsafe { eb_library_suggestions(lib.handle, name.as_ptr(), c("lovedd").as_ptr(), 0, 3, out) });
     assert_eq!(suggestions[0]["word"], "lovedd");
     assert!(suggestions[0]["candidates"].as_array().unwrap().contains(&json!("loved")), "{suggestions}");
     let mean =
-        ok(|out| unsafe { eb_library_did_you_mean(lib.handle, name.as_ptr(), c("God so lovedd").as_ptr(), out) });
-    assert_eq!(mean, "God || so || loved", "words side by side are any of them, written as ebsearch writes them");
-    let fine = ok(|out| unsafe { eb_library_did_you_mean(lib.handle, name.as_ptr(), c("God").as_ptr(), out) });
+        ok(|out| unsafe { eb_library_did_you_mean(lib.handle, name.as_ptr(), c("God so lovedd").as_ptr(), 0, out) });
+    assert_eq!(mean, "God so loved", "the rest as it was typed");
+    let fine = ok(|out| unsafe { eb_library_did_you_mean(lib.handle, name.as_ptr(), c("God").as_ptr(), 0, out) });
     assert_eq!(fine, Value::Null);
 
     // installed again: the index is stale
@@ -536,6 +610,35 @@ fn search_built_searched_and_stale() {
     ok(|out| unsafe { eb_library_delete_index(lib.handle, name.as_ptr(), out) });
     assert_eq!(has(), false);
     fails(EB_ERR_UNSUPPORTED, |out| unsafe { eb_library_build_index(lib.handle, c("DictZip").as_ptr(), null(), out) });
+}
+
+/// What a search marks, in the text `eb_library_text` gives for the same options.
+#[test]
+fn search_marks() {
+    let lib = library("marks");
+    let marked = |name: &str, (book, chapter): (&str, i32), options: u32, typed: &str, how: u32| -> Vec<String> {
+        let (name, book, typed) = (c(name), c(book), c(typed));
+        let shown =
+            text_of(|out| unsafe { eb_library_text(lib.handle, name.as_ptr(), book.as_ptr(), chapter, options, out) });
+        let found = table(|out| unsafe {
+            let (name, book, typed) = (name.as_ptr(), book.as_ptr(), typed.as_ptr());
+            eb_library_search_marks(lib.handle, name, book, chapter, options, typed, how, out)
+        });
+        assert_eq!(found.columns, EB_MARK_COLUMNS as usize);
+        let range = |r| (found.cell(r, EB_MARK_START) as usize, found.cell(r, EB_MARK_LENGTH) as usize);
+        (0..found.len()).map(range).map(|(at, n)| shown.substring(at, n).unwrap()).collect()
+    };
+    for options in [0, EB_OPTION_HEADINGS | EB_OPTION_STRONGS | EB_OPTION_VERSE_PER_LINE] {
+        assert_eq!(marked("KJVZip", ("John", 3), options, "Nicodemus Eden", 0), vec!["Nicodemus"; 3]);
+        assert_eq!(marked("KJVZip", ("John", 3), options, "nicodem", EB_SEARCH_WORD_STARTS), vec!["Nicodemus"; 3]);
+        let loved = marked("KJVZip", ("John", 3), options, "G25", EB_SEARCH_STRONGS);
+        assert_eq!(loved, ["loved", "loved", "loveth"]);
+        assert!(marked("KJVZip", ("John", 3), options, "God so loved", EB_SEARCH_PHRASE).concat().starts_with("God"));
+    }
+    fails(EB_ERR_NOT_FOUND, |out| unsafe {
+        let (name, book, typed) = (c("KJVZip"), c("Nope"), c("God"));
+        eb_library_search_marks(lib.handle, name.as_ptr(), book.as_ptr(), 3, 0, typed.as_ptr(), 0, out)
+    });
 }
 
 #[test]
@@ -619,6 +722,21 @@ fn usfm_bibles_uploaded_read_searched_and_removed() {
     }));
     assert_eq!(title[0]["title"], true, "a psalm's title is its own item: {title:?}");
 
+    // a cross-reference in it, by its own names: a bridge whole and once, a verse's parts together, what it lacks left out
+    let named = |reference: &str| passage(&lib, &name, reference, None);
+    let bridge = named("The First Book 1:2-3; Mal 1:1");
+    assert_eq!(bridge.len(), 1, "{bridge:?}");
+    assert_eq!(bridge[0].0, "Genesis 1:2-3");
+    assert!(bridge[0].1.starts_with("The second and third"), "{bridge:?}");
+    assert_eq!(named("Gen 1:3"), bridge);
+    let parts = named("Gen 1:4");
+    assert_eq!(parts.len(), 1);
+    assert!(
+        parts[0].1.starts_with("A line in parts") && parts[0].1.ends_with("The other part of verse four."),
+        "{parts:?}"
+    );
+    assert_eq!(named("Ps.3.0"), [("Psalms 3".to_string(), "A Psalm of David, when he fled.".to_string())]);
+
     // its chapters as the reader shows them, and its books, versification and features
     let genesis = text_of(|out| unsafe {
         eb_library_text(lib.handle, c(&name).as_ptr(), c("Gen").as_ptr(), 1, EB_OPTION_HEADINGS, out)
@@ -627,13 +745,25 @@ fn usfm_bibles_uploaded_read_searched_and_removed() {
     let identity = genesis.identity.clone().unwrap();
     assert_eq!((identity.work.as_str(), identity.book.as_str(), identity.chapter), (name.as_str(), "Gen", Some(1)));
     let bible = ok(|out| unsafe { eb_library_usfm_bible(lib.handle, c(&name).as_ptr(), out) });
-    assert_eq!(bible["versification"]["name"], identity.versification.as_str(), "{bible}");
-    assert_eq!(bible["versification"]["source"], "bestFit");
+    assert_eq!((bible["versification"].as_str(), identity.versification.as_str()), (Some("KJV"), "KJV"), "{bible}");
     let osis: Vec<&str> = bible["books"].as_array().unwrap().iter().map(|b| b["osis"].as_str().unwrap()).collect();
     assert_eq!(osis, ["Gen", "Ps", "Matt"]);
-    assert_eq!(bible["versification"]["books"][0]["osis"], "Gen");
+    let last = |book: usize| (&bible["books"][book]["versesPerChapter"], &bible["books"][book]["newTestament"]);
+    assert_eq!(last(1), (&json!([0, 0, 2, 1]), &json!(false)), "the psalms before the third are not there");
+    assert_eq!(last(2).1, true);
     assert_eq!(bible["features"]["strongs"], true, "{bible}");
     fails(EB_ERR_NOT_FOUND, |out| unsafe { eb_library_usfm_bible(lib.handle, c("KJVZip").as_ptr(), out) });
+
+    // stepping goes through its own books, over those it lacks and the psalms before the third
+    let step = |from: &str, by: i32| {
+        let locale = c("de");
+        ok(|out| unsafe { eb_library_step(lib.handle, c(&name).as_ptr(), c(from).as_ptr(), by, locale.as_ptr(), out) })
+    };
+    assert_eq!(step("Genesis 2", 1)["englishText"], "Psalms 3");
+    assert_eq!(step("Ps 3", -1)["text"], "1. Mose 2");
+    assert_eq!(step("Matthew 1", -1)["englishText"], "Psalms 4");
+    assert_eq!(step("Matthew 1", 1), Value::Null);
+    assert_eq!(step("Exodus 1", 1), Value::Null, "a book it lacks");
 
     // opened, it is kept compact: each book gzipped, a summary beside them
     let mut files: Vec<String> = std::fs::read_dir(lib.root.join("usfm").join(&name))
@@ -648,6 +778,10 @@ fn usfm_bibles_uploaded_read_searched_and_removed() {
     ok(|out| unsafe { eb_library_build_index(lib.handle, c(&name).as_ptr(), null(), out) });
     assert_eq!(hits(&lib, &name, "beginning", EB_RANGE_ALL, None), ["Gen 1:1"]);
     assert_eq!(hits(&lib, &name, "David", EB_RANGE_ALL, None), ["Ps 3:1 title"]);
+    assert_eq!(hits(&lib, &name, "David OR how", EB_RANGE_ALL, None), ["Ps 3:1"], "found in its title too: one hit");
+    let bridge = searched(&lib, &name, "bridge", 0, EB_RANGE_BOOK, Some("The First Book 1"), None);
+    assert_eq!((bridge.len(), bridge.string(0, EB_HIT_TEXT).as_str()), (1, "Genesis 1:2-3"));
+    assert_eq!((bridge.cell(0, EB_HIT_VERSE), bridge.cell(0, EB_HIT_LAST_VERSE)), (2, 3));
     assert_eq!(hits(&lib, &name, "lemma:H430", EB_RANGE_ALL, None), ["Gen 1:1"]);
     assert_eq!(hits(&lib, &name, "\"in the beginning\"", EB_RANGE_ALL, None), ["Gen 1:1"]);
     assert_eq!(hits(&lib, &name, "\"beginning the in\"", EB_RANGE_ALL, None), Vec::<String>::new());
@@ -671,20 +805,23 @@ fn versifications_names_and_references() {
     let english = ok(|out| unsafe { eb_versification_books(c("NoSuchSystem").as_ptr(), null(), out) });
     assert_eq!(english["system"], "KJV");
     let third_john = english["books"].as_array().unwrap().iter().find(|b| b["osis"] == "3John").unwrap().clone();
-    assert_eq!((third_john["name"].as_str(), third_john["displayName"].as_str()), (Some("III John"), Some("3 John")));
+    assert_eq!((third_john["name"].as_str(), third_john["englishName"].as_str()), (Some("3 John"), Some("3 John")));
 
     let verses = ok(|out| unsafe { eb_verses(c("Jn 3:16-17").as_ptr(), null(), null(), out) });
     assert_eq!(
         verses,
         json!([
-            { "book": "John", "chapter": 3, "verse": 16, "osis": "John.3.16", "text": "John 3:16", "displayText": "John 3:16" },
-            { "book": "John", "chapter": 3, "verse": 17, "osis": "John.3.17", "text": "John 3:17", "displayText": "John 3:17" },
+            { "book": "John", "chapter": 3, "verse": 16, "osis": "John.3.16", "text": "John 3:16", "englishText": "John 3:16" },
+            { "book": "John", "chapter": 3, "verse": 17, "osis": "John.3.17", "text": "John 3:17", "englishText": "John 3:17" },
         ])
     );
-    let third = ok(|out| unsafe { eb_verses(c("3 Jn 2").as_ptr(), c("KJV").as_ptr(), null(), out) });
+    let third = ok(|out| unsafe { eb_verses(c("III John 2").as_ptr(), c("KJV").as_ptr(), null(), out) });
+    assert_eq!(third[0]["text"], "3 John 1:2");
+    // a book's name in full, in the locale
+    let psalm = ok(|out| unsafe { eb_verses(c("Psaumes 1:1").as_ptr(), null(), c("fr").as_ptr(), out) });
     assert_eq!(
-        (third[0]["text"].as_str(), third[0]["displayText"].as_str()),
-        (Some("III John 1:2"), Some("3 John 1:2"))
+        (psalm[0]["text"].as_str(), psalm[0]["englishText"].as_str()),
+        (Some("Psaumes 1:1"), Some("Psalms 1:1"))
     );
 
     let chosen = ok(|out| unsafe { eb_locale_choose(c(r#"["fr-CA", "en"]"#).as_ptr(), out) });
@@ -692,14 +829,168 @@ fn versifications_names_and_references() {
     fails(EB_ERR_ARGUMENT, |out| unsafe { eb_locale_choose(c("fr").as_ptr(), out) });
     let locales = ok(|out| unsafe { eb_locales(out) });
     assert_eq!(locales[0]["name"], "en");
+}
 
-    let name = |n: &str, l: Option<&str>| {
+#[test]
+fn stepping_and_what_a_reference_names() {
+    let lib = library("step");
+    let step = |module: &str, from: &str, by: i32, l: Option<&str>| {
         let l = l.map(c);
-        ok(|out| unsafe { eb_english_book_name(c(n).as_ptr(), l.as_ref().map_or(null(), |l| l.as_ptr()), out) })
+        let l = l.as_ref().map_or(null(), |l| l.as_ptr());
+        call(|out| unsafe { eb_library_step(lib.handle, c(module).as_ptr(), c(from).as_ptr(), by, l, out) })
     };
-    assert_eq!(name("1. Mose", Some("de")), "Genesis");
-    assert_eq!(name("Genesis", None), "Genesis");
-    assert_eq!(name("Nothing", Some("de")), Value::Null);
+    assert_eq!(
+        step("KJVZip", "II John 1:3", 1, None),
+        (
+            EB_OK,
+            json!({ "book": "3John", "chapter": 1, "lastVerse": 14, "text": "3 John 1",
+                    "englishText": "3 John 1" })
+        )
+    );
+    let german = step("KJVZip", "2. Mose 1", -1, Some("de")).1;
+    assert_eq!((german["text"].as_str(), german["englishText"].as_str()), (Some("1. Mose 50"), Some("Genesis 50")));
+    assert_eq!(german["lastVerse"], 26);
+    assert_eq!(step("KJVZip", "Genesis 1", -1, None), (EB_OK, Value::Null));
+    assert_eq!(step("KJVZip", "Revelation 22", 1, None), (EB_OK, Value::Null));
+    assert_eq!(step("KJVZip", "Tobit 1", 1, None), (EB_OK, Value::Null));
+    assert_eq!(step("DictZip", "Genesis 1", 1, None).0, EB_ERR_UNSUPPORTED);
+    assert_eq!(step("Nope", "Genesis 1", 1, None).0, EB_ERR_NOT_FOUND);
+
+    let names = |reference: &str, l: &str| {
+        let (reference, l) = (c(reference), c(l));
+        ok(|out| unsafe { eb_reference(reference.as_ptr(), l.as_ptr(), out) })
+    };
+    assert_eq!(
+        names("III John 1:2", "en"),
+        json!({ "book": "3John", "name": "3 John", "englishName": "3 John", "chapter": 1, "verse": 2, "lastVerse": null })
+    );
+    assert_eq!(
+        names("Genesis 3:1-5", "de"),
+        json!({ "book": "Gen", "name": "1. Mose", "englishName": "Genesis", "chapter": 3, "verse": 1, "lastVerse": 5 })
+    );
+    assert_eq!(names("Jude", "en")["chapter"], Value::Null);
+    assert_eq!(names("Nothing 1", "en"), Value::Null);
+}
+
+/// Writes a dictionary (RawLD: an index of starts and lengths, and the entries) into a library.
+fn dictionary(root: &Path, name: &str, conf: &str, entries: &[(&str, &str)]) {
+    let folder = format!("modules/lexdict/{}", name.to_lowercase());
+    fs::create_dir_all(root.join(&folder)).unwrap();
+    fs::create_dir_all(root.join("mods.d")).unwrap();
+    let (mut index, mut data) = (Vec::new(), Vec::new());
+    let mut entries = entries.to_vec();
+    entries.sort();
+    for (key, text) in entries {
+        let entry = format!("{key}\r\n{text}");
+        index.extend((data.len() as u32).to_le_bytes());
+        index.extend((entry.len() as u16).to_le_bytes());
+        data.extend(entry.as_bytes());
+    }
+    fs::write(root.join(&folder).join("dict.idx"), index).unwrap();
+    fs::write(root.join(&folder).join("dict.dat"), data).unwrap();
+    let conf =
+        format!("[{name}]\nDataPath=./{folder}/dict\nModDrv=RawLD\nEncoding=UTF-8\nDescription={name}\n{conf}\n");
+    fs::write(root.join(format!("mods.d/{}.conf", name.to_lowercase())), conf).unwrap();
+}
+
+#[test]
+fn lexicons_and_what_their_keys_stand_for() {
+    let root = temp("lexicons");
+    let modules = root.join("library");
+    dictionary(&modules, "Greek", "Feature=GreekDef", &[("00026", "26 ἀγάπη love"), ("03056", "3056\nλόγος word")]);
+    dictionary(&modules, "AWords", "Feature=GreekDef", &[("ΛΟΓΟΣ", "a word")]);
+    dictionary(&modules, "Lettered", "Feature=HebrewDef", &[("H7225", "7225 רֵאשִׁית"), ("H7226", "7226 x")]);
+    dictionary(&modules, "Codes", "Feature=GreekParse\nSourceType=ThML", &[("N-NSF", "Noun, Nominative<br/>more")]);
+    dictionary(&modules, "Webster", "Lang=en", &[("LOVE", "To love"), ("G26", "The reader's own")]);
+    let lib = open_library(root, false);
+    let lexicon = |token: &str, preferred: Option<&str>| {
+        let preferred = preferred.map(c);
+        let preferred = preferred.as_ref().map_or(null(), |p| p.as_ptr());
+        ok(|out| unsafe { eb_library_lexicon(lib.handle, c(token).as_ptr(), preferred, out) })
+    };
+    assert_eq!(
+        lexicon("strong:G3056", None),
+        json!({ "title": "G3056", "feature": "GreekDef", "modules": ["AWords", "Greek"], "module": "Greek", "key": "03056" })
+    );
+    let found = lexicon("strong:H07225", None);
+    assert_eq!(
+        (&found["title"], &found["module"], &found["key"]),
+        (&json!("H7225"), &json!("Lettered"), &json!("H7225"))
+    );
+    let chosen = lexicon("26", Some(r#"["Nope", "KJV", "Webster"]"#));
+    assert_eq!(
+        (&chosen["module"], &chosen["key"], &chosen["title"]),
+        (&json!("Webster"), &json!("G26"), &json!("G26"))
+    );
+    let parsed = lexicon("robinson:N-NSF", Some("[]"));
+    assert_eq!((&parsed["module"], &parsed["title"]), (&json!("Codes"), &json!("N-NSF")));
+    // no such entry, no lexicon installed, and nothing that could explain it
+    let unknown = lexicon("G9999", None);
+    assert_eq!((&unknown["module"], &unknown["modules"]), (&Value::Null, &json!(["AWords", "Greek"])));
+    let none = lexicon("oshm:HC", None);
+    assert_eq!((&none["feature"], &none["modules"], &none["key"]), (&json!("HebrewParse"), &json!([]), &Value::Null));
+    assert_eq!(lexicon("strongMorph:TH8799", None)["feature"], Value::Null);
+    assert_eq!(lexicon("", None), Value::Null);
+
+    let meaning = |name: &str, key: &str| {
+        ok(|out| unsafe { eb_library_key_meaning(lib.handle, c(name).as_ptr(), c(key).as_ptr(), out) })
+    };
+    assert_eq!(meaning("Greek", "00026"), "ἀγάπη");
+    assert_eq!(meaning("Greek", "03056"), "λόγος");
+    assert_eq!(meaning("Codes", "N-NSF"), "Noun, Nominative");
+    assert_eq!(meaning("Webster", "Love"), Value::Null);
+    fails(EB_ERR_NOT_FOUND, |out| unsafe {
+        eb_library_key_meaning(lib.handle, c("Greek").as_ptr(), c("09999").as_ptr(), out)
+    });
+}
+
+#[test]
+fn the_chapters_of_a_reference_and_of_a_reading_plan() {
+    let lib = library("reading");
+    let chapters = |reference: &str, l: &str| {
+        let found = ok(|out| unsafe {
+            eb_library_chapters(lib.handle, c("KJVZip").as_ptr(), c(reference).as_ptr(), c(l).as_ptr(), out)
+        });
+        found.as_array().unwrap().iter().map(|c| c["text"].as_str().unwrap().to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!(chapters("Genesis 4-6; Ps 7:2; Gen 5", "en"), ["Genesis 4", "Genesis 5", "Genesis 6", "Psalms 7"]);
+    assert_eq!(chapters("Gen.50-Exod.1", "de"), ["1. Mose 50", "2. Mose 1"]);
+    assert_eq!(chapters("nothing", "en"), [""; 0]);
+
+    let modules = PathBuf::from(&lib.root).join("library");
+    let entry = r#"<scripRef passage="Genesis 4-5">Gen 4-5</scripRef>, <scripRef osisRef="Bible:Gen.5 Bible:3John.1">3 Jn</scripRef>
+        and <a href="https://example.org">more</a>"#;
+    let plan = "SourceType=ThML\nCategory=Daily Devotional\nFeature=ReadingPlan";
+    dictionary(&modules, "Plan", plan, &[("11.10", entry), ("11.11", "Rest.")]);
+    ok(|out| unsafe { eb_library_reload(lib.handle, out) });
+    let reading = |key: &str| {
+        call(|out| unsafe {
+            let (plan, bible) = (c("Plan"), c("KJVZip"));
+            eb_library_reading(lib.handle, plan.as_ptr(), c(key).as_ptr(), bible.as_ptr(), null(), out)
+        })
+    };
+    let day = reading("11.10").1;
+    let names: Vec<&str> = day.as_array().unwrap().iter().map(|c| c["text"].as_str().unwrap()).collect();
+    assert_eq!(names, ["Genesis 4", "Genesis 5", "3 John 1"]);
+    assert_eq!(
+        day[2],
+        json!({ "book": "3John", "chapter": 1, "lastVerse": 14, "text": "3 John 1", "englishText": "3 John 1" })
+    );
+    assert_eq!(reading("11.11"), (EB_OK, json!([])));
+    assert_eq!(reading("02.30").0, EB_ERR_NOT_FOUND);
+    let facts = ok(|out| unsafe { eb_library_module(lib.handle, c("Plan").as_ptr(), out) });
+    assert_eq!(
+        (&facts["readingPlan"], &facts["kind"], &facts["language"]),
+        (&json!(true), &json!("devotional"), &json!("en"))
+    );
+}
+
+#[test]
+fn languages() {
+    let language = |code: &str| ok(|out| unsafe { eb_language(c(code).as_ptr(), out) });
+    assert_eq!(language("deu"), json!({ "code": "de", "name": "German" }));
+    assert_eq!(language("zh-Hans"), json!({ "code": "zh-Hans", "name": "Chinese (Simplified)" }));
+    assert_eq!(language("xyzzy"), json!({ "code": "xyzzy", "name": null }));
 }
 
 // ---- Downloads, through a fetcher of the host's kind
@@ -757,7 +1048,13 @@ fn web(root: &Path) -> Web {
     for entry in fs::read_dir(fixtures().join("mods.d")).unwrap() {
         let p = entry.unwrap().path();
         if p.extension().is_some_and(|e| e == "conf") {
-            tar.append_path_with_name(&p, Path::new("mods.d").join(p.file_name().unwrap())).unwrap();
+            // enciphered modules are offered without their keys
+            let conf = fs::read_to_string(&p).unwrap().replace("CipherKey=TestKey-123\n", "CipherKey=\n");
+            let mut header = tar::Header::new_gnu();
+            header.set_size(conf.len() as u64);
+            header.set_mode(0o644);
+            let name = Path::new("mods.d").join(p.file_name().unwrap());
+            tar.append_data(&mut header, name, conf.as_bytes()).unwrap();
         }
     }
     files.insert("https://example.org/sword/mods.d.tar.gz".to_string(), tar.into_inner().unwrap().finish().unwrap());
@@ -819,11 +1116,23 @@ fn sources_refreshed_offered_and_installed_through_the_hosts_fetch() {
     let size = web.files["https://example.org/sword/mods.d.tar.gz"].len() as u64;
     assert_eq!(seen.last(), Some(&(size, size)));
 
-    let offered = ok(|out| unsafe { eb_installer_offered(inst, caption.as_ptr(), lib.handle, out) });
-    let kjv = offered.as_array().unwrap().iter().find(|m| m["name"] == "KJVZip").unwrap().clone();
+    let offered = || {
+        let lists = ok(|out| unsafe { eb_installer_offered(inst, caption.as_ptr(), lib.handle, out) });
+        let bibles = &lists[0]["languages"][0];
+        assert_eq!(
+            (&lists[0]["kind"], &bibles["code"], &bibles["name"]),
+            (&json!("bible"), &json!("en"), &json!("English"))
+        );
+        assert_eq!(lists[1]["kind"], "dictionary");
+        bibles["modules"].as_array().unwrap().iter().find(|m| m["name"] == "KJVZip").unwrap().clone()
+    };
+    let kjv = offered();
     assert_eq!(kjv["status"], "new");
-    let module = ok(|out| unsafe { eb_installer_offered_module(inst, caption.as_ptr(), c("KJVZip").as_ptr(), out) });
-    assert_eq!(module["kind"], "bible");
+    let module = |name: &str| {
+        ok(|out| unsafe { eb_installer_offered_module(inst, caption.as_ptr(), c(name).as_ptr(), lib.handle, out) })
+    };
+    assert_eq!(module("KJVZip"), kjv);
+    assert_eq!((&module("KJVLocked")["locked"], &module("KJVLocked")["status"]), (&json!(true), &json!("new")));
     let description = ok(|out| unsafe {
         eb_installer_offered_config_entry(inst, caption.as_ptr(), c("KJVZip").as_ptr(), c("CompressType").as_ptr(), out)
     });
@@ -840,8 +1149,11 @@ fn sources_refreshed_offered_and_installed_through_the_hosts_fetch() {
         table(|out| unsafe { eb_library_chapter(lib.handle, c("KJVZip").as_ptr(), c("John").as_ptr(), 3, out) });
     let sixteen = chapter_entries(&chapter).into_iter().find(|e| e.0 == 16).unwrap();
     assert!(sixteen.1.contains(">loved</w>"), "{sixteen:?}");
-    let offered = ok(|out| unsafe { eb_installer_offered(inst, caption.as_ptr(), lib.handle, out) });
-    assert_eq!(offered.as_array().unwrap().iter().find(|m| m["name"] == "KJVZip").unwrap()["status"], "same");
+    assert_eq!(offered()["status"], "same");
+    // a locked module whose copy here has its key is not locked: installing again keeps the key
+    fs::copy(fixtures().join("mods.d/kjvlocked.conf"), root.join("library/mods.d/kjvlocked.conf")).unwrap();
+    ok(|out| unsafe { eb_library_reload(lib.handle, out) });
+    assert_eq!((&module("KJVLocked")["locked"], &module("KJVLocked")["status"]), (&json!(false), &json!("same")));
     fails(EB_ERR_NOT_FOUND, |out| unsafe {
         eb_installer_install(inst, caption.as_ptr(), c("Nope").as_ptr(), lib.handle, null(), out)
     });
@@ -892,11 +1204,14 @@ fn usfm_catalogue_and_bible_through_the_hosts_fetch() {
 
     let catalogue = ok(|out| unsafe { eb_installer_usfm_catalogue(inst, repository.as_ptr(), 0, null(), out) });
     assert_eq!(catalogue.as_array().unwrap().len(), 1);
-    assert_eq!(catalogue[0]["id"], "eng-sample");
+    let language = [&catalogue[0]["code"], &catalogue[0]["name"], &catalogue[0]["ownName"]];
+    assert_eq!(language, ["en", "English", "English"]);
+    let offered = &catalogue[0]["bibles"][0];
+    assert_eq!(offered["id"], "eng-sample");
     let size = ok(|out| unsafe { eb_installer_usfm_size(inst, repository.as_ptr(), c("eng-sample").as_ptr(), out) });
     assert_eq!(size, web.files["https://example.org/Scriptures/eng-sample_usfm.zip"].len());
 
-    let record = c(&catalogue[0].to_string());
+    let record = c(&offered.to_string());
     let bible = ok(|out| unsafe {
         eb_installer_install_usfm(inst, repository.as_ptr(), record.as_ptr(), lib.handle, null(), out)
     });

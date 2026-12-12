@@ -8,7 +8,7 @@
 //! name and size); otherwise its books are read, plain or gzipped, as before. `compact` makes a folder so.
 
 use crate::usfm::{BookFile, Features};
-use ebversification::paratext::ParatextBook;
+use ebversification::UsfmBook;
 use std::collections::HashMap;
 use std::fs;
 use std::io::{self, Read, Write};
@@ -18,7 +18,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 /// The summary's name in a Bible's folder.
 pub const SUMMARY: &str = "ebiblia-books.txt";
 /// The summary's first line, with its format; a summary in another format is not read (and is written again).
-const SUMMARY_HEADER: &str = "ebiblia-books 1";
+const SUMMARY_HEADER: &str = "ebiblia-books 2";
 
 /// Whether a file name is a book file's: `.usfm` or `.sfm`, plain or gzipped (any case).
 pub(crate) fn is_book_file(name: &str) -> bool {
@@ -149,7 +149,7 @@ pub(crate) fn read_summary(folder: &Path, files: &[(PathBuf, u64)]) -> Option<(V
             }
             ["file", name, size] => listed.push((name.to_string(), size.parse().ok()?)),
             ["book", name, code, short, long, abbreviation, chapters] => {
-                let known = ParatextBook::by_code(code)?;
+                let known = UsfmBook::by_code(code)?;
                 let some = |s: &str| (!s.is_empty()).then(|| s.to_string());
                 let mut numbers = Vec::new();
                 let mut last_verses = HashMap::new();
@@ -180,6 +180,7 @@ pub(crate) fn read_summary(folder: &Path, files: &[(PathBuf, u64)]) -> Option<(V
         .iter()
         .map(|(p, size)| (p.file_name().unwrap_or_default().to_string_lossy().into_owned(), *size))
         .collect();
+    crate::usfm::in_order(&mut books);
     (there == listed && !books.is_empty()).then_some((books, features))
 }
 

@@ -19,6 +19,7 @@ mod jni;
 mod library;
 mod read;
 mod search;
+mod study;
 mod text;
 mod versification;
 
@@ -32,6 +33,7 @@ pub use installer::*;
 pub use library::*;
 pub use read::*;
 pub use search::*;
+pub use study::*;
 pub use text::*;
 pub use versification::*;
 

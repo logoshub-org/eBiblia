@@ -196,3 +196,75 @@ fn every_corpus_module_reads_as_accepted() {
     eprintln!("{same} as accepted ({units} chapters and entries), {skipped} not read, {} failed", failures.len());
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
 }
+
+/// Every reference the corpus's USFM Bibles make, in a link (`\ref`, in the text or a note) or a note's `\xt`, read in the
+/// Bible's own books: a link's target in the text names the verses its words do, and every reference names verses the Bible
+/// has, but for those to books it lacks. Each book's USFM code names it ("JHN 3").
+#[test]
+fn every_usfm_reference_is_read() {
+    use ebtext::{usfm::Bible, Attribute, Presentation};
+    use ebversification::{verses_in, Verse, ENGLISH};
+
+    let Some(corpus) = common::corpus() else { return };
+    let (mut read, mut unread, mut apart) = (0, Vec::new(), Vec::new());
+    for folder in ending(&corpus.join("modules"), "_usfm") {
+        let id = folder.file_name().unwrap().to_string_lossy().to_string();
+        let bible = Bible::open(&folder).unwrap();
+        let books = bible.work_books();
+        for lacking in ebversification::usfm_books::BOOKS.iter().filter(|k| books.iter().all(|b| b.osis != k.osis)) {
+            for reference in [format!("{} 1:1", lacking.code), format!("{}.1.1", lacking.code)] {
+                assert!(verses_in(&reference, &books, None, &ENGLISH).is_empty(), "{id} lacks {reference}");
+            }
+        }
+        for file in &bible.books {
+            let Some(book) = books.iter().position(|b| b.osis == file.book.osis) else { continue };
+            let parsed = bible.book(file).unwrap();
+            for &chapter in &file.chapters {
+                let coded = verses_in(&format!("{} {chapter}", file.book.code), &books, None, &ENGLISH);
+                let verseless = !file.last_verses.contains_key(&chapter); // "Chapter 20 omitted at this stage" (engnna)
+                assert!(
+                    verseless || coded.first().is_some_and(|v| v.book == book),
+                    "{id}: {} {chapter}",
+                    file.book.code
+                );
+                let from = Some(Verse { book, chapter: chapter as u16, verse: 1 });
+                let mut verses = |reference: &str| {
+                    let found = verses_in(reference, &books, from, &ENGLISH);
+                    read += 1;
+                    if found.is_empty() {
+                        unread.push(format!("{id} {} {chapter}: {reference}", file.book.osis));
+                    }
+                    found
+                };
+                let text = parsed.chapter(chapter).unwrap().present(&Presentation::default());
+                let units: Vec<u16> = text.text.encode_utf16().collect();
+                for span in &text.spans {
+                    let Attribute::Link(target) = &span.attribute else { continue };
+                    let Some(target) = target.strip_prefix("passage:") else { continue };
+                    let words = String::from_utf16_lossy(&units[span.start..span.start + span.length]);
+                    if verses(target) != verses(&words) {
+                        apart.push(format!("{id} {} {chapter}: {words} | {target}", file.book.osis));
+                    }
+                }
+                for reference in text.notes.iter().flat_map(|n| &n.references) {
+                    verses(reference);
+                }
+            }
+        }
+    }
+    eprintln!("{read} references read");
+    assert!(read > 10_000, "only {read}");
+    assert!(apart.is_empty(), "{}", apart.join("\n"));
+    // LXX2012 is an Old Testament whose notes name the New; Numanggang (nop) lacks Exodus (Kisim Bek) and Numbers (Wokplis);
+    // the BSB's footnotes name books outside its canon; the 1610 Douay-Rheims abbreviates as it was printed ("Esa. 7",
+    // "3. Reg. 8"), which is not read yet
+    let expected = |r: &&String| {
+        let outside = ["1 Esdras ", "1ES ", "1 Enoch ", "Jasher "];
+        r.contains("lxx2012_usfm")
+            || r.starts_with("douay-rheims-1610_usfm ")
+            || (r.to_lowercase().starts_with("bsb_") && outside.iter().any(|b| r.contains(&format!(": {b}"))))
+            || (r.starts_with("nop_usfm") && (r.contains("Kisim Bek") || r.contains("Wokplis")))
+    };
+    let others: Vec<&String> = unread.iter().filter(|r| !expected(r)).collect();
+    assert!(others.is_empty(), "{others:#?}");
+}

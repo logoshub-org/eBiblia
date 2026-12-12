@@ -11,6 +11,7 @@
 
 pub mod about;
 pub mod conf;
+pub mod languages;
 pub mod library;
 pub mod module;
 pub mod parity;

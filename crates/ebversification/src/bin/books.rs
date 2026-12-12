@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Logos Hub Ltd
 
 //! `books <locale> <versification>`: a system's books with their names and preferred abbreviations in a locale, as
-//! `tools/ref_probe.cpp --books` prints SWORD's: "book <OSIS id> <name> <abbreviation>".
+//! `tools/ref_probe.cpp --books` prints SWORD's: "book <OSIS id> <name>\t<abbreviation>".
 //!
 //! `books --swordkit <language> <versification> ...`: what SwordKit 0.2.0's versification calls gave, in the format of
 //! the workspace's `tools/swordkit_probe.cpp books`: the locale chosen for the language, the systems, and each system's
@@ -65,6 +65,6 @@ fn main() {
         std::process::exit(1);
     });
     for book in system.books {
-        println!("book {} {} {}", book.osis, locale.book_name(book), locale.book_abbrev(book));
+        println!("book {} {}\t{}", book.osis, locale.book_name(book), locale.book_abbrev(book));
     }
 }

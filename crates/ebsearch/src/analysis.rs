@@ -7,7 +7,7 @@
 //! trimmed from a word's edges; lower-cased; a possessive also kept as its word, `before_apostrophe`. Then folded, so a
 //! search need not type accents or points: each word is decomposed (NFD) and its combining marks dropped (those with a
 //! combining class: Greek accents and breathings, Hebrew points and cantillation, Latin diacritics), so "λογος" finds
-//! "λόγος" and "בראשית" finds "בְּרֵאשִׁ֖ית"; Greek's final sigma is sigma.
+//! "λόγος" and "בראשית" finds "בְּרֵאשִׁ֖ית"; Greek's final sigma is sigma, and a printed apostrophe the one typed.
 
 use ebtext::unicode;
 use tantivy::tokenizer::{Token, TokenStream, Tokenizer};
@@ -30,10 +30,11 @@ fn is_edge(c: char) -> bool {
     unicode::is_punctuation(v) || unicode::is_symbol(v) || unicode::is_format(v)
 }
 
-/// A word folded: decomposed, its combining marks dropped, lower-cased, and Greek's final sigma written as sigma (a word
-/// typed "λογοσ" is "λόγος").
+/// A word folded: decomposed, its combining marks dropped, lower-cased, Greek's final sigma written as sigma (a word
+/// typed "λογοσ" is "λόγος"), and an apostrophe as it is typed ("father's" is "father’s").
 pub fn fold(word: &str) -> String {
-    word.nfd().filter(|&c| canonical_combining_class(c) == 0).collect::<String>().to_lowercase().replace('ς', "σ")
+    let letters: String = word.nfd().filter(|&c| canonical_combining_class(c) == 0).collect();
+    letters.to_lowercase().replace('ς', "σ").replace(['’', 'ʼ'], "'")
 }
 
 /// The words of `text` as the index keeps them, each with its byte range in `text`.
@@ -89,6 +90,25 @@ pub fn is_unspaced(word: &str) -> bool {
     word.chars().any(unspaced) && word.chars().all(|c| unspaced(c) || !c.is_alphabetic())
 }
 
+/// Where `letters` (folded) are inside a word as written, in bytes, each place with the marks on its last letter.
+pub fn inside(word: &str, letters: &str) -> Vec<(usize, usize)> {
+    // each folded letter's bytes with the place of the letter it comes from
+    let mut folded = String::new();
+    let mut from: Vec<(usize, usize)> = Vec::new();
+    for (at, c) in word.char_indices() {
+        let one = fold(c.encode_utf8(&mut [0; 4]));
+        if one.is_empty() {
+            // a mark: part of the letter before it
+            let end = at + c.len_utf8();
+            let letter = from.last().map(|l| l.0);
+            from.iter_mut().rev().take_while(|l| Some(l.0) == letter).for_each(|l| l.1 = end);
+        }
+        from.extend(one.bytes().map(|_| (at, at + c.len_utf8())));
+        folded += &one;
+    }
+    folded.match_indices(letters).map(|(at, found)| (from[at].0, from[at + found.len() - 1].1)).collect()
+}
+
 /// `word` with what a regular expression would read as syntax escaped.
 pub fn regex_escaped(word: &str) -> String {
     let mut out = String::new();
@@ -110,14 +130,12 @@ pub struct WordStream {
     index: usize,
 }
 
-/// A word's part before an apostrophe, when letters follow it ("love’s" is also "love"; "o’er" also "o"): indexed at the
+/// A folded word's part before an apostrophe, when letters follow it ("love’s" is also "love"; "o’er" also "o"): indexed at the
 /// word's place too, so a search for the word finds its possessive, as CLucene's analysis did (the apps' KJV test:
 /// "faith hope love" finds Philemon 1:9's "love’s"). A query's own words are taken whole.
 pub fn before_apostrophe(word: &str) -> Option<&str> {
-    let at = word.find(['\'', '’', 'ʼ'])?;
-    let after = &word[at..];
-    let rest = after.char_indices().nth(1).map(|(i, _)| &after[i..]).unwrap_or("");
-    (at > 0 && rest.chars().next().is_some_and(char::is_alphabetic)).then(|| &word[..at])
+    let (stem, rest) = word.split_once('\'')?;
+    (!stem.is_empty() && rest.starts_with(char::is_alphabetic)).then_some(stem)
 }
 
 impl Tokenizer for WordTokenizer {
@@ -165,9 +183,10 @@ mod tests {
 
     #[test]
     fn folds_as_the_reader_counts_words() {
-        assert_eq!(w("In the beginning, God’s “Word”—and"), ["in", "the", "beginning", "god’s", "word", "and"]);
+        assert_eq!(w("In the beginning, God’s “Word”—and"), ["in", "the", "beginning", "god's", "word", "and"]);
         assert_eq!(w("Ἐν ἀρχῇ ἦν ὁ λόγος"), ["εν", "αρχη", "ην", "ο", "λογοσ"]);
         assert_eq!(w("λογοσ"), w("λόγος"));
+        assert_eq!(w("father's"), w("father’s"));
         assert_eq!(w("בְּרֵאשִׁ֖ית בָּרָ֣א עַל־פְּנֵ֣י"), ["בראשית", "ברא", "על", "פני"]);
         assert_eq!(w("起初神創造"), ["起", "初", "神", "創", "造"]);
         assert_eq!(w("Ça été"), ["ca", "ete"]);
@@ -176,15 +195,15 @@ mod tests {
 
     #[test]
     fn possessives() {
-        assert_eq!(before_apostrophe("love’s"), Some("love"));
+        assert_eq!(before_apostrophe("love's"), Some("love"));
         assert_eq!(before_apostrophe("o'er"), Some("o"));
-        assert_eq!(before_apostrophe("lambs’"), None);
+        assert_eq!(before_apostrophe("lambs'"), None);
         assert_eq!(before_apostrophe("love"), None);
         let mut stream = WordTokenizer.token_stream("for love’s sake");
         let mut tokens = Vec::new();
         while stream.advance() {
             tokens.push((stream.token().text.clone(), stream.token().position));
         }
-        assert_eq!(tokens, [("for".into(), 0), ("love’s".into(), 1), ("love".into(), 1), ("sake".into(), 2)]);
+        assert_eq!(tokens, [("for".into(), 0), ("love's".into(), 1), ("love".into(), 1), ("sake".into(), 2)]);
     }
 }

@@ -11,21 +11,24 @@ crates. The header, `include/ebiblia.h`, is the contract; each function's commen
   a zip or an upload, removing; the USFM Bibles. Read again by itself when a conf changes.
 - **The reader's text**: a chapter, a commentary on a verse, a dictionary entry, a quoted verse or a USFM Bible's
   chapter, parsed and presented for the reader's options (`EB_OPTION_*`) and given as encoded text
-  (`docs/ARCHITECTURE.md` §5); Paratext's versifications (`eb_versification_paratext`).
+  (`docs/ARCHITECTURE.md` §5).
 - **Reading**: a chapter in the module's own markup, a dictionary's entry and keys, a chapter's verses as plain text.
+- **Study**: the lexicon that explains a Strong's number or a morphology code, what a dictionary's key stands for, the
+  chapters a reference or a reading plan's day names.
+- **Languages** (`eb_language`): a code in one spelling, and its English name.
 - **The search**: an index per Bible or commentary, built on request with progress and cancelling, kept beside the
   work (`ebiblia-index/<name>`) or in the index folder given, with a stamp so a module installed again is indexed again;
   its size; queries, ranges, "Did you mean …?".
 - **Versifications and references**: systems and their books in a locale, the locale for the reader's languages,
   references read into verses, English names. The locale is named in each call.
-- **Downloads** (`eb_installer_*`, `eb_usfm_*`): CrossWire's sources, refreshing, what a source offers, installing;
+- **Downloads** (`eb_installer_*`, `eb_usfm_*`): CrossWire's sources, refreshing, what a source offers by kind and language, installing;
   eBible.org's repositories, catalogue, sizes and installing. The HTTP is the app's: an `eb_fetcher` given when the
   installer opens, whose `fetch` hands the body back through `eb_fetch_append`.
 
 How it is shaped:
 
 - **Results** are JSON, or an `eb_table` for the bulky ones (a chapter, a dictionary's keys, a chapter's verses, search
-  hits: u32 cells and the UTF-8 text they point into, read in place), in an `eb_buffer` the library owns, freed with
+  hits and marks: u32 cells and the UTF-8 text they point into, read in place), in an `eb_buffer` the library owns, freed with
   `eb_buffer_free`. A status: `EB_OK`, or a negative `EB_ERR_*` with `{"error", "message"}`.
 - **Threads**: a handle may be used from any thread, by several at once. Each open module has its own lock; installing,
   removing and changing a key use a library of their own; building an index has its own reader. None holds reading up.
@@ -62,12 +65,14 @@ Kotlin's `external fun`s against the JNI exports, and the header compiled as C a
 | `src/lib.rs` | Buffers, status codes, failures as JSON, panics caught, arguments, progress |
 | `src/library.rs` | `eb_library_*`: opening, the modules, facts, About, keys, installing, removing, USFM Bibles |
 | `src/read.rs` | Chapters, entries, keys, the verses' plain text; the open readers |
+| `src/study.rs` | Lexicons, what a key stands for, the chapters a reference or a reading plan names |
 | `src/text.rs` | The reader's texts: parsed, presented and encoded |
 | `src/search.rs` | Building, stamping and searching the indexes |
-| `src/versification.rs` | Systems, books, locales, references, English names, Paratext's versifications |
+| `src/versification.rs` | Systems, books, locales, references, English names |
 | `src/installer.rs` | The app's fetcher, `eb_fetch_*`, `eb_installer_*`, `eb_usfm_*` |
 | `src/jni.rs` | The JNI glue for Android's `EbNative` (the `jni` feature) |
 | `tests/ffi.rs` | Every call, as the apps make them |
+| `tests/corpus.rs` | Every dictionary's keys and every reading plan in the corpus |
 | `tests/header.rs` | The header against the library; the Kotlin natives against the JNI glue |
 
 The Swift package (`Package.swift`, `Apple/`) and the Kotlin libraries (`Android/`) are at the workspace's root;

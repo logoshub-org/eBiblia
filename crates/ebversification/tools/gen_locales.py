@@ -6,12 +6,13 @@
 usage: python3 -I tools/gen_locales.py <sword source dir> > src/locales.rs   (from crates/ebversification)
 
 - ENGLISH_ABBREVS: SWORD's English abbreviations (include/canon_abbrevs.h, builtin_abbrevs): an abbreviation in capitals
-  and the OSIS id it names, in SWORD's order.
+  and the OSIS id it names, sorted.
 - LOCALES: each locale of locales.d that is written in UTF-8 (the ones SWORD offers; it does not offer `abbr`, its one
   Latin-1 file without a UTF-8 twin): its name and
   description ([Meta]), the book names ([Text]: SWORD's English name and the local one), the preferred abbreviations
   ([Pref Abbrevs]: OSIS id and abbreviation) and the abbreviations a reader may type ([Book Abbrevs]: abbreviation and OSIS
-  id), in the file's order (a repeated key: the last counts). Files in another encoding repeat a UTF-8 locale and are
+  id), the first two in the file's order (a repeated key: the last counts), the abbreviations in capitals, each once (the
+  last counts) and sorted, as SWORD looks them up. Files in another encoding repeat a UTF-8 locale and are
   left out; a name already taken is too.
 """
 import glob, os, re, sys
@@ -42,11 +43,16 @@ def sections(path, encoding):
     return out
 
 
+def in_order(pairs):
+    """Abbreviations as they are looked up: in capitals, the last of a repeated one, sorted by their bytes."""
+    return sorted({a.upper(): o for a, o in pairs}.items(), key=lambda p: p[0].encode())
+
+
 def english_abbrevs(src):
     text = open(os.path.join(src, "include", "canon_abbrevs.h"), encoding="latin-1").read()
     body = text[text.index("builtin_abbrevs[]"):]
     body = body[:body.index("};")]
-    return [(a, o) for a, o in re.findall(r'\{\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\}', body) if a]
+    return in_order((a, o) for a, o in re.findall(r'\{\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\}', body) if a)
 
 
 def main():
@@ -78,7 +84,7 @@ def main():
     print("// Book names and abbreviations are facts.\n")
     print("use crate::names::Locale;\n")
     abbrevs = english_abbrevs(src)
-    print("/// SWORD's English abbreviations: in capitals, and the OSIS id each names, in SWORD's order.")
+    print("/// SWORD's English abbreviations: in capitals, and the OSIS id each names, sorted.")
     print(f"pub static ENGLISH_ABBREVS: [(&str, &str); {len(abbrevs)}] = [")
     for a, o in abbrevs:
         print(f"    ({rust(a)}, {rust(o)}),")
@@ -94,7 +100,7 @@ def main():
         for field, section in (("text", "Text"), ("preferred", "Pref Abbrevs"), ("abbrevs", "Book Abbrevs")):
             pairs = parsed.get(section, [])
             if section == "Book Abbrevs":
-                pairs = [(k, v) for k, v in pairs if k]
+                pairs = in_order((k, v) for k, v in pairs if k)
             print(f"        {field}: &[{', '.join(f'({rust(k)}, {rust(v)})' for k, v in pairs)}],")
         print(f"    }},")
     print("];")

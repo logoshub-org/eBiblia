@@ -71,7 +71,7 @@ class EbNativeTest {
         val texts = EbTable(EbNative.libraryVerseTexts(library, "KJVZip", "John", 3))
         assertTrue((0 until texts.rows).any { texts.string(it, Eb.VERSE_TEXT).startsWith("For God so loved") })
         assertEquals("ZIP", EbNative.libraryConfigEntry(library, "KJVZip", "CompressType").text().trim('"'))
-        val keys = EbTable(EbNative.libraryKeys(library, "DictZip"))
+        val keys = EbTable(EbNative.libraryKeys(library, "DictZip", null))
         assertTrue(keys.rows > 0)
         val entry = EbNative.libraryEntry(library, "DictZip", keys.string(0, Eb.KEY_TEXT)).obj()
         assertEquals(keys.string(0, Eb.KEY_TEXT), entry.getString("key"))
@@ -88,7 +88,7 @@ class EbNativeTest {
         EbNative.librarySetCipherKey(library, "KJVLocked", "TestKey-123")
         EbNative.libraryChapter(library, "KJVLocked", "Gen", 1)
         failure(Eb.ERR_ARGUMENT) { EbNative.libraryModule(library, "a\u0000b") }
-        failure(Eb.ERR_NO_INDEX) { EbNative.librarySearch(library, "KJVZip", "God", Eb.RANGE_ALL, null) }
+        failure(Eb.ERR_NO_INDEX) { EbNative.librarySearch(library, "KJVZip", "God", 0, Eb.RANGE_ALL, null, null) }
     }
 
     @Test
@@ -97,7 +97,7 @@ class EbNativeTest {
         val name = "Mod𝔊א"
         val missing = failure(Eb.ERR_NOT_FOUND) { EbNative.libraryModule(library, name) }
         assertEquals("no module $name", missing.getString("message"))
-        assertEquals("Genesis", EbNative.englishBookName("1. Mose", "de").text().trim('"'))
+        assertTrue(EbNative.reference("1. Mose", "de").text().contains("\"englishName\":\"Genesis\""))
         val verse = EbNative.verses("1Mo 1:1", null, "de").array().getJSONObject(0)
         assertEquals("1. Mose 1:1", verse.getString("text"))
     }
@@ -121,12 +121,12 @@ class EbNativeTest {
         EbNative.libraryBuildIndex(library, "KJVZip", progress)
         assertTrue(seen.isNotEmpty() && seen.last().first == seen.last().second)
         assertEquals("true", EbNative.libraryHasIndex(library, "KJVZip").text())
-        val hits = EbTable(EbNative.librarySearch(library, "KJVZip", "\"God so loved\"", Eb.RANGE_ALL, null))
+        val hits = EbTable(EbNative.librarySearch(library, "KJVZip", "\"God so loved\"", 0, Eb.RANGE_ALL, null, null))
         assertEquals(1, hits.rows)
         assertEquals("John", hits.string(0, Eb.HIT_BOOK))
         assertEquals(3, hits.cell(0, Eb.HIT_CHAPTER))
         assertEquals(16, hits.cell(0, Eb.HIT_VERSE))
-        assertEquals("\"God || so || loved\"", EbNative.libraryDidYouMean(library, "KJVZip", "God so lovedd").text())
+        assertEquals("\"God so loved\"", EbNative.libraryDidYouMean(library, "KJVZip", "God so lovedd", 0).text())
     }
 
     /** A fetcher of Kotlin's: a map of URLs to bodies, given in two pieces. */
@@ -162,8 +162,8 @@ class EbNativeTest {
                 "id" to "test", "caption" to "Test", "format" to "usfm", "catalogue" to catalogueUrl,
                 "download" to "https://example.org/{id}_usfm.zip")).toString()
             val seen = mutableListOf<Long>()
-            val records = EbNative.installerUsfmCatalogue(installer, repository("https://example.org/translations.csv"), true, null).array()
-            assertEquals("eng-sample", records.getJSONObject(0).getString("id"))
+            val languages = EbNative.installerUsfmCatalogue(installer, repository("https://example.org/translations.csv"), true, null).array()
+            assertEquals("eng-sample", languages.getJSONObject(0).getJSONArray("bibles").getJSONObject(0).getString("id"))
             val repository = repository("https://example.org/translations.csv")
             assertEquals("1234", EbNative.installerUsfmSize(installer, repository, "eng-sample").text())
             assertEquals("null", EbNative.installerUsfmSize(installer, repository, "eng-none").text())

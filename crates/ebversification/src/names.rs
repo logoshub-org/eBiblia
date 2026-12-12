@@ -12,6 +12,39 @@
 use crate::locales::LOCALES;
 use crate::system::Book;
 
+/// A book's name as it is shown: SWORD's, with a Roman numeral that is a word of its own as a digit, and the Revelation of
+/// John as "Revelation" ("III John" is "3 John"; "Ad Corinthios I", "Ad Corinthios 1"). Letters that only end a word are
+/// left ("QANUNUN TƏKRARI KİTABI"); Chinese runs a numeral on from its own characters ("列王紀上I Kings").
+pub fn display_name(name: &str) -> String {
+    let in_word = |c: char| c.is_lowercase() || c.is_uppercase() || c.is_numeric() || matches!(c, '\'' | '’' | '-');
+    let mut shown = String::with_capacity(name.len());
+    let mut rest = name;
+    while let Some(c) = rest.chars().next() {
+        let numeral = &rest[..rest.find(|c| !matches!(c, 'I' | 'V')).unwrap_or(rest.len())];
+        if numeral.is_empty() {
+            shown.push(c);
+            rest = &rest[c.len_utf8()..];
+            continue;
+        }
+        let begins = !shown.chars().next_back().is_some_and(in_word);
+        rest = &rest[numeral.len()..];
+        let ends = rest.is_empty() || rest.starts_with(' ');
+        let digit = match numeral {
+            "I" => Some("1"),
+            "II" => Some("2"),
+            "III" => Some("3"),
+            "IV" => Some("4"),
+            "V" => Some("5"),
+            _ => None,
+        };
+        shown.push_str(digit.filter(|_| begins && ends).unwrap_or(numeral));
+    }
+    if shown.ends_with("Revelation of John") {
+        shown.truncate(shown.len() - " of John".len());
+    }
+    shown
+}
+
 /// One of SWORD's locales.
 #[derive(Debug)]
 pub struct Locale {
@@ -22,7 +55,7 @@ pub struct Locale {
     pub text: &'static [(&'static str, &'static str)],
     /// A book's OSIS id and its preferred abbreviation in the locale.
     pub preferred: &'static [(&'static str, &'static str)],
-    /// An abbreviation a reader may type, in capitals, and the OSIS id it names.
+    /// An abbreviation a reader may type, in capitals, and the OSIS id it names; sorted by their bytes.
     pub abbrevs: &'static [(&'static str, &'static str)],
 }
 
@@ -103,6 +136,28 @@ mod tests {
         assert_eq!(ENGLISH.book_name(genesis), "Genesis");
         let (_, revelation) = kjv.book("Rev").unwrap();
         assert_eq!(ENGLISH.book_name(revelation), "Revelation of John");
+    }
+
+    #[test]
+    fn names_as_they_are_shown() {
+        for (swords, shown) in [
+            ("III John", "3 John"),
+            ("II Kings", "2 Kings"),
+            ("I Samuel", "1 Samuel"),
+            ("IV Maccabees", "4 Maccabees"),
+            ("V Mózes", "5 Mózes"),
+            ("Ad Corinthios II", "Ad Corinthios 2"),
+            ("列王紀上I Kings", "列王紀上1 Kings"),
+            ("Revelation of John", "Revelation"),
+            ("Isaiah", "Isaiah"),
+            ("QANUNUN TƏKRARI KİTABI", "QANUNUN TƏKRARI KİTABI"),
+            ("KEIEUN NANMWARKI KAN", "KEIEUN NANMWARKI KAN"),
+            ("1. Mose", "1. Mose"),
+            ("", ""),
+        ] {
+            assert_eq!(display_name(swords), shown);
+            assert_eq!(display_name(shown), shown, "shown already");
+        }
     }
 
     #[test]

@@ -276,6 +276,77 @@ pub fn search_items(parsed: &ParsedText) -> Vec<VerseText> {
     items
 }
 
+/// A verse's words (or a psalm's title's) as the search reads them, each letter with its place in the chapter's whole text
+/// (`ParsedText::full`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SearchedVerse {
+    pub text: String,
+    /// For each letter of `text`, the byte it starts at and its UTF-16 place in the whole text.
+    letters: Vec<(usize, usize)>,
+    /// The verse's range of the whole text.
+    start: usize,
+    end: usize,
+}
+
+impl SearchedVerse {
+    /// Where the bytes `start..end` of `text` are in the whole text, as (start, length): more than one range where a
+    /// marker or note letter stands among them.
+    pub fn places(&self, start: usize, end: usize) -> Vec<(usize, usize)> {
+        let from = self.letters.partition_point(|&(byte, _)| byte < start);
+        let to = self.letters.partition_point(|&(byte, _)| byte < end);
+        let mut out: Vec<(usize, usize)> = Vec::new();
+        for &(byte, place) in &self.letters[from..to] {
+            let length = self.text[byte..].chars().next().map_or(0, char::len_utf16);
+            match out.last_mut() {
+                Some(last) if last.0 + last.1 == place => last.1 += length,
+                _ => out.push((place, length)),
+            }
+        }
+        out
+    }
+
+    /// Whether a span of the whole text starts in the verse.
+    pub fn holds(&self, span: &Span) -> bool {
+        (self.start..self.end).contains(&span.start)
+    }
+}
+
+/// The verses and titles of a chapter as `search_items` gives their words, in the text's order, with where the words are:
+/// for marking in the reader's text what a search found.
+pub fn searched_verses(parsed: &ParsedText) -> Vec<SearchedVerse> {
+    let full = &parsed.full;
+    let units: Vec<u16> = full.text.encode_utf16().collect();
+    let words_only = Presentation::words_only();
+    let mut read = vec![true; units.len()];
+    let numbers = full.spans.iter().filter(|s| matches!(s.attribute, Attribute::VerseNumber(_)));
+    let hidden = parsed.gates.iter().filter(|g| !words_only.shows(g.kind)).map(|g| (g.start, g.length));
+    for (start, length) in hidden.chain(numbers.map(|s| (s.start, s.length))) {
+        let end = (start + length).min(units.len());
+        read[start.min(end)..end].fill(false);
+    }
+    let in_a_verse = |offset: usize| full.verses.iter().any(|v| v.start <= offset && offset < v.start + v.length);
+    let titles =
+        full.spans.iter().filter(|s| s.attribute == Attribute::Block(ParagraphRole::D) && !in_a_verse(s.start));
+    let mut ranges: Vec<(usize, usize)> = full.verses.iter().map(|v| (v.start, v.start + v.length)).collect();
+    ranges.extend(titles.map(|s| (s.start, s.start + s.length)));
+    ranges.sort_unstable();
+    let verse = |(start, end): (usize, usize)| {
+        let end = end.min(units.len());
+        let mut verse = SearchedVerse { text: String::new(), letters: Vec::new(), start, end };
+        let mut place = start;
+        for letter in char::decode_utf16(units[start.min(end)..end].iter().copied()) {
+            let letter = letter.unwrap_or(char::REPLACEMENT_CHARACTER);
+            if read[place] {
+                verse.letters.push((verse.text.len(), place));
+                verse.text.push(letter);
+            }
+            place += letter.len_utf16();
+        }
+        verse
+    };
+    ranges.into_iter().map(verse).collect()
+}
+
 /// `verse_texts`, the Strong's numbers of markers (`<07225>`) counted with those of words.
 fn verse_texts_with_markers(text: &ScriptureText) -> Vec<VerseText> {
     let mut with_words = text.clone();

@@ -37,12 +37,12 @@ Drawing is not eBiblia's job. It hands each chapter to ScriptureViewer already p
 
 | Crate | Depends on | Owns |
 |---|---|---|
-| `ebversification` | nothing | Versification tables, book names per locale, reading references; Paratext's versifications for USFM Bibles |
-| `ebmodules` | nothing | The conf parser, the module list and facts, the About page, install and remove, USFM Bibles on disk, cipher keys in confs |
+| `ebversification` | nothing | Versification tables, book names per locale, reading references, the chapters a reference names, stepping from chapter to chapter; USFM's books, and the system a USFM Bible is nearest to |
+| `ebmodules` | nothing | The conf parser, the module list and facts, language codes and names, the About page, install and remove, USFM Bibles on disk, cipher keys in confs |
 | `ebsword` | ebmodules, ebversification | Reading module data: decompressing, deciphering, preparing entries, dictionary lookup |
-| `ebfetch` | ebmodules | Repository sources (`InstallMgr.conf`), refreshing, comparing versions, installing; eBible.org's catalogue and downloads; the `Fetch` trait |
+| `ebfetch` | ebmodules | Repository sources (`InstallMgr.conf`), refreshing, comparing versions, installing; eBible.org's catalogue and downloads; the download lists by kind and language; the `Fetch` trait |
 | `ebtext` | ebversification | The parsers (OSIS, GBF, ThML, TEI, plain, USFM) → `ParsedText`; presenting it (`present`); encoding it (§5); the search's words and Strong's numbers; a USFM Bible's files kept compact (books gzipped, a summary) |
-| `ebsearch` | ebtext | Word analysis, the Tantivy schema, building, queries, searching, suggestions |
+| `ebsearch` | ebtext | Word analysis, the Tantivy schema, building, reading what was typed, searching, marking, suggestions |
 | `ebiblia` | all of them | The C ABI, handles, threads, results, the index layout and stamps, the bridge to the app's HTTP, the JNI glue |
 
 Where they meet:
@@ -51,15 +51,18 @@ Where they meet:
   module, and a test checks the two agree.
 - **ebsearch does not read modules.** `ebiblia` reads a chapter with ebsword, parses it with ebtext and hands the verses to
   `IndexBuilder`. USFM Bibles are indexed from their folder (`index_usfm`).
+- **One spelling of a language.** `ebmodules::languages` gives a SWORD conf's code and eBible.org's the same one ("de" for
+  "deu"), so both fall in one group in a list. Its table is IANA's language subtag registry. Names for the reader are the
+  phone's; eBiblia's, in English, are for the languages the phone does not know.
 - **ebfetch installs through ebmodules**, so a module from a repository, a zip or an upload lands on disk the same way.
 
 Above the crates:
 
 - **`Apple/`** (the Swift package `eBiblia`, from the root `Package.swift`): `EbCall` makes a C call and decodes it,
   `EbTable` reads a table in place, `URLSessionFetcher` is the app's HTTP; `EbLibrary`, `EbInstallManager`,
-  `EbVersification` and `EbText.swift` are the API.
+  `EbVersification`, `EbSearch`, `EbLanguage` and `EbText.swift` are the API.
 - **`Android/ebiblia`**: `EbNative` has an `external fun` per C call (its JNI glue is `crates/ebiblia/src/jni.rs`, the
-  `jni` feature); `EbTable`, `EbLibrary`, `EbInstallManager`, `EbVersification` and `EbText.kt` mirror the Swift side.
+  `jni` feature); `EbTable`, `EbLibrary`, `EbInstallManager`, `EbVersification`, `EbSearch`, `EbLanguage` and `EbText.kt` mirror the Swift side.
   **`Android/ebiblia-okhttp`**: `OkHttpFetcher`.
 
 ## 3. How the main operations flow
@@ -82,9 +85,27 @@ A change of option is a new call. A dictionary entry (`eb_library_entry_text`), 
 ### Raw entries and plain text
 
 `eb_library_chapter` gives a chapter's entries in the module's own markup, as SWORD prepares them (a table: verse, text
-start and length, linked flag). It is for tools and tests. Plain text (`strippedText`, `passage`, result rows) goes
+start and length, linked flag). It is for tools and tests. Plain text (`passage`, result rows) goes
 through `ebtext::verse_texts`: the words alone, exactly as the reader shows them. That is not SWORD's stripped text;
 `SWORD-FORMAT.md` §10b lists the differences.
+
+`eb_library_passage` reads a whole reference in the work's own books and gives each verse with its words. The books
+are `ebversification::WorkBook`s: a module's versification's, or a USFM Bible's own chapters and verses with its own names
+for them (`\toc1` to `\toc3`, its codes), which come before SWORD's names and abbreviations (`Bible::work_books`); a USFM code in capitals is its book or none. Where the
+reference is written may be given, for one that names no book first.
+
+### Looking up a word, a dictionary's keys, a reading plan's day
+
+`crates/ebiblia/src/study.rs`, over ebsword's entries:
+
+- `eb_library_lexicon(lib, "strong:H7225", preferred)`: what the token is (a Strong's number, a Robinson, Packard or OSHM
+  code) says which feature a module must declare to explain it (`GreekDef`, `HebrewDef`, `GreekParse`, `HebrewParse`). The
+  preferred modules are looked in, then every other installed one with the feature. The answer says which were looked in, so
+  "no such entry" and "no such module" are told apart.
+- `eb_library_keys` gives keys in the form to be shown ("Aaron" for the stored "AARON"); every call that takes a key
+  finds an entry by that form. `eb_library_key_meaning` reads one entry for the text beside its key.
+- `eb_library_chapters` gives the chapters a reference names in a work's books; `eb_library_reading` those that a reading
+  plan's day links to, in the Bible given.
 
 ### The module list
 
@@ -97,7 +118,7 @@ process or the installer can change the folder safely.
 ```
 eb_installer_open(dir, fetcher)     sources from InstallMgr.conf (or the five defaults)
 eb_installer_refresh(source)        mods.d.tar.gz → the confs, kept under dir, a folder per source
-eb_installer_offered(source, lib)   each offered module against the installed one: new, updated, older, same
+eb_installer_offered(source, lib)   by kind and language, each module against the installed one: new, updated, older, same
 eb_installer_install(module, ...)   refused before fetching if ebsword can't read it
                                     → packages/<Module>.zip, or the folder listing and each file
                                     → ebmodules installs it (older copy replaced, the user's key kept)
@@ -114,9 +135,14 @@ unpacked into the USFM folder with an `ebible.json` record. The first time `ebib
 ```
 eb_library_build_index(lib, "KJV", progress)
    each chapter: ebsword reads → ebtext parses → search_items → IndexBuilder.add_verses → write the stamp
-eb_library_search(lib, "KJV", "faith && love", range)
-   stamp current? → open the index (cached) → query::parse → Tantivy → hits in the module's order → eb_table
+eb_library_search(lib, "KJV", "faith love", how, range)
+   stamp current? → open the index (cached) → query::parse → terms → Tantivy → hits in the module's order → eb_table
+eb_library_search_marks(lib, "KJV", "1Cor", 13, options, "faith love", how)
+   the chapter parsed → query::parse → the same terms looked for in its verses' words → moved to where present puts them
 ```
+
+A search is what the reader typed and the choices they made, never a query the app writes; `ebsearch::query` is the one
+reading of it, so what is marked is what was found.
 
 What a "verse" is in the index: a bridge is one document; a canonical psalm title is its own document, flagged as a
 title; a repeated or linked entry is one document at its first verse. Headings, notes and markers are not indexed.
@@ -205,11 +231,12 @@ The header is the contract; each function's comment there is authoritative. In o
 
 - **Handles.** `eb_library_*` take a library handle; `eb_installer_*` an installer handle holding the app's
   `eb_fetcher` (`fetch`, `size`, `release`). Versification calls need no handle. The locale is passed in each call:
-  there is no process-wide state.
+  there is no process-wide state. A book's name crosses in one form, the one shown ("3 John"), in the locale and in
+  English; SWORD's spelling ("III John") is understood and never given.
 - **Results.** A status (`EB_OK` or a negative `EB_ERR_*`) and an `eb_buffer` the library owns, freed with
-  `eb_buffer_free`. Small results are JSON (camelCase keys). The four bulky ones are an `eb_table` (u32 cells row by row,
-  then the UTF-8 text they point into; columns `EB_CHAPTER_*`, `EB_KEY_*`, `EB_VERSE_*`, `EB_HIT_*`): a chapter, a
-  dictionary's keys, a chapter's verse texts, search hits. The reader's texts are encoded text (§5), the options
+  `eb_buffer_free`. Small results are JSON (camelCase keys). The bulky ones are an `eb_table` (u32 cells row by row,
+  then the UTF-8 text they point into; columns `EB_CHAPTER_*`, `EB_KEY_*`, `EB_VERSE_*`, `EB_HIT_*`, `EB_MARK_*`): a
+  chapter, a dictionary's keys, a chapter's verse texts, search hits, a search's marks. The reader's texts are encoded text (§5), the options
   `EB_OPTION_*` bits. A failure is `{"error", "message"}`, a download's also `swordCode` and `httpStatus`.
 - **Errors.** `EB_ERR_ARGUMENT`, `NOT_FOUND`, `LOCKED`, `WRONG_KEY`, `UNSUPPORTED`, `IO`, `CANCELLED`, `FETCH`,
   `CORRUPT`, `NO_INDEX`, and `PANIC`: every call catches panics, so nothing unwinds into C (the `ship` profile keeps
@@ -259,12 +286,12 @@ crosswire.org and ebible.org the fetch comparisons use (`web/`), and each module
 |---|---|---|---|
 | Reading (`ebsword`) | SWORD 1.9 | `tests/fixtures.rs`: 13 fixture modules and SWORD's reading; with the corpus, `tests/corpus.rs`: every corpus module and SWORD's saved reading | `parity_corpus.sh` |
 | Confs, module list | SWORD 1.9; SwordKit's C layer | `tests/sword.rs` | `parity_library.sh`, `tools/parity_swordkit.sh` |
-| Versification, references | SWORD 1.9; SwordKit's C layer | `tests/sword.rs` | `parity_names.sh`, `parity_refs.sh`, `tools/parity_swordkit.sh` |
+| Versification, references | SWORD 1.9; SwordKit's C layer | `tests/sword.rs`: references, and every book's names in every locale; with the corpus, ebtext's `tests/corpus.rs`: every reference its USFM Bibles make | `parity_names.sh`, `parity_refs.sh`, `tools/parity_swordkit.sh` |
 | Downloads | SwordKit's install manager; the apps' eBible.org code | `tests/installer.rs`, `tests/usfm.rs` | `tools/parity_fetch.sh`, `tools/parity_usfm.sh` (on the corpus's `web/`); weekly `tests/network.rs` |
 | Parsed text (`ebtext`) | its accepted reading (below); SWORD's stripped text | `tests/fixtures.rs`; with the corpus, `tests/corpus.rs`: every corpus module and USFM Bible and its saved reading, and the encoded round trip | `parity_stripped.sh` |
 | The encoded text | ScriptureViewer's decoder | `encoded`'s round trip; ScriptureViewer's decoder tests on the fixtures the library writes | `parity_decoder.sh` (the working copy, or `--tag` the release the apps pin) |
 | Search | SWORD's search without an index | `tests/search.rs` | `parity_search.sh` |
-| C interface | the crates | `tests/ffi.rs`, `tests/header.rs` | |
+| C interface | the crates | `tests/ffi.rs`, `tests/header.rs`; with the corpus, `tests/corpus.rs`: every dictionary's shown keys find their own entries, and every reading plan's days | |
 | Swift, Kotlin | the C interface | | `tools/test_bindings.sh`, `tools/run_android_tests.sh` |
 
 **The parsed text's accepted reading.** No other program parses modules as ebtext does, so its reading of the fixtures
@@ -313,9 +340,9 @@ change to what is there; remake ScriptureViewer's fixtures (`examples/encoded_fi
 `parity_decoder.sh` against its working copy. The apps pin both exactly; before a release, run it with `--tag` for the
 ScriptureViewer release they pin.
 
-**Change the search:** `ebsearch` (`src/analysis.rs`, `src/index.rs`, `src/query.rs`); bump `FORMAT` if the stored
-index changes; run `tests/search.rs` and `parity_search.sh`. The query syntax is what the apps' search sheets write, so
-changing it changes the apps.
+**Change the search:** `ebsearch` (`src/analysis.rs`, `src/index.rs`, `src/query.rs`, `src/marks.rs`); bump `FORMAT` if the stored
+index changes; run `tests/search.rs`, `tests/corpus.rs` and `parity_search.sh`. How a word is matched is in two places that
+must agree: `SearchIndex::query` and `marks::find`.
 
 **Add a dependency:** permissive (MIT, BSD, Zlib, Apache-2.0), preferably pure Rust; record it in the crate's
 `THIRD_PARTY_LICENSES.md`.
