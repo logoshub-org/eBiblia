@@ -8,7 +8,7 @@
 //! platform turns the result into its paragraph styles. Ported from ScriptureViewer 0.6.0's `ScriptureStyleSheet`.
 
 use crate::json::{JsonError, Object};
-use crate::model::{Attribute, ParagraphRole, ScriptureText};
+use crate::model::{Attribute, ParagraphRole, ScriptureText, Span};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 
@@ -156,9 +156,15 @@ impl StyleSheet {
     /// (only the line end between them) have one gap, the larger of the first's space below and the second's above,
     /// carried below the first; none when they have the same role.
     pub fn resolve_blocks(&self, text: &ScriptureText) -> Vec<ResolvedBlock> {
+        self.resolve_block_spans(&text.spans)
+    }
+
+    /// `resolve_blocks` over a text's spans, or its paragraph spans alone (`encoded::block_spans`, which reads no more of
+    /// the bytes than these): the other spans are passed over.
+    pub fn resolve_block_spans(&self, spans: &[Span]) -> Vec<ResolvedBlock> {
         let mut out: Vec<ResolvedBlock> = Vec::new();
         let mut previous_end: Option<usize> = None;
-        for span in &text.spans {
+        for span in spans {
             let Attribute::Block(role) = span.attribute else { continue };
             let style = self.block(role);
             let mut block = ResolvedBlock {

@@ -28,7 +28,8 @@ data (`tools/gen_unicode.swift`), so a character is classed as ScriptureViewer c
 - **`entry_text`**, **`quoted_verse`**: a dictionary's entry as the study pages show it; one verse quoted on its own.
 - **`verse_texts`**, **`search_items`**: a chapter's verses as words and Strong's numbers, for the index and result
   rows. A canonical psalm title is its own item; a repeated or linked entry is one item, at its first verse.
-- **`encoded`**: a `ScriptureText` as bytes, version 2, and a decoder for the tests.
+- **`encoded`**: a `ScriptureText` as bytes, version 2; `decode`, the whole text read back; `block_spans`, the
+  paragraph spans alone, read in place, for a chapter's paragraphs each time it is shown.
 - **`dump`**: the model a line per item, for the checks.
 
 The text's rules, each a method or a function over a `ScriptureText` (offsets are UTF-16 units):
@@ -43,7 +44,7 @@ The text's rules, each a method or a function over a `ScriptureText` (offsets ar
 - **`to_json`**, **`from_json`** (`json`): the text as JSON, the form a provider that does not write encoded text
   gives.
 - **`StyleSheet`** (`style`): each role's look and the raised runs', the classic sheet, `block` for a role,
-  `resolve_blocks` for a chapter's paragraphs, the sheet as JSON.
+  `resolve_blocks` for a chapter's paragraphs (`resolve_block_spans` over its paragraph spans alone), the sheet as JSON.
 - **`prepending_heading`**, **`verse_range_containing`**, **`reference`**, **`anchor`**, and **`DetailContent::combined`**
   (`detail`): a heading above an entry, a verse's range, a word's durable name, a detail pane's sections as one text.
 
@@ -135,7 +136,7 @@ Locally:
 | `src/model.rs` | The model: `ScriptureText`, spans, verses, words, notes, gates, `ParsedText`; Strong's and morphology |
 | `src/present.rs` | `ParsedText::present`, `Presentation`, `Presentation::for_options` |
 | `src/transforms.rs` | Greek accents, Hebrew points and cantillation taken out |
-| `src/encoded.rs` | Encoded text: the encoder, and a decoder for the tests |
+| `src/encoded.rs` | Encoded text: the encoder, the decoder, and the paragraph spans read alone |
 | `src/markup.rs`, `src/builder.rs` | The tokenizer (OSIS, ThML, TEI); the shared builder |
 | `src/osis.rs`, `src/gbf.rs`, `src/thml.rs`, `src/tei.rs`, `src/plain.rs`, `src/usfm.rs` | The formats |
 | `src/usfm_files.rs` | A USFM Bible's files: plain or gzipped books, the summary, compacting a folder |

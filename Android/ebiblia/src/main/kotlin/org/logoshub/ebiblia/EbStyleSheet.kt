@@ -3,7 +3,6 @@
 
 package org.logoshub.ebiblia
 
-import org.json.JSONArray
 import org.json.JSONObject
 
 // How each part of a text looks, in neutral units (em, multiples, roles by name): plain values with no fonts, colours or
@@ -74,18 +73,26 @@ data class EbStyleSheet(
      *  larger of the first's space below and the second's above, carried below the first; none when they have the same role. */
     fun resolveBlocks(text: EbScriptureText): List<EbResolvedBlock> {
         val bytes = text.bytes ?: return emptyList()
-        val answer = try {
-            EbNative.textBlocks(bytes, json()).json() as? JSONArray
+        val table = try {
+            EbTable(EbNative.textBlocks(bytes, blocksArgument))
         } catch (e: EbException) {
-            null
+            return emptyList()
         }
-        return answer.objects().mapNotNull { o ->
-            EbParagraphRole.named(o.getString("role"))?.let { role ->
-                EbResolvedBlock(o.getInt("start"), o.getInt("length"), role, Block.of(o.getJSONObject("style")),
-                    o.getDouble("spaceBefore"), o.getDouble("spaceAfter"))
+        // a double is two cells, its bits, the low 32 first
+        fun double(row: Int, column: Int): Double = Double.fromBits(
+            (table.cell(row, column).toLong() and 0xFFFF_FFFFL) or (table.cell(row, column + 1).toLong() shl 32))
+        // the role's rules are this sheet's: the library resolved with it, or with the classic sheet, whose blocks it has
+        return (0 until table.rows).mapNotNull { row ->
+            EbParagraphRole.named(table.string(row, Eb.BLOCK_ROLE))?.let { role ->
+                EbResolvedBlock(table.cell(row, Eb.BLOCK_START), table.cell(row, Eb.BLOCK_LENGTH), role, block(role),
+                    double(row, Eb.BLOCK_SPACE_BEFORE), double(row, Eb.BLOCK_SPACE_AFTER))
             }
         }
     }
+
+    /** What [resolveBlocks] sends the library, worked out once for the sheet: nothing when its blocks are the classic sheet's
+     *  (the library then uses its own, with no JSON made or read; the resolution reads only the blocks), else its JSON. */
+    private val blocksArgument: String? by lazy { if (blocks == classic.blocks) null else json() }
 
     /** The sheet as JSON, the form [fromJson] reads: roles keyed by their names. */
     fun json(): String = JSONObject().apply {

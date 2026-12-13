@@ -129,12 +129,35 @@ public struct EbStyleSheet: Equatable, Sendable, Codable {
 	/// The text's paragraphs with this sheet's rules, in order. Two paragraphs one directly after the other have one gap, the
 	/// larger of the first's space below and the second's above, carried below the first; none when they have the same role.
 	public func resolveBlocks(in text: EbScriptureText) -> [EbResolvedBlock] {
-		guard let sheet = try? JSONEncoder().encode(self), let bytes = try? text.encoded() else { return [] }
-		let json = String(decoding: sheet, as: UTF8.self)
-		let answer = try? bytes.withUnsafeBytes { raw in
-			try EbCall.json { eb_text_blocks(raw.bindMemory(to: UInt8.self).baseAddress, raw.count, json, $0) }
+		guard let bytes = try? text.encoded() else { return [] }
+		// Nothing when the blocks are the classic sheet's: the library then uses its own, with no JSON made or read (the
+		// resolution reads only the blocks).
+		let json: String?
+		if blocks == EbStyleSheet.classic.blocks {
+			json = nil
+		} else {
+			guard let sheet = try? JSONEncoder().encode(self) else { return [] }
+			json = String(decoding: sheet, as: UTF8.self)
 		}
-		return answer.flatMap { try? JSONDecoder().decode([EbResolvedBlock].self, from: $0) } ?? []
+		guard let table = try? bytes.withUnsafeBytes({ raw in
+			try EbCall.table { out in
+				let base = raw.bindMemory(to: UInt8.self).baseAddress
+				guard let json else { return eb_text_blocks(base, raw.count, nil, out) }
+				return json.withCString { eb_text_blocks(base, raw.count, $0, out) }
+			}
+		}) else { return [] }
+		// a double is two cells, its bits, the low 32 first
+		func double(_ row: Int, _ column: Int32) -> Double {
+			Double(bitPattern: UInt64(table.cell(row, column)) | UInt64(table.cell(row, column + 1)) << 32)
+		}
+		// the role's rules are this sheet's: the library resolved with it, or with the classic sheet, whose blocks it has
+		return (0..<table.rows).compactMap { row in
+			EbParagraphRole.named(table.string(row, EB_BLOCK_ROLE)).map { role in
+				EbResolvedBlock(start: table.cell(row, EB_BLOCK_START), length: table.cell(row, EB_BLOCK_LENGTH), role: role,
+				                style: block(for: role), spaceBefore: double(row, EB_BLOCK_SPACE_BEFORE),
+				                spaceAfter: double(row, EB_BLOCK_SPACE_AFTER))
+			}
+		}
 	}
 
 	// MARK: JSON: roles keyed by their names

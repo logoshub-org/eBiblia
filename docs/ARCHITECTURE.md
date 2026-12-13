@@ -253,8 +253,9 @@ The header is the contract; each function's comment there is authoritative. In o
   English; SWORD's spelling ("III John") is understood and never given.
 - **Results.** A status (`EB_OK` or a negative `EB_ERR_*`) and an `eb_buffer` the library owns, freed with
   `eb_buffer_free`. Small results are JSON (camelCase keys). The bulky ones are an `eb_table` (u32 cells row by row,
-  then the UTF-8 text they point into; columns `EB_CHAPTER_*`, `EB_KEY_*`, `EB_VERSE_*`, `EB_HIT_*`, `EB_MARK_*`): a
-  chapter, a dictionary's keys, a chapter's verse texts, search hits, a search's marks. The reader's texts are encoded text (§5), the options
+  then the UTF-8 text they point into; columns `EB_CHAPTER_*`, `EB_KEY_*`, `EB_VERSE_*`, `EB_HIT_*`, `EB_MARK_*`,
+  `EB_BLOCK_*`): a chapter, a dictionary's keys, a chapter's verse texts, search hits, a search's marks, and a text's
+  paragraphs with a style sheet's rules, which is asked each time a text is shown (a double is two cells, its bits). The reader's texts are encoded text (§5), the options
   `EB_OPTION_*` bits; so are a text made from JSON, one with a heading put above and a detail pane's sections made one. A failure is `{"error", "message"}`, a download's also `swordCode` and `httpStatus`.
 - **The text's rules.** `eb_text_*` take a text's encoded bytes as a pointer and a length (a detail pane's sections, an
   array of each) and read them with `encoded::decode`; they keep nothing, so there is no handle to free and any thread

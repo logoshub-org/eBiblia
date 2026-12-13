@@ -492,26 +492,44 @@ fn the_texts_rules_over_its_bytes() {
         // the blocks with the classic sheet, given or not, and with a sheet changed
         let classic = ok(|out| unsafe { eb_style_sheet_classic(out) });
         assert_eq!(StyleSheet::from_json(&classic.to_string()).unwrap(), StyleSheet::classic());
-        let blocks = |sheet: &StyleSheet| {
-            let resolved: Vec<Value> = sheet
+        // (start, length, role, space before, space after), as resolve_blocks gives them and as the table does
+        let blocks = |sheet: &StyleSheet| -> Vec<(u32, u32, String, f64, f64)> {
+            sheet
                 .resolve_blocks(&text)
                 .iter()
-                .map(|b| {
-                    json!({"start": b.start, "length": b.length, "role": b.role.name(),
-                           "style": ebtext::style::block_json(&b.style), "spaceBefore": b.space_before,
-                           "spaceAfter": b.space_after})
+                .map(|b| (b.start as u32, b.length as u32, b.role.name().to_string(), b.space_before, b.space_after))
+                .collect()
+        };
+        let rows = |rows: Rows| -> Vec<(u32, u32, String, f64, f64)> {
+            assert_eq!(rows.columns, EB_BLOCK_COLUMNS as usize);
+            let double = |r: usize, column: u32| {
+                f64::from_bits(rows.cell(r, column) as u64 | ((rows.cell(r, column + 1) as u64) << 32))
+            };
+            (0..rows.len())
+                .map(|r| {
+                    (
+                        rows.cell(r, EB_BLOCK_START),
+                        rows.cell(r, EB_BLOCK_LENGTH),
+                        rows.string(r, EB_BLOCK_ROLE),
+                        double(r, EB_BLOCK_SPACE_BEFORE),
+                        double(r, EB_BLOCK_SPACE_AFTER),
+                    )
                 })
-                .collect();
-            json!(resolved)
+                .collect()
         };
         let expected = blocks(&StyleSheet::classic());
-        assert!(!expected.as_array().unwrap().is_empty());
-        assert_eq!(ok(|out| unsafe { eb_text_blocks(p, n, null(), out) }), expected);
-        assert_eq!(ok(|out| unsafe { eb_text_blocks(p, n, c(&classic.to_string()).as_ptr(), out) }), expected);
+        assert!(!expected.is_empty());
+        assert!(expected.iter().any(|b| b.3 != 0.0 && b.3.fract() != 0.0), "a space that is not a whole number");
+        assert_eq!(rows(table(|out| unsafe { eb_text_blocks(p, n, null(), out) })), expected);
+        assert_eq!(rows(table(|out| unsafe { eb_text_blocks(p, n, c(&classic.to_string()).as_ptr(), out) })), expected);
         let mut changed = StyleSheet::classic();
         changed.blocks.clear();
-        assert_eq!(ok(|out| unsafe { eb_text_blocks(p, n, c(&changed.to_json()).as_ptr(), out) }), blocks(&changed));
+        assert_eq!(
+            rows(table(|out| unsafe { eb_text_blocks(p, n, c(&changed.to_json()).as_ptr(), out) })),
+            blocks(&changed)
+        );
         fails(EB_ERR_ARGUMENT, |out| unsafe { eb_text_blocks(p, n, c("{}").as_ptr(), out) });
+        fails(EB_ERR_ARGUMENT, |out| unsafe { eb_text_blocks(b"not encoded text".as_ptr(), 16, null(), out) });
 
         // the problems, the JSON, a heading put above
         assert_eq!(ok(|out| unsafe { eb_text_problems(p, n, out) }), json!(text.validation_problems()));

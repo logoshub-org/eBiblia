@@ -34,7 +34,7 @@ crates. The header, `include/ebiblia.h`, is the contract; each function's commen
 How it is shaped:
 
 - **Results** are JSON, or an `eb_table` for the bulky ones (a chapter, a dictionary's keys, a chapter's verses, search
-  hits and marks: u32 cells and the UTF-8 text they point into, read in place), in an `eb_buffer` the library owns, freed with
+  hits and marks, a text's paragraphs with a style sheet's rules: u32 cells and the UTF-8 text they point into, read in place), in an `eb_buffer` the library owns, freed with
   `eb_buffer_free`. A status: `EB_OK`, or a negative `EB_ERR_*` with `{"error", "message"}`.
 - **Threads**: a handle may be used from any thread, by several at once. Each open module has its own lock; installing,
   removing and changing a key use a library of their own; building an index has its own reader. None holds reading up.

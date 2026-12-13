@@ -79,6 +79,25 @@ final class EbScriptureTextTests: XCTestCase {
 		                                    "divineName"]), "\(kinds.sorted())")
 	}
 
+	func testTheTextIsReadUnitForUnit() throws {
+		// encoded text with only TEXT: a BOM, a lone surrogate, a character beyond the BMP
+		func encoded(_ units: [UInt16]) -> Data {
+			var bytes = Data()
+			func u16(_ v: UInt16) { bytes.append(contentsOf: [UInt8(v & 0xFF), UInt8(v >> 8)]) }
+			func u32(_ v: Int) { u16(UInt16(v & 0xFFFF)); u16(UInt16(v >> 16)) }
+			bytes.append(contentsOf: Array("EBTX".utf8))
+			u16(2); u16(0); u32(1); u32(0)
+			u32(1); u32(32); u32(2 * units.count); u32(0)
+			units.forEach(u16)
+			return bytes
+		}
+		let text = try EbScriptureText(encoded: encoded([0xFEFF, 0x41, 0xD800, 0x42, 0xD83D, 0xDE00]))
+		XCTAssertEqual(Array(text.text.utf16), [0xFEFF, 0x41, 0xFFFD, 0x42, 0xD83D, 0xDE00])
+		XCTAssertEqual(text.text, "\u{FEFF}A\u{FFFD}B😀")
+		XCTAssertEqual(text.substring(utf16Start: 4, length: 2), "😀")
+		XCTAssertEqual(try EbScriptureText(encoded: encoded([])).text, "")
+	}
+
 	func testTheReaderRefusesWhatIsNotEncodedText() throws {
 		XCTAssertThrowsError(try EbScriptureText(encoded: Data("not encoded text at all".utf8)))
 		let bytes = try john3().encoded()
@@ -193,5 +212,14 @@ final class EbScriptureTextTests: XCTestCase {
 		mine.blocks[role] = EbStyleSheet.Block(sizeScale: 2, bold: true, spaceBefore: 1)
 		XCTAssertEqual(mine.resolveBlocks(in: text)[0].style.sizeScale, 2)
 		XCTAssertEqual(mine.resolveBlocks(in: text)[0].spaceBefore, 1)
+		// the classic blocks are not sent (the library's own are used): the same as when they are, here through a role the
+		// chapter does not have
+		let unused = try XCTUnwrap(EbParagraphRole.allCases.first { r in !blocks.contains { $0.role == r } })
+		var sent = classic
+		sent.blocks[unused] = EbStyleSheet.Block(sizeScale: 3)
+		XCTAssertEqual(sent.resolveBlocks(in: text), blocks)
+		var taller = classic
+		taller.lineHeight = 2
+		XCTAssertEqual(taller.resolveBlocks(in: text), blocks)
 	}
 }

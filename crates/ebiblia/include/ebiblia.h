@@ -14,7 +14,7 @@
 //   -9 no transport, -10 anything else) and "httpStatus". The buffer is the library's: free it with eb_buffer_free,
 //   whatever the status. A result is JSON (UTF-8, no zero byte at the end; keys camelCase; a missing value null), but
 //   for the bulky calls (eb_library_chapter, eb_library_keys, eb_library_verse_texts, eb_library_search,
-//   eb_library_search_marks), whose result is an eb_table: numbers and text laid out flat, read in place without parsing.
+//   eb_library_search_marks) and eb_text_blocks, asked each time a text is shown, whose result is an eb_table: numbers and text laid out flat, read in place without parsing.
 // - Handles (eb_library, eb_installer, eb_bookmarks) may be used from any thread, by several at once. Long calls (installing,
 //   building an index, refreshing a source) run on the calling thread, so call them off the main thread; they do not
 //   hold the library up, so reading goes on meanwhile. A handle must not be closed while a call on it runs.
@@ -78,7 +78,7 @@ void eb_buffer_free(eb_buffer *buffer);
 /// A bulky result, laid out flat in its buffer: this header, then `rows * columns` uint32_t cells, row by row, then the
 /// UTF-8 text the string cells point into. A string is two cells: its start in the text and its length in bytes (no zero
 /// byte after it). Little-endian (as every platform eBiblia is built for). Each call names its columns (EB_CHAPTER_*,
-/// EB_KEY_*, EB_VERSE_*, EB_HIT_*).
+/// EB_KEY_*, EB_VERSE_*, EB_HIT_*, EB_MARK_*, EB_BLOCK_*).
 typedef struct eb_table {
 	uint32_t rows;
 	uint32_t columns;
@@ -340,10 +340,18 @@ int32_t eb_text_copied_verse(const uint8_t *bytes, size_t len, uint32_t verse, e
 int32_t eb_text_highlights(const uint8_t *bytes, size_t len, const char *highlights, eb_buffer *out);
 
 /// The text's paragraphs with a style sheet's rules (`sheet` as eb_style_sheet_classic gives it, or null for that
-/// sheet): [{"start", "length", "role" (its name, "q1"), "style" (the role's rules, as in the sheet), "spaceBefore",
-/// "spaceAfter"}], in order. Two paragraphs one directly after the other have one gap, the larger of the first's space
-/// below and the second's above, carried below the first; none when they have the same role.
+/// sheet): an eb_table (EB_BLOCK_*), in order. A role's rules are the sheet's for that role (a role it does not name has
+/// the plain rules); the spaces are after the rules for paragraphs that follow one another: two paragraphs one directly
+/// after the other have one gap, the larger of the first's space below and the second's above, carried below the first;
+/// none when they have the same role. Only the paragraphs are read of the text, as this is asked each time it is shown.
 int32_t eb_text_blocks(const uint8_t *bytes, size_t len, const char *sheet, eb_buffer *out);
+
+#define EB_BLOCK_START 0           // the paragraph's start (UTF-16)
+#define EB_BLOCK_LENGTH 1          // and its length
+#define EB_BLOCK_ROLE 2            // its role's name, "q1" (start, length)
+#define EB_BLOCK_SPACE_BEFORE 4    // the space above it in em: a double's IEEE 754 bits (low 32, high 32)
+#define EB_BLOCK_SPACE_AFTER 6     // the space below it in em, the same
+#define EB_BLOCK_COLUMNS 8
 
 /// What in the text breaks the model's rules (crates/ebtext/src/validation.rs), for a provider to check what it makes:
 /// [string], a line each, the first 100 at most; empty when it keeps them all.

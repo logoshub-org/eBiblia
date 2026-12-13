@@ -210,5 +210,11 @@ class EbScriptureTextTest {
         val mine = classic.copy(blocks = classic.blocks + (role to EbStyleSheet.Block(sizeScale = 2.0, bold = true, spaceBefore = 1.0)))
         assertEquals(2.0, mine.resolveBlocks(text)[0].style.sizeScale, 0.0)
         assertEquals(1.0, mine.resolveBlocks(text)[0].spaceBefore, 0.0)
+        // the classic blocks are not sent (the library's own are used): the same as when they are, here through a role the
+        // chapter does not have
+        val unused = EbParagraphRole.entries.first { r -> blocks.none { it.role == r } }
+        val sent = classic.copy(blocks = classic.blocks + (unused to EbStyleSheet.Block(sizeScale = 3.0)))
+        assertEquals(blocks, sent.resolveBlocks(text))
+        assertEquals(blocks, classic.copy(lineHeight = 2.0).resolveBlocks(text))
     }
 }

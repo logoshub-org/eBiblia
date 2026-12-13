@@ -383,10 +383,9 @@ impl Reader<'_> {
     }
 }
 
-/// The encoded bytes read back into the model.
-pub fn decode(bytes: &[u8]) -> Result<ScriptureText, DecodeError> {
-    let r = Reader { bytes };
-    if bytes.get(0..4) != Some(&MAGIC[..]) {
+/// The header checked, and each section's offset and length by its id.
+fn sections(r: &Reader) -> Result<HashMap<u32, (usize, usize)>, DecodeError> {
+    if r.bytes.get(0..4) != Some(&MAGIC[..]) {
         return Err(DecodeError::NotEncodedText);
     }
     let version = r.u16(4)?;
@@ -398,11 +397,57 @@ pub fn decode(bytes: &[u8]) -> Result<ScriptureText, DecodeError> {
     for i in 0..count {
         let at = 16 + 12 * i;
         let (id, offset, length) = (r.u32(at)?, r.u32(at + 4)? as usize, r.u32(at + 8)? as usize);
-        if offset + length > bytes.len() {
+        if offset + length > r.bytes.len() {
             return Err(DecodeError::Corrupt("a section past the end"));
         }
         sections.insert(id, (offset, length));
     }
+    Ok(sections)
+}
+
+/// The paragraph spans alone (`Attribute::Block`, in their order), read in place: the header, SPANS and the strings
+/// the paragraphs' roles name, nothing else. What a style sheet's paragraphs need (`StyleSheet::resolve_block_spans`),
+/// without reading the text, its other spans, verses, notes and words. For bytes `decode` reads, the same as its spans
+/// with the others left out; the sections not read are not checked.
+pub fn block_spans(bytes: &[u8]) -> Result<Vec<Span>, DecodeError> {
+    let r = Reader { bytes };
+    let sections = sections(&r)?;
+    let Some(&(at, _)) = sections.get(&section::SPANS) else { return Ok(Vec::new()) };
+    let strings = sections.get(&section::STRINGS).map(|&(o, _)| o);
+    let role = |i: u32| -> Result<Option<ParagraphRole>, DecodeError> {
+        let at = strings.ok_or(DecodeError::Corrupt("no such string"))?;
+        let (n, i) = (r.u32(at)? as usize, i as usize);
+        if i >= n {
+            return Err(DecodeError::Corrupt("no such string"));
+        }
+        let blob = at + 4 + 4 * (n + 1);
+        let (a, b) = (r.u32(at + 4 + 4 * i)? as usize, r.u32(at + 8 + 4 * i)? as usize);
+        let s = bytes.get(blob + a..blob + b).ok_or(DecodeError::Corrupt("a string past the end"))?;
+        let name = std::str::from_utf8(s).map_err(|_| DecodeError::Corrupt("a string not UTF-8"))?;
+        Ok(ParagraphRole::from_name(name))
+    };
+    let n = r.u32(at)? as usize;
+    let (starts, lengths, values, kinds) = (at + 4, at + 4 + 4 * n, at + 4 + 8 * n, at + 4 + 12 * n);
+    let mut spans = Vec::new();
+    for i in 0..n {
+        if r.u16(kinds + 2 * i)? != span_kind::BLOCK {
+            continue;
+        }
+        // a role this reader does not know: an ordinary paragraph, as in `decode`
+        let Some(role) = role(r.u32(values + 4 * i)?)? else { continue };
+        spans.push(Span {
+            start: r.u32(starts + 4 * i)? as usize,
+            length: r.u32(lengths + 4 * i)? as usize,
+            attribute: Attribute::Block(role),
+        });
+    }
+    Ok(spans)
+}
+
+/// The encoded bytes read back into the model.
+pub fn decode(bytes: &[u8]) -> Result<ScriptureText, DecodeError> {
+    let r = Reader { bytes };
+    let sections = sections(&r)?;
     let start = |id: u32| sections.get(&id).map(|&(o, _)| o);
 
     // STRINGS

@@ -42,9 +42,9 @@ public struct EbScriptureText: Equatable, Sendable {
 	            identity: EbPassageIdentity? = nil) {
 		self.text = text
 		self.spans = Self.ordered(spans)
-		self.verses = Self.inStartOrder(verses, start: \.start)
+		self.verses = Self.inStartOrder(verses) { $0.start }
 		self.notes = notes
-		self.words = Self.inStartOrder(words, start: \.start)
+		self.words = Self.inStartOrder(words) { $0.start }
 		self.identity = identity
 		self.carrier = EbTextCarrier()
 	}
@@ -238,12 +238,14 @@ public struct EbScriptureText: Equatable, Sendable {
 	}
 
 	/// Items in start order, the order given where two start together.
-	static func inStartOrder<T>(_ items: [T], start: KeyPath<T, Int>) -> [T] {
+	/// `start` is a function, not a key path: a key path is read through the runtime, which made this check of a chapter's
+	/// words take about 60 times as long.
+	static func inStartOrder<T>(_ items: [T], start: (T) -> Int) -> [T] {
 		var index = 1
 		while index < items.count {
-			if items[index][keyPath: start] < items[index - 1][keyPath: start] {
+			if start(items[index]) < start(items[index - 1]) {
 				return items.enumerated().sorted { a, b in
-					let x = a.element[keyPath: start], y = b.element[keyPath: start]
+					let x = start(a.element), y = start(b.element)
 					return x != y ? x < y : a.offset < b.offset
 				}.map(\.element)
 			}

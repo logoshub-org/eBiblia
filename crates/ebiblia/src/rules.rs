@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use std::ffi::c_char;
 
 use crate::text::Encoded;
-use crate::{answer, json_arg, optional_text, text, EbBuffer, Failure, Payload};
+use crate::{answer, json_arg, optional_text, text, EbBuffer, Failure, Payload, Table};
 
 /// A JSON result that is a string of JSON already (the text's, the sheet's).
 struct RawJson(String);
@@ -148,7 +148,23 @@ pub unsafe extern "C" fn eb_text_highlights(
     })
 }
 
-/// The text's paragraphs with a style sheet's rules.
+/// `eb_text_blocks`' columns: a paragraph's start and length (UTF-16), its role's name (a string: start and length), and
+/// the space above and below it in em, each a double as two cells (its IEEE 754 bits, the low 32 first).
+pub const EB_BLOCK_START: u32 = 0;
+pub const EB_BLOCK_LENGTH: u32 = 1;
+pub const EB_BLOCK_ROLE: u32 = 2;
+pub const EB_BLOCK_SPACE_BEFORE: u32 = 4;
+pub const EB_BLOCK_SPACE_AFTER: u32 = 6;
+pub const EB_BLOCK_COLUMNS: u32 = 8;
+
+/// A double as two cells: its bits, the low 32 first.
+fn double_cells(value: f64) -> [u32; 2] {
+    let bits = value.to_bits();
+    [bits as u32, (bits >> 32) as u32]
+}
+
+/// The text's paragraphs with a style sheet's rules: a table (`EB_BLOCK_*`). Only the paragraph spans are read
+/// (`encoded::block_spans`), not the whole text, since this is asked each time a text is shown.
 ///
 /// # Safety
 /// `bytes` points to `len` bytes; `sheet` is a C string or null; `out` is valid.
@@ -159,17 +175,18 @@ pub unsafe extern "C" fn eb_text_blocks(bytes: *const u8, len: usize, sheet: *co
             Some(json) => StyleSheet::from_json(json).map_err(|e| Failure::argument(e.to_string()))?,
             None => StyleSheet::classic(),
         };
-        let blocks = sheet.resolve_blocks(&read(bytes, len)?);
-        Ok(Value::Array(
-            blocks
-                .iter()
-                .map(|b| {
-                    json!({"start": b.start, "length": b.length, "role": b.role.name(),
-                           "style": ebtext::style::block_json(&b.style),
-                           "spaceBefore": b.space_before, "spaceAfter": b.space_after})
-                })
-                .collect(),
-        ))
+        if bytes.is_null() {
+            return Err(Failure::argument("no text"));
+        }
+        let spans = encoded::block_spans(std::slice::from_raw_parts(bytes, len))
+            .map_err(|e| Failure::argument(format!("the text does not read: {e:?}")))?;
+        let mut table = Table::new(EB_BLOCK_COLUMNS as usize);
+        for b in sheet.resolve_block_spans(&spans) {
+            let role = table.text(b.role.name());
+            let (before, after) = (double_cells(b.space_before), double_cells(b.space_after));
+            table.row(&[b.start as u32, b.length as u32, role[0], role[1], before[0], before[1], after[0], after[1]]);
+        }
+        Ok(table)
     })
 }
 

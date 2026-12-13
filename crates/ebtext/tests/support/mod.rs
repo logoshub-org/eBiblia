@@ -67,10 +67,15 @@ fn parse_entry(raw: &str, module: &str, facts: ModuleFacts) -> (ParsedText, Pres
     }
 }
 
-/// `parsed` presented for `options`, checked to come back the same through the encoded layout (`encoded`).
+/// `parsed` presented for `options`, checked to come back the same through the encoded layout (`encoded`), and its
+/// paragraph spans read alone (`encoded::block_spans`) to be the text's.
 pub fn presented(parsed: &ParsedText, options: &Presentation) -> ScriptureText {
     let text = parsed.present(options);
-    assert_eq!(encoded::decode(&encoded::encode(&text)).as_ref(), Ok(&text), "the encoded text read back");
+    let bytes = encoded::encode(&text);
+    assert_eq!(encoded::decode(&bytes).as_ref(), Ok(&text), "the encoded text read back");
+    let blocks: Vec<_> =
+        text.spans.iter().filter(|s| matches!(s.attribute, ebtext::Attribute::Block(_))).cloned().collect();
+    assert_eq!(encoded::block_spans(&bytes), Ok(blocks), "the paragraph spans read alone");
     text
 }
 

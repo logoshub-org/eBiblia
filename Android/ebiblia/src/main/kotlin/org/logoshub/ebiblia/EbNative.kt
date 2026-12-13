@@ -9,7 +9,7 @@ import java.nio.ByteOrder
 /**
  * eBiblia's C interface (`crates/ebiblia/include/ebiblia.h`) for Kotlin: a native method per call, with the same
  * arguments (handles are Longs, a String? may be null) and the call's result as bytes: JSON (UTF-8), or for the four bulky
- * calls ([libraryChapter], [libraryKeys], [libraryVerseTexts], [librarySearch], [librarySearchMarks]) a table, read with [EbTable]. A failure
+ * calls ([libraryChapter], [libraryKeys], [libraryVerseTexts], [librarySearch], [librarySearchMarks], [textBlocks]) a table, read with [EbTable]. A failure
  * throws [EbException] with the status and the error's JSON. What each call gives is in the header. The typed API is built
  * on this; use that.
  *
@@ -223,6 +223,15 @@ object Eb {
     const val MARK_START = 0
     const val MARK_LENGTH = 1
     const val MARK_COLUMNS = 2
+
+    /** [EbNative.textBlocks]': a paragraph's start and length, its role's name (a string), and the space above and below it
+     *  in em, each a double as two cells (its bits, the low 32 first). */
+    const val BLOCK_START = 0
+    const val BLOCK_LENGTH = 1
+    const val BLOCK_ROLE = 2
+    const val BLOCK_SPACE_BEFORE = 4
+    const val BLOCK_SPACE_AFTER = 6
+    const val BLOCK_COLUMNS = 8
 }
 
 /**
