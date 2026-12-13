@@ -1,62 +1,39 @@
 # eBiblia
 
-A Rust library for listing, downloading, reading and searching Bibles and study modules: SWORD modules from
-CrossWire-style repositories and USFM Bibles from eBible.org. It has a C interface and Swift and Kotlin APIs, and is
-the library PocketSword (iOS and Android) is built on. It parses each chapter for the reader and hands it to
+A Rust library for listing, downloading, reading and searching Bibles and study modules: SWORD modules from CrossWire-style repositories and USFM Bibles from eBible.org. It has a C interface and Swift and Kotlin APIs, and is the library PocketSword (iOS and Android) is built on. It parses each chapter for the reader and hands it to
 ScriptureViewer as encoded text to draw.
 
 ## Status
 
-Version 0.6.0 (the `ebiblia` crate's `Cargo.toml` holds the number). It reads SWORD Bibles, commentaries, dictionaries and
-devotionals, and eBible.org's USFM Bibles; it lists, downloads and installs them; it parses and presents text for the
-reader; it has the study look-ups, reading plans, references, and a search index for each work. General books (RawGenBook)
-are refused at install. There is one set of versifications, SWORD's 18 systems, and no verse is converted between them. The
-API may still change where that makes it more logical. What is left to do is in `planning/PLAN.md`.
+Version 0.6.0 (the `ebiblia` crate's `Cargo.toml` holds the number). It reads SWORD Bibles, commentaries, dictionaries and devotionals, and eBible.org's USFM Bibles; it lists, downloads and installs them; it parses and presents text for the reader; it has the study look-ups, reading plans, references, and a search index for each work. General books (RawGenBook) are refused at install. There is one set of versifications, SWORD's 18 systems, and no verse is converted between them. The API may still change where that makes it more logical. What is left to do is in `planning/PLAN.md`.
 
 ## Read first
 
-1. `docs/ARCHITECTURE.md`: the crates and their boundaries, how the main operations flow, what is on the device, the
-   encoded text, the C contract, the invariants, how each layer is checked, and how to make common changes.
+1. `docs/ARCHITECTURE.md`: the crates and their boundaries, how the main operations flow, what is on the device, the encoded text, the C contract, the invariants, how each layer is checked, and how to make common changes.
 2. The `README.md` of the crate you are working in.
-3. As needed: `docs/SWORD-FORMAT.md` (SWORD modules as read; each SWORD edge behaviour marked **Quirk**) and
-   `docs/API.md` (the Swift and Kotlin API).
+3. As needed: `docs/SWORD-FORMAT.md` (SWORD modules as read; each SWORD edge behaviour marked **Quirk**) and `docs/API.md` (the Swift and Kotlin API).
 
 ## Keeping the docs current
 
 - A change to how a module is read changes `docs/SWORD-FORMAT.md` in the same change.
-- A change to a boundary, a data flow, an invariant, the on-device layout, the encoded text or the C contract changes
-  `docs/ARCHITECTURE.md` in the same change.
+- A change to a boundary, a data flow, an invariant, the on-device layout, the encoded text or the C contract changes `docs/ARCHITECTURE.md` in the same change.
 - A change to the Swift or Kotlin API changes `docs/API.md`.
 - A change to what is indexed bumps `ebsearch::FORMAT`, so existing indexes are rebuilt.
-- The docs describe the library as it is. Plans, status and history are in `planning/` (`PLAN.md`, `DECISIONS.md` with
-  E1 onwards, `history/`), which is local only: `.git/info/exclude` keeps it out of git, and it is never committed.
-  A new decision gets an E-number in `planning/DECISIONS.md`; what is left to do goes in `planning/PLAN.md`, and an item
-  is removed when it is done.
+- The docs describe the library as it is. Plans, status and history are in `planning/` (`PLAN.md`, `DECISIONS.md` with E1 onwards, `history/`), which is local only: `.git/info/exclude` keeps it out of git, and it is never committed. A new decision gets an E-number in `planning/DECISIONS.md`; what is left to do goes in `planning/PLAN.md`, and an item is removed when it is done.
 
 ## Rules
 
-- The owner makes every commit and staging change: don't run git add, commit, mv, reset or push. Keep unrelated
-  changes apart so they can be committed separately.
+- The owner makes every commit and staging change: don't run git add, commit, mv, reset or push. Keep unrelated changes apart so they can be committed separately.
 - Correctness over speed; don't trade testing for dates. Don't adopt deprecated technology.
-- Clean-room: new code is written from `docs/SWORD-FORMAT.md`, published format descriptions and SWORD's output observed
-  as a black box (running SWORD's tools and comparing is fine), never from SWORD's or rsword's source. Data
-  (versification tables, book names) comes from generated tables with a note of where it came from.
-- Dependencies are permissive (MIT, BSD, Zlib, Apache-2.0), not the GPL family, and preferably pure Rust, so the phone
-  builds need no C toolchain. Record each in the crate's `THIRD_PARTY_LICENSES.md`.
-- File headers: `// SPDX-License-Identifier: Apache-2.0` and `// Copyright (C) 2026 Logos Hub Ltd`. All of eBiblia is
-  Apache-2.0, with a `LICENSE` per crate, in `Apple/`, `Android/` and at the root.
-- Module text that is not freely redistributable is never committed. Tests run offline from fixtures in
-  `crates/*/tests/fixtures` (public-domain or our own text, made with SWORD's tools, SWORD's reading saved beside them).
-- Legal questions: Logos Hub is Australian; frame them for Australian law, say it is not legal advice, and flag what is
-  unverified.
+- Clean-room: new code is written from `docs/SWORD-FORMAT.md`, published format descriptions and SWORD's output observed as a black box (running SWORD's tools and comparing is fine), never from SWORD's or rsword's source. Data (versification tables, book names) comes from generated tables with a note of where it came from.
+- Dependencies are permissive (MIT, BSD, Zlib, Apache-2.0), not the GPL family, and preferably pure Rust, so the phone builds need no C toolchain. Record each in the crate's `THIRD_PARTY_LICENSES.md`.
+- File headers: `// SPDX-License-Identifier: Apache-2.0` and `// Copyright (C) 2026 Logos Hub Ltd`. All of eBiblia is Apache-2.0, with a `LICENSE` per crate, in `Apple/`, `Android/` and at the root.
+- Module text that is not freely redistributable is never committed. Tests run offline from fixtures in `crates/*/tests/fixtures` (public-domain or our own text, made with SWORD's tools, SWORD's reading saved beside them).
 
 ## Names
 
-- **eBiblia** where people see it (the repository, the Swift package and module, prose); **`ebiblia`** where a tool
-  wants lower case (Gradle modules, Maven artifacts, the Kotlin package `org.logoshub.ebiblia`, the header
-  `ebiblia.h`, folders on disk such as `ebiblia-index`).
-- Crates are `eb` and what they hold: `ebsword`, `ebmodules`, `ebversification`, `ebfetch`, `ebtext`, `ebsearch`;
-  `ebiblia`, the C interface the apps link, is named for the library. The native library keeps its crate's name
+- **eBiblia** where people see it (the repository, the Swift package and module, prose); **`ebiblia`** where a tool wants lower case (Gradle modules, Maven artifacts, the Kotlin package `org.logoshub.ebiblia`, the header `ebiblia.h`, folders on disk such as `ebiblia-index`).
+- Crates are `eb` and what they hold: `ebsword`, `ebmodules`, `ebversification`, `ebfetch`, `ebtext`, `ebsearch`; `ebiblia`, the C interface the apps link, is named for the library. The native library keeps its crate's name
   (`libebiblia`); the XCFramework and its module are `CEbiblia`.
 - The API: `EbLibrary`, every other type `Eb…`; C functions `eb_*`, constants `EB_*`.
 - macOS ignores case and Linux doesn't: a path in the wrong case works on the Mac and fails in CI.
