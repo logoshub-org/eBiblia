@@ -24,11 +24,12 @@ interface (`crates/ebiblia/include/ebiblia.h`).
 | Where from | Swift Package Manager | the release's `eBiblia-android-<version>-maven.zip` |
 | In code | `import eBiblia` | `import org.logoshub.ebiblia.*` |
 
-## The four parts
+## The five parts
 
 | Part | What it does | In PocketSword |
 |---|---|---|
 | `EbLibrary` | The installed modules: listing, reading, looking up, searching | Library, reader, study pages, dictionary, devotional, search, About |
+| `EbScriptureText` | A text to show, and its rules: what a tap is on, what a copy gives, where highlights and paragraph styles go | Reader, study pane, dictionary |
 | `EbInstallManager` | Downloading from CrossWire and eBible.org | Downloads |
 | `EbVersification` | Book names, references, the books and chapters of a Bible | Book picker, bookmarks, history, typed references |
 | `EbBookmarks` | The reader's bookmarks and folders, kept in a file | Bookmarks, the verses marked in the reader |
@@ -91,7 +92,7 @@ Stepping goes through the work's own books and over their boundaries: a module's
 Bible's are those it has, so a chapter it lacks is passed over. It gives nothing past either end. The reference to step
 from may name its book in the chosen language or in English, and the chapter stepped to is given in both.
 
-The chapter comes back as bytes for ScriptureViewer (`ScriptureText(encoded:)`). It holds everything the reader shows,
+The chapter comes back as an `EbScriptureText` (below), which ScriptureViewer draws. It holds everything the reader shows,
 already laid out for the reader's switches:
 
 - the text, with its verse numbers, headings and paragraph styles;
@@ -201,6 +202,50 @@ them is marked.
 A chapter's or entry's text as the module stores it, in its own markup (OSIS, GBF, ThML…): `rawChapter(forModule:…)` and
 `entry(forModule:key:)` in Swift, `readChapter`, `chapter` and `readEntry` in Kotlin. The app shows `text` and
 `entryText`, never these.
+
+## The text: `EbScriptureText`
+
+The texts for the reader (`text`, `entryText`, `commentaryText`, `verseText`) are each an `EbScriptureText`: one string,
+and ranges of it that say what each part is. Offsets and lengths count UTF-16 units, as `NSString` and Kotlin's `String`
+do.
+
+| Part | What it holds |
+|---|---|
+| `text` | The whole chapter or entry; "\n" between paragraphs |
+| `spans` (`Span`: start, length, `Attribute`) | A paragraph's role (`block`, an `EbParagraphRole` named after USFM's markers: `s1`, `q2`, `d` …; an ordinary paragraph has none), a verse number, red letter, small, bold, italic, a Strong's or morphology marker, a word with its lexical data, a footnote's marker, a link, the divine name, raised text, a ruby gloss. In start order, the longer first where two start together |
+| `verses` (`VerseRange`) | Each verse's range, from its number to the next verse's; a bridge's `lastVerse`, a printed `label` ("3a") |
+| `notes` (`Note`) | Footnotes and cross-references: id, text, the OSIS references they cite, kind |
+| `words` (`WordAnchor`) | Every word of Bible text: its verse, its index in the verse, its range |
+| `identity` (`EbPassageIdentity`) | The work, versification, book and chapter |
+
+A word is named durably by its verse and index (`EbWordReference`, from `reference(for:)` / `reference(anchor)`): it does
+not move when the reader's switches do, so saved highlights and selections key on it. A Strong's number, a morphology code
+and a word's lexical data are values (`EbStrongsNumber`, `EbMorphologyCode`, `EbLexicalData`); each one's `token` is what
+`lexicon` takes.
+
+**The rules.** What the reader does with a text shown is a call to the library over the text's bytes, which the text
+keeps; it takes microseconds, so call it when the reader acts, not while drawing.
+
+| What | Swift | Kotlin |
+|---|---|---|
+| What a tap at an offset is on (`EbTapTarget`: its kind, key, attributes, where it fell); nil on nothing | `tapTarget(atUTF16Offset:)` | `tapTarget(offset)` |
+| A range or a verse as copied (`EbCopiedText`: the words, without markers or notes, and the verses they touch); a verse with a reference line above it | `copiedText(utf16Start:length:)`<br>`copiedText(verse:)`<br>`copiedText(verse:referenceLine:)` | `copiedText(start, length)`<br>`copiedText(verse)`<br>`copiedText(verse, referenceLine)` |
+| Where highlights paint (`EbHighlight`: a verse or a range, and its style: a search's, a bookmark's colour) | `resolve(_:)` | `resolve(highlights)` |
+| The paragraphs with a style sheet's rules (`EbResolvedBlock`); PocketSword's sheet | `EbStyleSheet.resolveBlocks(in:)`<br>`EbStyleSheet.classic` | `EbStyleSheet.resolveBlocks(text)`<br>`EbStyleSheet.classic` |
+| A dictionary's entry under its word | `prependingHeading(_:role:)` | `prependingHeading(heading, role)` |
+| A detail pane's sections as one text (`EbDetailContent`) | `combined` | `combined` |
+| What breaks the model's rules, for text from another provider | `validationProblems()` | `validationProblems()` |
+| The text as JSON, and back (another provider's text) | `json()`<br>`init(json:)` | `json()`<br>`EbScriptureText.fromJson(json)` |
+| The text's bytes, and back | `encoded()`<br>`init(encoded:)` | `encoded()`<br>`EbScriptureText.fromEncoded(bytes)` |
+
+**A style sheet** (`EbStyleSheet`) says how each paragraph role looks (size, weight, alignment, indents, space above and
+below, in em) and how raised runs look; the platform's theme chooses fonts and colours. The app changes a copy of
+`classic` for its own look and passes it to `resolveBlocks`.
+
+**A text the app makes** (a message, a list of links in the study pane) is built from values, in Swift changed as any
+value is, in Kotlin with `copy`. Its rules work as on the library's texts: the library encodes it from its JSON when a
+rule first needs it. A text with a negative offset, length or number cannot be held: it has nothing to tap, copy or
+paint, `encoded()` throws, and `validationProblems()` says so.
 
 ## Books and references
 
@@ -335,6 +380,8 @@ or `EbException` (Kotlin), with a status code (`EB_ERR_*`; Kotlin's `Eb.ERR_*`) 
 
 ## Checked
 
-`tools/test_bindings.sh` runs the Swift tests (`EbLibraryTests`, `EbBookmarksTests`, `CEbibliaTests`) and the Kotlin tests on the Mac's JVM
-(`EbLibraryTest`, `EbBookmarksTest`, `EbNativeTest`, `OkHttpFetcherTest`) against ebsword's fixture modules. `tools/run_android_tests.sh`
+`tools/test_bindings.sh` runs the Swift tests (`EbLibraryTests`, `EbScriptureTextTests`, `EbBookmarksTests`, `CEbibliaTests`) and the
+Kotlin tests on the Mac's JVM (`EbLibraryTest`, `EbScriptureTextTest`, `EbBookmarksTest`, `EbNativeTest`, `OkHttpFetcherTest`) against
+ebsword's fixture modules. `EbScriptureTextTests` reads every text of the fixture modules and checks it against the library's
+own reading of the same bytes, and calls each rule once; the rules themselves are tested in Rust, over the corpus. `tools/run_android_tests.sh`
 runs the Kotlin tests on a device or emulator.

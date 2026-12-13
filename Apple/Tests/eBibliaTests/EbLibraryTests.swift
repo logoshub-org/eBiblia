@@ -131,15 +131,13 @@ final class EbLibraryTests: XCTestCase {
 	}
 
 	func testTextsForTheReader() throws {
-		// encoded text: its magic, and its text (UTF-16LE) holding the verse; ScriptureViewer's decoder reads the rest
-		func holds(_ data: Data, _ words: String) -> Bool {
-			data.range(of: words.data(using: .utf16LittleEndian)!) != nil
-		}
 		let plain = try XCTUnwrap(library.text(forModule: "KJVZip", book: "John", chapter: 3, options: []))
-		XCTAssertEqual(plain.prefix(4), Data("EBTX".utf8))
-		XCTAssertTrue(holds(plain, "For God so loved the world"))
+		XCTAssertTrue(plain.text.contains("For God so loved the world"))
+		XCTAssertEqual(plain.identity, EbPassageIdentity(work: "KJVZip", versification: "KJV", book: "John", chapter: 3))
+		XCTAssertEqual(plain.verseRange(containing: 16).flatMap { plain.substring(utf16Start: $0.start, length: 2) }, "16")
 		let strongs = try XCTUnwrap(library.text(forModule: "KJVZip", book: "John", chapter: 3, options: [.headings, .strongs]))
 		XCTAssertNotEqual(strongs, plain)
+		XCTAssertTrue(strongs.spans.contains { if case .strongs = $0.attribute { return true } else { return false } })
 		XCTAssertNil(library.text(forModule: "KJVZip", book: "Gen", chapter: 51, options: []))
 		XCTAssertNil(library.text(forModule: "DictZip", book: "Gen", chapter: 1, options: []))
 		XCTAssertNil(library.text(forModule: "Nope", book: "Gen", chapter: 1, options: []))
@@ -151,10 +149,10 @@ final class EbLibraryTests: XCTestCase {
 		XCTAssertNil(library.commentaryText(forModule: "KJVZip", reference: "Nowhere 1", verse: 1))
 
 		let verse = try XCTUnwrap(library.verseText(forModule: "KJVZip", book: "John", chapter: 3, verse: 16, options: []))
-		XCTAssertTrue(holds(verse, "For God so loved the world"))
-		XCTAssertFalse(holds(verse, "Nicodemus"))
+		XCTAssertTrue(verse.text.contains("For God so loved the world"))
+		XCTAssertFalse(verse.text.contains("Nicodemus"))
 		let key = try XCTUnwrap(library.dictionaryKeys("DictZip").first)
-		XCTAssertEqual(try XCTUnwrap(library.entryText(forModule: "DictZip", key: key)).prefix(4), Data("EBTX".utf8))
+		XCTAssertFalse(try XCTUnwrap(library.entryText(forModule: "DictZip", key: key)).text.isEmpty)
 		XCTAssertNil(library.entryText(forModule: "DictZip", key: "no such entry at all"))
 		XCTAssertNil(library.commentaryText(forModule: "KJVZip", book: "Nope", chapter: 1, verse: 1))
 		XCTAssertNil(library.usfmBible(named: "KJVZip"))

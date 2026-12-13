@@ -252,6 +252,9 @@ class EbLibrary(val path: String, val usfmFolder: String? = null, val indexFolde
         body(handle)
     }
 
+    /** A text call's encoded text, read; null when the call fails. */
+    private fun read(body: (Long) -> ByteArray): EbScriptureText? = call(body)?.let(EbScriptureText::fromEncoded)
+
     /** The result of a call, or null when it fails. */
     private fun <T> call(body: (Long) -> T): T? = withHandle { handle ->
         try {
@@ -410,43 +413,43 @@ class EbLibrary(val path: String, val usfmFolder: String? = null, val indexFolde
     private fun place(name: String, reference: String): EbVerse? =
         EbVersification.verses(reference, info(name)?.versification).firstOrNull()
 
-    // ---- Texts for the reader (encoded text: bytes ScriptureViewer's `ScriptureText(encoded)` reads)
+    // ---- Texts for the reader
 
     /** A chapter of a Bible or commentary (a SWORD module's, or a USFM Bible's by its name) parsed and presented for [options]:
      *  its introduction first, an empty or repeated entry left out, a commentary's verse numbers each on a line of its own; its
      *  identity the work, its versification, the book and the chapter. [book] is an OSIS id ("Ps"). Null when there is no such
      *  module, Bible, book or chapter, or the module is locked or in TEI. */
-    fun text(name: String, book: String, chapter: Int, options: EbTextOptions): ByteArray? =
-        call { EbNative.libraryText(it, name, book, chapter, options.bits) }
+    fun text(name: String, book: String, chapter: Int, options: EbTextOptions): EbScriptureText? =
+        read { EbNative.libraryText(it, name, book, chapter, options.bits) }
 
     /** A chapter by a reference ("Genesis 1", "1. Mose 1"), read as [readChapter] reads it, as [text] by book and chapter gives
      *  it. */
-    fun text(name: String, reference: String, options: EbTextOptions): ByteArray? {
+    fun text(name: String, reference: String, options: EbTextOptions): EbScriptureText? {
         val place = place(name, reference) ?: return null
         return text(name, place.book, place.chapter, options)
     }
 
     /** A dictionary's (or devotional's) entry, found as [readEntry] finds it, as the study pages show it; null when there is
      *  none. */
-    fun entryText(name: String, key: String, options: EbTextOptions = EbTextOptions.NONE): ByteArray? =
-        call { EbNative.libraryEntryText(it, name, key, options.bits) }
+    fun entryText(name: String, key: String, options: EbTextOptions = EbTextOptions.NONE): EbScriptureText? =
+        read { EbNative.libraryEntryText(it, name, key, options.bits) }
 
     /** What a commentary says on one verse, as the study pages show it; null when it says nothing on it. */
-    fun commentaryText(name: String, book: String, chapter: Int, verse: Int, options: EbTextOptions = EbTextOptions.NONE): ByteArray? =
-        call { EbNative.libraryCommentaryText(it, name, book, chapter, verse, options.bits) }
+    fun commentaryText(name: String, book: String, chapter: Int, verse: Int, options: EbTextOptions = EbTextOptions.NONE): EbScriptureText? =
+        read { EbNative.libraryCommentaryText(it, name, book, chapter, verse, options.bits) }
 
     /** What a commentary says on one verse of a chapter named by a reference ("Genesis 1"). */
-    fun commentaryText(name: String, reference: String, verse: Int, options: EbTextOptions = EbTextOptions.NONE): ByteArray? {
+    fun commentaryText(name: String, reference: String, verse: Int, options: EbTextOptions = EbTextOptions.NONE): EbScriptureText? {
         val place = place(name, reference) ?: return null
         return commentaryText(name, place.book, place.chapter, verse, options)
     }
 
     /** One verse with no number or heading around it (to quote it); null when the module has no text for it. */
-    fun verseText(name: String, book: String, chapter: Int, verse: Int, options: EbTextOptions): ByteArray? =
-        call { EbNative.libraryVerseText(it, name, book, chapter, verse, options.bits) }
+    fun verseText(name: String, book: String, chapter: Int, verse: Int, options: EbTextOptions): EbScriptureText? =
+        read { EbNative.libraryVerseText(it, name, book, chapter, verse, options.bits) }
 
     /** One verse by a reference ("John 3:16"), as [verseText] by book, chapter and verse gives it. */
-    fun verseText(name: String, reference: String, options: EbTextOptions): ByteArray? {
+    fun verseText(name: String, reference: String, options: EbTextOptions): EbScriptureText? {
         val place = place(name, reference) ?: return null
         return verseText(name, place.book, place.chapter, place.verse, options)
     }

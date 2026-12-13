@@ -1,7 +1,7 @@
 # eBiblia
 
-A Rust library for listing, downloading, reading and searching Bibles and study modules: SWORD modules from CrossWire-style repositories and USFM Bibles from eBible.org. It has a C interface and Swift and Kotlin APIs, and is the library PocketSword (iOS and Android) is built on. It parses each chapter for the reader and hands it to
-ScriptureViewer as encoded text to draw.
+A Rust library for listing, downloading, reading and searching Bibles and study modules: SWORD modules from CrossWire-style repositories and USFM Bibles from eBible.org. It has a C interface and Swift and Kotlin APIs, and is the library PocketSword (iOS and Android) is built on. It parses each chapter for the reader and gives it, with the
+text's rules, as `EbScriptureText` for ScriptureViewer to draw.
 
 ## Status
 

@@ -148,29 +148,27 @@ class EbLibraryTest {
 
     @Test
     fun textsForTheReader() {
-        // encoded text: its magic, and its text (UTF-16LE) holding the verse; ScriptureViewer's decoder reads the rest
-        fun holds(data: ByteArray, words: String): Boolean = String(data, Charsets.UTF_16LE).contains(words) ||
-            String(data.copyOfRange(1, data.size), Charsets.UTF_16LE).contains(words)
         val plain = library.text("KJVZip", "John", 3, EbTextOptions.NONE)!!
-        assertEquals("EBTX", String(plain.copyOfRange(0, 4), Charsets.US_ASCII))
-        assertTrue(holds(plain, "For God so loved the world"))
+        assertTrue(plain.text.contains("For God so loved the world"))
+        assertEquals(EbPassageIdentity("KJVZip", "KJV", "John", 3), plain.identity)
+        assertEquals("16", plain.verseRange(16)?.let { plain.substring(it.start, 2) })
         val strongs = library.text("KJVZip", "John", 3, EbTextOptions.HEADINGS + EbTextOptions.STRONGS)!!
-        assertFalse(strongs.contentEquals(plain))
+        assertNotEquals(plain, strongs)
+        assertTrue(strongs.spans.any { it.attribute is EbScriptureText.Attribute.Strongs })
         assertNull(library.text("KJVZip", "Gen", 51, EbTextOptions.NONE))
         assertNull(library.text("DictZip", "Gen", 1, EbTextOptions.NONE))
         assertNull(library.text("Nope", "Gen", 1, EbTextOptions.NONE))
         // by a reference, as the reader names a chapter or a verse
-        assertTrue(library.text("KJVZip", "John 3", EbTextOptions.NONE)!!.contentEquals(plain))
+        assertEquals(plain, library.text("KJVZip", "John 3", EbTextOptions.NONE))
         assertNull(library.text("KJVZip", "Nowhere 3", EbTextOptions.NONE))
-        assertTrue(library.verseText("KJVZip", "John 3:16", EbTextOptions.NONE)!!
-            .contentEquals(library.verseText("KJVZip", "John", 3, 16, EbTextOptions.NONE)!!))
+        assertEquals(library.verseText("KJVZip", "John", 3, 16, EbTextOptions.NONE), library.verseText("KJVZip", "John 3:16", EbTextOptions.NONE))
         assertNull(library.commentaryText("KJVZip", "Nowhere 1", 1))
 
         val verse = library.verseText("KJVZip", "John", 3, 16, EbTextOptions.NONE)!!
-        assertTrue(holds(verse, "For God so loved the world"))
-        assertFalse(holds(verse, "Nicodemus"))
+        assertTrue(verse.text.contains("For God so loved the world"))
+        assertFalse(verse.text.contains("Nicodemus"))
         val key = library.dictionaryKeys("DictZip").first()
-        assertEquals("EBTX", String(library.entryText("DictZip", key)!!.copyOfRange(0, 4), Charsets.US_ASCII))
+        assertTrue(library.entryText("DictZip", key)!!.text.isNotEmpty())
         assertNull(library.entryText("DictZip", "no such entry at all"))
         assertNull(library.commentaryText("KJVZip", "Nope", 1, 1))
         assertNull(library.usfmBible("KJVZip"))

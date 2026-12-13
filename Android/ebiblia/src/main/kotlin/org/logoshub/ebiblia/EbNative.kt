@@ -45,8 +45,8 @@ object EbNative {
 
     @JvmStatic external fun libraryChapter(library: Long, name: String, book: String, chapter: Int): ByteArray
     @JvmStatic external fun libraryEntry(library: Long, name: String, key: String): ByteArray
-    /** The texts for the reader ([libraryText] and the next three): encoded text, which ScriptureViewer's
-     *  `ScriptureText(encoded:)` reads; `options` a sum of [Eb]'s OPTION_ constants. */
+    /** The texts for the reader ([libraryText] and the next three): encoded text, which [EbScriptureText.fromEncoded] reads;
+     *  `options` a sum of [Eb]'s OPTION_ constants. */
     @JvmStatic external fun libraryText(library: Long, name: String, book: String, chapter: Int, options: Int): ByteArray
     @JvmStatic external fun libraryEntryText(library: Long, name: String, key: String, options: Int): ByteArray
     @JvmStatic external fun libraryCommentaryText(library: Long, name: String, book: String, chapter: Int, verse: Int, options: Int): ByteArray

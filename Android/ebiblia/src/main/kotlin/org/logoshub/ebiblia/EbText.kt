@@ -5,13 +5,11 @@ package org.logoshub.ebiblia
 
 import org.json.JSONObject
 
-// Texts parsed and presented for the reader: [EbLibrary.text] and its kin give encoded text, bytes
-// ScriptureViewer's `ScriptureText(encoded)` reads; eBiblia and ScriptureViewer do not depend on each other. Also a USFM Bible's
-// books, versification and features.
+// Texts parsed and presented for the reader: [EbLibrary.text] and its kin give an [EbScriptureText]. Also a USFM Bible's books,
+// versification and features.
 
-/** The reader's options for a text (ScriptureViewer's `ScriptureDisplayOptions`), as a set of [Eb]'s `OPTION_` bits. A module's
- *  accents and points are taken out only when its conf declares the filter and the option to keep them is off; a USFM Bible's
- *  as chosen. */
+/** The reader's options for a text, as a set of [Eb]'s `OPTION_` bits. A module's accents and points are taken out only when
+ *  its conf declares the filter and the option to keep them is off; a USFM Bible's as chosen. */
 data class EbTextOptions(val bits: Int = 0) {
     operator fun plus(other: EbTextOptions) = EbTextOptions(bits or other.bits)
     operator fun contains(other: EbTextOptions) = bits and other.bits == other.bits

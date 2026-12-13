@@ -3,8 +3,9 @@
 # Copyright (C) 2026 Logos Hub Ltd
 #
 # Runs the Kotlin libraries' tests on a device or emulator, against the real libebiblia.so (built by tools/build_android.sh
-# when it is not there): ebsword's fixtures are pushed to /data/local/tmp/ebiblia-test, and the test APKs of Android/ebiblia
-# and Android/ebiblia-okhttp installed and run. With an AVD's name, starts that emulator first (headless) and stops it after.
+# when it is not there): ebsword's fixtures and ebtext's provider example are pushed to /data/local/tmp/ebiblia-test, and the
+# test APKs of Android/ebiblia and Android/ebiblia-okhttp installed and run. With an AVD's name, starts that emulator first
+# (headless) and stops it after.
 #
 # Usage: tools/run_android_tests.sh [avd]       e.g. CI_API_34
 
@@ -29,8 +30,9 @@ fi
 [ -f "$ROOT/build/android/jniLibs/arm64-v8a/libebiblia.so" ] || "$ROOT/tools/build_android.sh"
 (cd "$ROOT/Android" && ./gradlew --no-daemon -q :ebiblia:assembleDebugAndroidTest :ebiblia-okhttp:assembleDebugAndroidTest)
 
-"$ADB" shell "rm -rf /data/local/tmp/ebiblia-test; mkdir -p /data/local/tmp/ebiblia-test/crates/ebsword/tests"
+"$ADB" shell "rm -rf /data/local/tmp/ebiblia-test; mkdir -p /data/local/tmp/ebiblia-test/crates/ebsword/tests /data/local/tmp/ebiblia-test/crates/ebtext/tests/fixtures"
 "$ADB" push "$ROOT/crates/ebsword/tests/fixtures" /data/local/tmp/ebiblia-test/crates/ebsword/tests/ >/dev/null
+"$ADB" push "$ROOT/crates/ebtext/tests/fixtures/provider_example.json" /data/local/tmp/ebiblia-test/crates/ebtext/tests/fixtures/ >/dev/null
 "$ADB" shell "chmod -R a+rX /data/local/tmp/ebiblia-test"
 STATUS=0
 for PAIR in "ebiblia/build/outputs/apk/androidTest/debug/ebiblia-debug-androidTest.apk org.logoshub.ebiblia.test" \
