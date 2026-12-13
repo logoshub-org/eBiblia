@@ -365,7 +365,8 @@ pub enum DecodeError {
     Corrupt(&'static str),
 }
 
-/// A reader of the encoded bytes: the library's own, for its tests and tools (the apps read them with ScriptureViewer).
+/// A reader of the encoded bytes: the library's own, for the text's rules called over C, its tests and tools (the apps
+/// read them with ScriptureViewer).
 struct Reader<'a> {
     bytes: &'a [u8],
 }

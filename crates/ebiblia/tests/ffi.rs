@@ -381,6 +381,188 @@ fn texts_for_the_reader() {
     );
 }
 
+/// A call's result as bytes, the buffer freed; or its status and error JSON.
+fn bytes_call(f: impl FnOnce(*mut EbBuffer) -> i32) -> Result<Vec<u8>, (i32, Value)> {
+    let mut buffer = EbBuffer { data: null_mut(), len: 0 };
+    let code = f(&mut buffer);
+    let bytes = unsafe { std::slice::from_raw_parts(buffer.data, buffer.len) }.to_vec();
+    unsafe { eb_buffer_free(&mut buffer) };
+    if code != EB_OK {
+        return Err((code, serde_json::from_slice(&bytes).expect("a failure is JSON")));
+    }
+    Ok(bytes)
+}
+
+fn bytes_of(f: impl FnOnce(*mut EbBuffer) -> i32) -> Vec<u8> {
+    bytes_call(f).unwrap_or_else(|(code, json)| panic!("status {code}: {json}"))
+}
+
+/// The text's rules, called over a text's bytes, give what ebtext's rules give: a chapter as the reader gets it with
+/// everything shown, and a provider's text from JSON (a word's lexical data, a note, a link, a bridge).
+#[test]
+fn the_texts_rules_over_its_bytes() {
+    use ebtext::{DetailContent, DetailSection, Highlight, HighlightStyle, HighlightTarget, ParagraphRole, StyleSheet};
+    let lib = library("rules");
+    let all = EB_OPTION_HEADINGS
+        | EB_OPTION_FOOTNOTES
+        | EB_OPTION_CROSS_REFERENCES
+        | EB_OPTION_RED_LETTER
+        | EB_OPTION_STRONGS
+        | EB_OPTION_MORPHOLOGY;
+    let chapter =
+        bytes_of(|out| unsafe { eb_library_text(lib.handle, c("KJVZip").as_ptr(), c("John").as_ptr(), 3, all, out) });
+    let example = fs::read_to_string(usfm_sample().join("../provider_example.json")).unwrap();
+    let provided = bytes_of(|out| unsafe { eb_text_from_json(c(&example).as_ptr(), out) });
+    assert_eq!(ebtext::encoded::decode(&provided).unwrap(), ebtext::ScriptureText::from_json(&example).unwrap());
+
+    let identity = |i: &ebtext::PassageIdentity| json!({"work": i.work, "versification": i.versification, "book": i.book, "chapter": i.chapter});
+    let mut kinds = std::collections::BTreeSet::new();
+    for bytes in [&chapter, &provided] {
+        let text = ebtext::encoded::decode(bytes).unwrap();
+        let (p, n) = (bytes.as_ptr(), bytes.len());
+
+        // a tap at every offset, and past the end
+        for offset in 0..=text.utf16_length() as u32 {
+            let got = ok(|out| unsafe { eb_text_tap(p, n, offset, out) });
+            let Some(target) = text.tap_target(offset as usize) else {
+                assert_eq!(got, Value::Null, "offset {offset}");
+                continue;
+            };
+            let context = &target.context;
+            let expected = json!({
+                "kind": target.kind, "key": target.key, "attributes": target.attributes,
+                "context": {"offset": offset, "verse": context.verse, "wordIndex": context.word_index,
+                            "passage": context.passage.as_ref().map(identity)},
+                "strongs": target.strongs.as_ref().map(ebtext::json::strongs),
+                "morphology": target.morphology.as_ref().map(ebtext::json::morph),
+                "lexicalData": target.lexical_data.as_ref().map(ebtext::json::lexical),
+            });
+            assert_eq!(got, expected, "offset {offset}");
+            kinds.insert(target.kind);
+        }
+
+        // copied: every verse, one not there, and ranges clipped to the text
+        let copied = |c: &ebtext::CopiedText| {
+            json!({"text": c.text, "verses": c.verses.as_ref().map(|v| json!({"first": v.start(), "last": v.end()})),
+                   "takesInVerseNumber": c.takes_in_verse_number})
+        };
+        for verse in text.verses.iter().map(|v| v.verse).chain([999]) {
+            let expected = text.copied_verse(verse).as_ref().map_or(Value::Null, copied);
+            assert_eq!(ok(|out| unsafe { eb_text_copied_verse(p, n, verse, out) }), expected, "verse {verse}");
+        }
+        let length = text.utf16_length() as i64;
+        for (start, count) in [(0, length), (-5, 20), (3, 10), (length - 4, 100), (length, 5), (2, 0)] {
+            assert_eq!(
+                ok(|out| unsafe { eb_text_copied(p, n, start, count, out) }),
+                copied(&text.copied_range(start, count)),
+                "{start}, {count}"
+            );
+        }
+
+        // highlights: a verse, a range, a verse not there and a range past the end
+        let given = json!([
+            {"verse": text.verses[0].verse, "style": {"name": "bookmark", "colour": "#FF0000"}},
+            {"start": 2, "length": 5, "style": {"name": "search"}},
+            {"verse": 999, "style": {"name": "bookmark"}},
+            {"start": length, "length": 5, "style": {"name": "search", "colour": null}},
+        ]);
+        let resolved = text.resolve(&[
+            Highlight {
+                target: HighlightTarget::Verse(text.verses[0].verse),
+                style: HighlightStyle::bookmark(Some("#FF0000")),
+            },
+            Highlight { target: HighlightTarget::Range { start: 2, length: 5 }, style: HighlightStyle::search() },
+            Highlight { target: HighlightTarget::Verse(999), style: HighlightStyle::bookmark(None) },
+            Highlight { target: HighlightTarget::Range { start: length, length: 5 }, style: HighlightStyle::search() },
+        ]);
+        let expected: Vec<Value> = resolved
+            .iter()
+            .map(|r| json!({"start": r.start, "length": r.length, "style": {"name": r.style.name, "colour": r.style.colour}}))
+            .collect();
+        assert_eq!(resolved.len(), 2);
+        assert_eq!(ok(|out| unsafe { eb_text_highlights(p, n, c(&given.to_string()).as_ptr(), out) }), json!(expected));
+        for bad in [
+            r#"{"verse": 1}"#,
+            r#"[{"style": {"name": "search"}}]"#,
+            r#"[{"verse": 1, "start": 0, "length": 1, "style": {"name": "x"}}]"#,
+        ] {
+            fails(EB_ERR_ARGUMENT, |out| unsafe { eb_text_highlights(p, n, c(bad).as_ptr(), out) });
+        }
+
+        // the blocks with the classic sheet, given or not, and with a sheet changed
+        let classic = ok(|out| unsafe { eb_style_sheet_classic(out) });
+        assert_eq!(StyleSheet::from_json(&classic.to_string()).unwrap(), StyleSheet::classic());
+        let blocks = |sheet: &StyleSheet| {
+            let resolved: Vec<Value> = sheet
+                .resolve_blocks(&text)
+                .iter()
+                .map(|b| {
+                    json!({"start": b.start, "length": b.length, "role": b.role.name(),
+                           "style": ebtext::style::block_json(&b.style), "spaceBefore": b.space_before,
+                           "spaceAfter": b.space_after})
+                })
+                .collect();
+            json!(resolved)
+        };
+        let expected = blocks(&StyleSheet::classic());
+        assert!(!expected.as_array().unwrap().is_empty());
+        assert_eq!(ok(|out| unsafe { eb_text_blocks(p, n, null(), out) }), expected);
+        assert_eq!(ok(|out| unsafe { eb_text_blocks(p, n, c(&classic.to_string()).as_ptr(), out) }), expected);
+        let mut changed = StyleSheet::classic();
+        changed.blocks.clear();
+        assert_eq!(ok(|out| unsafe { eb_text_blocks(p, n, c(&changed.to_json()).as_ptr(), out) }), blocks(&changed));
+        fails(EB_ERR_ARGUMENT, |out| unsafe { eb_text_blocks(p, n, c("{}").as_ptr(), out) });
+
+        // the problems, the JSON, a heading put above
+        assert_eq!(ok(|out| unsafe { eb_text_problems(p, n, out) }), json!(text.validation_problems()));
+        let json = bytes_of(|out| unsafe { eb_text_json(p, n, out) });
+        assert_eq!(String::from_utf8(json).unwrap(), text.to_json());
+        let headed =
+            bytes_of(|out| unsafe { eb_text_prepending_heading(p, n, c(" Above ").as_ptr(), c("s1").as_ptr(), out) });
+        assert_eq!(ebtext::encoded::decode(&headed).unwrap(), text.prepending_heading("Above", ParagraphRole::S1));
+        fails(EB_ERR_ARGUMENT, |out| unsafe {
+            eb_text_prepending_heading(p, n, c("Above").as_ptr(), c("no-such-role").as_ptr(), out)
+        });
+    }
+
+    let wanted = ["footnote", "link", "morph", "strongs", "verse", "word"];
+    assert!(wanted.iter().all(|k| kinds.contains(*k)), "{kinds:?}");
+
+    // a text that breaks the rules says so
+    let broken = r#"{"text": "ab", "spans": [{"start": 1, "length": 5, "kind": "bold"}]}"#;
+    let broken = bytes_of(|out| unsafe { eb_text_from_json(c(broken).as_ptr(), out) });
+    let problems = ok(|out| unsafe { eb_text_problems(broken.as_ptr(), broken.len(), out) });
+    assert!(!problems.as_array().unwrap().is_empty(), "{problems}");
+
+    // a detail pane's sections, one untitled, as one text; and none
+    let (one, two) = (ebtext::encoded::decode(&chapter).unwrap(), ebtext::encoded::decode(&provided).unwrap());
+    let titles = [c("John 3"), c("")];
+    let title_ptrs = [titles[0].as_ptr(), null()];
+    let texts = [chapter.as_ptr(), provided.as_ptr()];
+    let lengths = [chapter.len(), provided.len()];
+    let combined =
+        bytes_of(|out| unsafe { eb_text_combined(title_ptrs.as_ptr(), texts.as_ptr(), lengths.as_ptr(), 2, out) });
+    let expected = DetailContent {
+        title: String::new(),
+        sections: vec![
+            DetailSection { title: Some("John 3".into()), text: one },
+            DetailSection { title: None, text: two },
+        ],
+    };
+    assert_eq!(ebtext::encoded::decode(&combined).unwrap(), expected.combined());
+    let empty = bytes_of(|out| unsafe { eb_text_combined(null(), null(), null(), 0, out) });
+    assert_eq!(ebtext::encoded::decode(&empty).unwrap(), ebtext::ScriptureText::default());
+    fails(EB_ERR_ARGUMENT, |out| unsafe { eb_text_combined(null(), null(), null(), 1, out) });
+
+    // bytes that are not a text, none, and JSON that is not a text
+    let junk = b"not encoded text";
+    fails(EB_ERR_ARGUMENT, |out| unsafe { eb_text_tap(junk.as_ptr(), junk.len(), 0, out) });
+    fails(EB_ERR_ARGUMENT, |out| unsafe { eb_text_problems(null(), 0, out) });
+    fails(EB_ERR_ARGUMENT, |out| unsafe { eb_text_json(chapter.as_ptr(), 20, out) });
+    fails(EB_ERR_ARGUMENT, |out| unsafe { eb_text_from_json(c("[1, 2]").as_ptr(), out) });
+    fails(EB_ERR_ARGUMENT, |out| unsafe { eb_text_from_json(null(), out) });
+}
+
 #[test]
 fn verse_texts_for_result_rows() {
     let lib = library("texts");

@@ -4,7 +4,7 @@ version = "0.6.0"
 edition.workspace = true
 rust-version.workspace = true
 license = "Apache-2.0"
-description = "eBiblia's one C interface for the apps: the library, reading, versifications, downloads through the platform's HTTP, the search, and bookmarks"
+description = "eBiblia's one C interface for the apps: the library, reading, the text's rules, versifications, downloads through the platform's HTTP, the search, and bookmarks"
 publish = false
 
 # The static library (iOS) and the shared one (Android) are made with `cargo rustc --crate-type staticlib` and

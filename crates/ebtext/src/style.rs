@@ -363,7 +363,9 @@ impl StyleSheet {
     }
 }
 
-fn block_json(b: &Block) -> Value {
+/// A role's rules as the sheet's JSON gives them: `{"sizeScale", "bold", "italic", "alignment", "firstLineIndent",
+/// "wrapIndent", "spaceBefore", "spaceAfter"}`.
+pub fn block_json(b: &Block) -> Value {
     json!({
         "sizeScale": b.size_scale,
         "bold": b.bold,

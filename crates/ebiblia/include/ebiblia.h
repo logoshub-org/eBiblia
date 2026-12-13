@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Logos Hub Ltd
 //
-// eBiblia's C interface (the `ebiblia` crate): the installed SWORD modules and USFM Bibles, reading them, versifications
-// and references, downloads through the app's own HTTP, the search, and the reader's bookmarks, without SWORD or CLucene.
+// eBiblia's C interface (the `ebiblia` crate): the installed SWORD modules and USFM Bibles, reading them, the text's
+// rules, versifications and references, downloads through the app's own HTTP, the search, and the reader's bookmarks,
+// without SWORD or CLucene.
 // The Swift and Kotlin APIs are built on this; the apps call those.
 //
 // Conventions:
@@ -300,6 +301,82 @@ int32_t eb_library_chapters(const eb_library *library, const char *name, const c
 /// has no such day.
 int32_t eb_library_reading(const eb_library *library, const char *name, const char *key, const char *bible,
 		const char *locale, eb_buffer *out);
+
+/* ---- The text's rules ------------------------------------------------------------------------------------------------ */
+
+// Each rule of the text is a call over a text's encoded bytes, as the calls above give them (`bytes`, `len`): it reads
+// them and keeps nothing, so there is no handle and any thread may call. Bytes that are not encoded text are
+// EB_ERR_ARGUMENT. Offsets and lengths count UTF-16 units of the text, as the model's do.
+//
+// The JSON objects these give:
+//   target:      what a tap landed on: {"kind" ("strongs", "morph", "footnote", "crossReference", "scripture", "entry",
+//                "verse", "word", "link"), "key", "attributes" ({string: string}: a link's "work" and "entry", a note's
+//                "text" and "references", a Strong's number's "language", a code's "scheme", "code" and "language", a
+//                word's "lemma" and "morph"), "context": {"offset", "verse", "wordIndex", "passage" (identity)}, "strongs"
+//                (a "strongs" target's number), "morphology" (a "morph" target's code), "lexicalData" (a "word"
+//                target's)}; what is not there is null
+//   copied:      text as copied: {"text" (the words: notes' letters, markers and word joiners left out, verse numbers
+//                plain and set apart by a space), "verses": {"first", "last"} (the verses it touches; null for a text
+//                with none), "takesInVerseNumber"}
+//   identity, a Strong's number, a code and lexical data are as in the text's JSON (eb_text_json): {"work",
+//   "versification", "book", "chapter"}, {"language": "greek" or "hebrew", "number", "suffix"}, {"scheme", "code",
+//   "language"}, {"strongs": [...], "morphology": [...], "unrecognised": [string]}, a value left out when there is none.
+
+/// Where a tap at `offset` lands: target, the most specific of what lies there (a marker over a link, a link over a
+/// verse number, a verse number over a word); null when nothing there can be tapped.
+int32_t eb_text_tap(const uint8_t *bytes, size_t len, uint32_t offset, eb_buffer *out);
+
+/// A range of the text as copied: copied. The range is clipped to the text; one with nothing in it copies as nothing.
+int32_t eb_text_copied(const uint8_t *bytes, size_t len, int64_t start, int64_t length, eb_buffer *out);
+
+/// One verse as copied: copied, or null when the text has no such verse. A verse of a bridge copies the bridge; a verse
+/// in parts (14a, 14b) from its first part to the end of its last.
+int32_t eb_text_copied_verse(const uint8_t *bytes, size_t len, uint32_t verse, eb_buffer *out);
+
+/// Where highlights paint: `highlights` is [{"verse"} or {"start", "length"}, with "style": {"name" ("search",
+/// "bookmark"), "colour" (#RRGGBB, or null)}]; the answer is [{"start", "length", "style"}], in their order. A verse is
+/// painted from its number to its end (a bridge's whole, a verse in parts every part); a verse the text does not hold,
+/// and a range not wholly inside the text or empty, paint nothing.
+int32_t eb_text_highlights(const uint8_t *bytes, size_t len, const char *highlights, eb_buffer *out);
+
+/// The text's paragraphs with a style sheet's rules (`sheet` as eb_style_sheet_classic gives it, or null for that
+/// sheet): [{"start", "length", "role" (its name, "q1"), "style" (the role's rules, as in the sheet), "spaceBefore",
+/// "spaceAfter"}], in order. Two paragraphs one directly after the other have one gap, the larger of the first's space
+/// below and the second's above, carried below the first; none when they have the same role.
+int32_t eb_text_blocks(const uint8_t *bytes, size_t len, const char *sheet, eb_buffer *out);
+
+/// What in the text breaks the model's rules (crates/ebtext/src/validation.rs), for a provider to check what it makes:
+/// [string], a line each, the first 100 at most; empty when it keeps them all.
+int32_t eb_text_problems(const uint8_t *bytes, size_t len, eb_buffer *out);
+
+/// The text as JSON: {"text", "spans": [{"start", "length", "kind", and the one value its kind carries: "role",
+/// "verse", "number", "code", "lexical", "id", "target" or "gloss"}], "verses": [{"verse", "start", "length",
+/// "lastVerse", "label"}], "notes": [{"id", "text", "references", "kind"}], "words": [{"verse", "index", "start",
+/// "length"}], "identity"}: ebtext's JSON form (crates/ebtext/src/json.rs), which eb_text_from_json reads.
+int32_t eb_text_json(const uint8_t *bytes, size_t len, eb_buffer *out);
+
+/// A text from JSON in eb_text_json's form (another provider's text, for the same viewer): encoded text. A span of a kind
+/// not known, or a block of a role not known, is left out; EB_ERR_ARGUMENT for JSON that is not a text.
+int32_t eb_text_from_json(const char *json, eb_buffer *out);
+
+/// The text with `heading` on a line of its own above it, in the paragraph role named `role` ("s1"): encoded text.
+/// Everything that points into the text moves down; a heading blank once trimmed changes nothing. EB_ERR_ARGUMENT for a
+/// role not known.
+int32_t eb_text_prepending_heading(const uint8_t *bytes, size_t len, const char *heading, const char *role,
+		eb_buffer *out);
+
+/// A detail pane's `count` sections made one text: each a title (or null) and a text's bytes (`texts[i]`, `lengths[i]`).
+/// Each title that is not empty is a bold line above its text, a blank line between sections; notes are named "d1",
+/// "d2" ..., and verses and words left out. Encoded text.
+int32_t eb_text_combined(const char *const *titles, const uint8_t *const *texts, const size_t *lengths, size_t count,
+		eb_buffer *out);
+
+/// PocketSword's style sheet as JSON: {"blocks": {role: {"sizeScale", "bold", "italic", "alignment" ("leading",
+/// "center", "trailing"), "firstLineIndent", "wrapIndent", "spaceBefore", "spaceAfter"}}, "lineHeight", "verseNumber",
+/// "lexicalMarker", "footnoteMarker", "superscript" (each {"sizeScale", "raise", "italic", "color" ("text", "marker",
+/// "redLetter", "link")}), "smallScale", "divineNameScale", "rubyScale"}. Lengths are in em. A host changes it and gives it to
+/// eb_text_blocks.
+int32_t eb_style_sheet_classic(eb_buffer *out);
 
 /* ---- Search --------------------------------------------------------------------------------------------------------- */
 

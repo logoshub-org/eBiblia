@@ -63,6 +63,25 @@ object EbNative {
     @JvmStatic external fun libraryPassage(library: Long, name: String, reference: String, from: String?, limit: Int,
         locale: String?): ByteArray
 
+    // ---- The text's rules: each over a text's encoded bytes, as the texts above give them; no handle, any thread
+
+    @JvmStatic external fun textTap(encoded: ByteArray, offset: Int): ByteArray
+    @JvmStatic external fun textCopied(encoded: ByteArray, start: Long, length: Long): ByteArray
+    @JvmStatic external fun textCopiedVerse(encoded: ByteArray, verse: Int): ByteArray
+    /** [highlights] is a JSON array of `{"verse"}` or `{"start", "length"}`, each with its `"style"`. */
+    @JvmStatic external fun textHighlights(encoded: ByteArray, highlights: String): ByteArray
+    /** [sheet] is a style sheet's JSON, as [styleSheetClassic] gives it, or null for that one. */
+    @JvmStatic external fun textBlocks(encoded: ByteArray, sheet: String?): ByteArray
+    @JvmStatic external fun textProblems(encoded: ByteArray): ByteArray
+    @JvmStatic external fun textJson(encoded: ByteArray): ByteArray
+    /** Encoded text from a text's JSON. */
+    @JvmStatic external fun textFromJson(json: String): ByteArray
+    /** Encoded text: [role] a paragraph role's name ("s1"). */
+    @JvmStatic external fun textPrependingHeading(encoded: ByteArray, heading: String, role: String): ByteArray
+    /** Encoded text: a detail pane's sections, as many [titles] as [texts]. */
+    @JvmStatic external fun textCombined(titles: Array<String?>, texts: Array<ByteArray>): ByteArray
+    @JvmStatic external fun styleSheetClassic(): ByteArray
+
     // ---- Search
 
     @JvmStatic external fun libraryHasIndex(library: Long, name: String): ByteArray

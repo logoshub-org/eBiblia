@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Logos Hub Ltd
 
 //! eBiblia's one C interface: the library of installed modules and
-//! USFM Bibles, reading, versifications and references, downloads through the platform's HTTP, the search, and the reader's
+//! USFM Bibles, reading, the text's rules, versifications and references, downloads through the platform's HTTP, the search, and the reader's
 //! bookmarks, for the apps' Swift and Kotlin APIs. The header is `include/ebiblia.h`; its comments are the contract.
 //!
 //! Every call that gives something back fills an `EbBuffer` and returns a status: `EB_OK` with the result, or a negative
@@ -19,6 +19,7 @@ mod installer;
 mod jni;
 mod library;
 mod read;
+mod rules;
 mod search;
 mod study;
 mod text;
@@ -34,6 +35,7 @@ pub use bookmarks::*;
 pub use installer::*;
 pub use library::*;
 pub use read::*;
+pub use rules::*;
 pub use search::*;
 pub use study::*;
 pub use text::*;

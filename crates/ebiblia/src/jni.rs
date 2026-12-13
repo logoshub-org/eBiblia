@@ -11,7 +11,9 @@
 //! and its exception cleared, so none is pending when the library goes on.
 
 use crate::*;
-use jni_sys::{jboolean, jbyteArray, jclass, jint, jlong, jmethodID, jobject, jstring, jvalue, JNIEnv, JavaVM};
+use jni_sys::{
+    jboolean, jbyteArray, jclass, jint, jlong, jmethodID, jobject, jobjectArray, jstring, jvalue, JNIEnv, JavaVM,
+};
 use std::ffi::{c_char, c_void, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::ptr::{null, null_mut};
@@ -103,6 +105,19 @@ unsafe fn required(env: Env, s: jstring, what: &str) -> Result<CString, ()> {
             Err(())
         }
     }
+}
+
+/// A `byte[]` argument's bytes, copied (a chapter's take microseconds). Err (an exception thrown) for null.
+unsafe fn rust_bytes(env: Env, array: jbyteArray, what: &str) -> Result<Vec<u8>, ()> {
+    if array.is_null() {
+        throw_argument(env, &format!("no {what}"));
+        return Err(());
+    }
+    let f = jni(env);
+    let len = (f.GetArrayLength)(env, array);
+    let mut bytes = vec![0u8; len.max(0) as usize];
+    (f.GetByteArrayRegion)(env, array, 0, len, bytes.as_mut_ptr() as *mut i8);
+    Ok(bytes)
 }
 
 fn ptr(s: &Option<CString>) -> *const c_char {
@@ -358,6 +373,12 @@ macro_rules! arg_type {
     (progress) => {
         jobject
     };
+    (bytes) => {
+        jbyteArray
+    };
+    (long) => {
+        jlong
+    };
 }
 
 macro_rules! arg_value {
@@ -379,10 +400,17 @@ macro_rules! arg_value {
     ($env:ident, $arg:ident, progress) => {
         JavaProgress::new($env, $arg)
     };
+    ($env:ident, $arg:ident, bytes) => {
+        rust_bytes($env, $arg, stringify!($arg))?
+    };
+    ($env:ident, $arg:ident, long) => {
+        $arg
+    };
 }
 
 /// A native method of `EbNative` that gives a call's JSON: `name(args) => |out| the C call`. In the C call a string is
-/// `name.as_ptr()`, an optional one `ptr(&name)`, a progress `name.as_ptr()`, a handle `name as _`.
+/// `name.as_ptr()`, an optional one `ptr(&name)`, a progress `name.as_ptr()`, a handle `name as _`, bytes
+/// `name.as_ptr(), name.len()`.
 macro_rules! json_method {
     ($java:ident ( $($arg:ident : $kind:ident),* ) => |$out:ident| $call:expr) => {
         #[no_mangle]
@@ -632,6 +660,60 @@ json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksRemove(bookmarks: handl
 json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksMove(bookmarks: handle, folder: optional, from: int, to: int)
     => |out| eb_bookmarks_move(bookmarks as _, ptr(&folder), from, to, out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksReplace(bookmarks: handle, items: string) => |out| eb_bookmarks_replace(bookmarks as _, items.as_ptr(), out));
+
+json_method!(Java_org_logoshub_ebiblia_EbNative_textTap(encoded: bytes, offset: int)
+    => |out| eb_text_tap(encoded.as_ptr(), encoded.len(), u32::try_from(offset).unwrap_or(u32::MAX), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_textCopied(encoded: bytes, start: long, length: long)
+    => |out| eb_text_copied(encoded.as_ptr(), encoded.len(), start, length, out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_textCopiedVerse(encoded: bytes, verse: int)
+    => |out| eb_text_copied_verse(encoded.as_ptr(), encoded.len(), u32::try_from(verse).unwrap_or(u32::MAX), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_textHighlights(encoded: bytes, highlights: string)
+    => |out| eb_text_highlights(encoded.as_ptr(), encoded.len(), highlights.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_textBlocks(encoded: bytes, sheet: optional)
+    => |out| eb_text_blocks(encoded.as_ptr(), encoded.len(), ptr(&sheet), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_textProblems(encoded: bytes)
+    => |out| eb_text_problems(encoded.as_ptr(), encoded.len(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_textJson(encoded: bytes) => |out| eb_text_json(encoded.as_ptr(), encoded.len(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_textFromJson(json: string) => |out| eb_text_from_json(json.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_textPrependingHeading(encoded: bytes, heading: string, role: string)
+    => |out| eb_text_prepending_heading(encoded.as_ptr(), encoded.len(), heading.as_ptr(), role.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_styleSheetClassic() => |out| eb_style_sheet_classic(out));
+
+/// A detail pane's sections made one text: `titles` (each a String or null) and `texts` (each a `byte[]`), as many of each.
+#[no_mangle]
+pub unsafe extern "system" fn Java_org_logoshub_ebiblia_EbNative_textCombined(
+    env: Env,
+    _class: jclass,
+    titles: jobjectArray,
+    texts: jobjectArray,
+) -> jbyteArray {
+    guarded(env, null_mut(), || {
+        let f = jni(env);
+        if titles.is_null() || texts.is_null() || (f.GetArrayLength)(env, titles) != (f.GetArrayLength)(env, texts) {
+            throw_argument(env, "as many titles as texts");
+            return Err(());
+        }
+        let count = (f.GetArrayLength)(env, texts).max(0);
+        let (mut names, mut bodies) = (Vec::new(), Vec::new());
+        for i in 0..count {
+            let title = (f.GetObjectArrayElement)(env, titles, i);
+            names.push(optional(env, title, "title")?);
+            let text = (f.GetObjectArrayElement)(env, texts, i);
+            bodies.push(rust_bytes(env, text, "text")?);
+            for local in [title, text] {
+                if !local.is_null() {
+                    (f.DeleteLocalRef)(env, local);
+                }
+            }
+        }
+        let title_ptrs: Vec<*const c_char> = names.iter().map(ptr).collect();
+        let text_ptrs: Vec<*const u8> = bodies.iter().map(|b| b.as_ptr()).collect();
+        let lengths: Vec<usize> = bodies.iter().map(Vec::len).collect();
+        Ok(give(env, |out| {
+            eb_text_combined(title_ptrs.as_ptr(), text_ptrs.as_ptr(), lengths.as_ptr(), bodies.len(), out)
+        }))
+    })
+}
 
 // ---- EbFetchCall's native methods: the request the fetcher was handed, while `fetch` runs
 

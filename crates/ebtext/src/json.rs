@@ -58,14 +58,7 @@ impl ScriptureText {
             ),
         );
         if let Some(i) = &self.identity {
-            let mut identity = Map::new();
-            identity.insert("work".into(), json!(i.work));
-            identity.insert("versification".into(), json!(i.versification));
-            identity.insert("book".into(), json!(i.book));
-            if let Some(chapter) = i.chapter {
-                identity.insert("chapter".into(), json!(chapter));
-            }
-            object.insert("identity".into(), Value::Object(identity));
+            object.insert("identity".into(), identity(i));
         }
         Value::Object(object).to_string()
     }
@@ -131,7 +124,21 @@ fn span(s: &Span) -> Value {
     Value::Object(o)
 }
 
-fn strongs(n: &StrongsNumber) -> Value {
+/// A passage's identity in this form: `{"work", "versification", "book", "chapter"}`, the chapter left out when there is
+/// none.
+pub fn identity(i: &PassageIdentity) -> Value {
+    let mut o = Map::new();
+    o.insert("work".into(), json!(i.work));
+    o.insert("versification".into(), json!(i.versification));
+    o.insert("book".into(), json!(i.book));
+    if let Some(chapter) = i.chapter {
+        o.insert("chapter".into(), json!(chapter));
+    }
+    Value::Object(o)
+}
+
+/// A Strong's number in this form: `{"language": "hebrew", "number": 7225, "suffix": "a"}`.
+pub fn strongs(n: &StrongsNumber) -> Value {
     let mut o = Map::new();
     if let Some(language) = n.language {
         o.insert("language".into(), json!(if language == Language::Hebrew { "hebrew" } else { "greek" }));
@@ -143,7 +150,8 @@ fn strongs(n: &StrongsNumber) -> Value {
     Value::Object(o)
 }
 
-fn morph(m: &MorphologyCode) -> Value {
+/// A morphology code in this form: `{"scheme": "robinson", "code": "N-NSF", "language": "He"}`.
+pub fn morph(m: &MorphologyCode) -> Value {
     let mut o = Map::new();
     o.insert("scheme".into(), json!(m.scheme.name()));
     o.insert("code".into(), json!(m.code));
@@ -153,7 +161,9 @@ fn morph(m: &MorphologyCode) -> Value {
     Value::Object(o)
 }
 
-fn lexical(d: &LexicalData) -> Value {
+/// A word's lexical data in this form: `{"strongs": […], "morphology": […], "unrecognised": […]}`, each left out when
+/// empty.
+pub fn lexical(d: &LexicalData) -> Value {
     let mut o = Map::new();
     if !d.strongs.is_empty() {
         o.insert("strongs".into(), Value::Array(d.strongs.iter().map(strongs).collect()));

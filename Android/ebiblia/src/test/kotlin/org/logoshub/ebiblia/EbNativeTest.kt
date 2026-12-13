@@ -57,6 +57,50 @@ class EbNativeTest {
         throw AssertionError()
     }
 
+    /** The text's rules over a text's bytes: each native reaches its C call, and bad bytes throw. */
+    @Test
+    fun theTextsRules() {
+        val chapter = EbNative.libraryText(library, "KJVZip", "John", 3, Eb.OPTION_HEADINGS or Eb.OPTION_FOOTNOTES)
+        val json = EbNative.textJson(chapter).obj()
+        assertTrue(json.getString("text").contains("For God so loved the world"))
+        val verse16 = json.getJSONArray("verses").let { verses ->
+            (0 until verses.length()).map { verses.getJSONObject(it) }.first { it.getInt("verse") == 16 }
+        }
+
+        // a tap on verse 16's number, a tap past the end, and the verse copied
+        val tapped = EbNative.textTap(chapter, verse16.getInt("start")).obj()
+        assertEquals("verse", tapped.getString("kind"))
+        assertEquals(16, tapped.getJSONObject("context").getInt("verse"))
+        assertEquals("John", tapped.getJSONObject("context").getJSONObject("passage").getString("book"))
+        assertEquals("null", EbNative.textTap(chapter, Int.MAX_VALUE).text())
+        assertEquals("null", EbNative.textTap(chapter, -1).text())
+        val copied = EbNative.textCopiedVerse(chapter, 16).obj()
+        assertTrue(copied.getString("text"), copied.getString("text").startsWith("16 For God so loved"))
+        assertEquals(16, copied.getJSONObject("verses").getInt("first"))
+        assertEquals(copied.toString(), EbNative.textCopied(chapter, verse16.getLong("start"), verse16.getLong("length")).obj().toString())
+
+        // highlights, blocks with the classic sheet given and not, problems
+        val painted = EbNative.textHighlights(chapter, """[{"verse": 16, "style": {"name": "bookmark", "colour": "#FF0000"}}]""").array()
+        assertEquals(verse16.getInt("start"), painted.getJSONObject(0).getInt("start"))
+        val sheet = EbNative.styleSheetClassic().text()
+        assertTrue(JSONObject(sheet).getJSONObject("blocks").has("s1"))
+        assertEquals(EbNative.textBlocks(chapter, null).text(), EbNative.textBlocks(chapter, sheet).text())
+        assertEquals(0, EbNative.textProblems(chapter).array().length())
+
+        // texts made: from JSON, with a heading, and two sections as one (one untitled)
+        val provided = EbNative.textFromJson("""{"text": "Hello world"}""")
+        assertEquals("Hello world", EbNative.textJson(provided).obj().getString("text"))
+        val headed = EbNative.textPrependingHeading(provided, "Greeting", "s1")
+        assertEquals("Greeting\nHello world", EbNative.textJson(headed).obj().getString("text"))
+        val combined = EbNative.textCombined(arrayOf("First", null), arrayOf(provided, headed))
+        assertEquals("First\nHello world\n\nGreeting\nHello world", EbNative.textJson(combined).obj().getString("text"))
+
+        failure(Eb.ERR_ARGUMENT) { EbNative.textProblems(ByteArray(3)) }
+        failure(Eb.ERR_ARGUMENT) { EbNative.textFromJson("[1]") }
+        failure(Eb.ERR_ARGUMENT) { EbNative.textPrependingHeading(provided, "x", "no-such-role") }
+        failure(Eb.ERR_ARGUMENT) { EbNative.textCombined(arrayOf("one"), arrayOf()) }
+    }
+
     @Test
     fun modulesAndReading() {
         assertTrue(EbNative.version().isNotEmpty())

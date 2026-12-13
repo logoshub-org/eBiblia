@@ -12,6 +12,10 @@ crates. The header, `include/ebiblia.h`, is the contract; each function's commen
 - **The reader's text**: a chapter, a commentary on a verse, a dictionary entry, a quoted verse or a USFM Bible's
   chapter, parsed and presented for the reader's options (`EB_OPTION_*`) and given as encoded text
   (`docs/ARCHITECTURE.md` §5).
+- **The text's rules** (`eb_text_*`), each a call over a text's encoded bytes that keeps nothing: where a tap lands, a
+  range or a verse as copied, where highlights paint, the paragraphs with a style sheet's rules (PocketSword's, from
+  `eb_style_sheet_classic`, or a host's), what breaks the model's rules, the text as JSON and back, a heading put above
+  it, and a detail pane's sections made one text (`ebtext`'s rules).
 - **Reading**: a chapter in the module's own markup, a dictionary's entry and keys, a chapter's verses as plain text.
 - **Study**: the lexicon that explains a Strong's number or a morphology code, what a dictionary's key stands for, the
   chapters a reference or a reading plan's day names.
@@ -41,7 +45,7 @@ How it is shaped:
 ## Checked
 
 On every push: `tests/ffi.rs` through the C functions as the apps call them (ebsword's fixtures in a temporary
-library, a USFM Bible, the search, versifications, a repository served by a fetcher written as the app's, eight
+library, a USFM Bible, the text's rules against ebtext's, the search, versifications, a repository served by a fetcher written as the app's, eight
 threads reading at once); `tests/header.rs`: every export declared and nothing else, every constant and struct size,
 Kotlin's `external fun`s against the JNI exports, and the header compiled as C and C++. Locally,
 `tools/test_bindings.sh` and `tools/run_android_tests.sh` run the Swift and Kotlin tests.
@@ -69,6 +73,7 @@ Kotlin's `external fun`s against the JNI exports, and the header compiled as C a
 | `src/read.rs` | Chapters, entries, keys, the verses' plain text; the open readers |
 | `src/study.rs` | Lexicons, what a key stands for, the chapters a reference or a reading plan names |
 | `src/text.rs` | The reader's texts: parsed, presented and encoded |
+| `src/rules.rs` | `eb_text_*`, `eb_style_sheet_classic`: the text's rules over its bytes |
 | `src/search.rs` | Building, stamping and searching the indexes |
 | `src/versification.rs` | Systems, books, locales, references, English names |
 | `src/installer.rs` | The app's fetcher, `eb_fetch_*`, `eb_installer_*` |

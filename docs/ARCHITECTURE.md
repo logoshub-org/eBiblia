@@ -41,7 +41,7 @@ Drawing is not eBiblia's job. It hands each chapter to ScriptureViewer already p
 | `ebmodules` | nothing | The conf parser, the module list and facts, language codes and names, the About page, install and remove, USFM Bibles on disk, cipher keys in confs |
 | `ebsword` | ebmodules, ebversification | Reading module data: decompressing, deciphering, preparing entries, dictionary lookup |
 | `ebfetch` | ebmodules | The sources of SWORD modules and USFM Bibles (a JSON configuration, `sources.json`), finding more in its lists, refreshing, comparing versions, installing; USFM catalogues and downloads; the download lists by kind and language; the `Fetch` trait |
-| `ebtext` | ebversification | The parsers (OSIS, GBF, ThML, TEI, plain, USFM) → `ParsedText`; presenting it (`present`); encoding it (§5); the search's words and Strong's numbers; a USFM Bible's files kept compact (books gzipped, a summary); the text's rules, ported from ScriptureViewer 0.6.0's model: taps, copying, highlights, validation, the JSON form, the style sheet and its resolution of a chapter's paragraphs, a detail pane's text (not yet called through the C interface: the apps still ask ScriptureViewer's model) |
+| `ebtext` | ebversification | The parsers (OSIS, GBF, ThML, TEI, plain, USFM) → `ParsedText`; presenting it (`present`); encoding it (§5); the search's words and Strong's numbers; a USFM Bible's files kept compact (books gzipped, a summary); the text's rules, ported from ScriptureViewer 0.6.0's model: taps, copying, highlights, validation, the JSON form, the style sheet and its resolution of a chapter's paragraphs, a detail pane's text (each a C call over a text's encoded bytes, `eb_text_*`; eBiblia's Swift and Kotlin APIs do not wrap them yet, and the apps still ask ScriptureViewer's model) |
 | `ebsearch` | ebtext | Word analysis, the Tantivy schema, building, reading what was typed, searching, marking, suggestions |
 | `ebbookmarks` | nothing | The reader's bookmarks and folders: the JSON file, its rules, saving it |
 | `ebiblia` | all of them | The C ABI, handles, threads, results, the index layout and stamps, the bridge to the app's HTTP, the JNI glue |
@@ -82,7 +82,8 @@ app ─ EbLibrary.text(forModule: "KJV", reference: "John 3", options: [.heading
 app ─ ScriptureText(encoded:) ─► ScriptureViewer draws it
 ```
 
-A change of option is a new call. A dictionary entry (`eb_library_entry_text`), a commentary on one verse
+A change of option is a new call. What the reader does with a text shown (a tap, a copy, highlights, the paragraphs
+with a style sheet) is a call over the same bytes (`eb_text_*`, §6), which reads them and keeps nothing. A dictionary entry (`eb_library_entry_text`), a commentary on one verse
 (`eb_library_commentary_text`) and a quoted verse (`eb_library_verse_text`) go the same way.
 
 ### Raw entries and plain text
@@ -181,7 +182,8 @@ removing or replacing the module removes it.
 
 The reader's texts cross to ScriptureViewer as **encoded text**: a `ScriptureText` laid out as bytes and read in place.
 It is the contract between the two, which don't depend on each other: `ebtext::encoded` writes it,
-ScriptureViewer's `ScriptureText(encoded:)` reads it, field for field. This is version 2.
+ScriptureViewer's `ScriptureText(encoded:)` reads it, field for field. It is also what the text's rules take
+(`eb_text_*`, §6): a host keeps a text's bytes and hands them back with each call. This is version 2.
 
 **Layout.** Little-endian. Every section starts at a multiple of 8 from the start.
 
@@ -243,7 +245,12 @@ The header is the contract; each function's comment there is authoritative. In o
   `eb_buffer_free`. Small results are JSON (camelCase keys). The bulky ones are an `eb_table` (u32 cells row by row,
   then the UTF-8 text they point into; columns `EB_CHAPTER_*`, `EB_KEY_*`, `EB_VERSE_*`, `EB_HIT_*`, `EB_MARK_*`): a
   chapter, a dictionary's keys, a chapter's verse texts, search hits, a search's marks. The reader's texts are encoded text (§5), the options
-  `EB_OPTION_*` bits. A failure is `{"error", "message"}`, a download's also `swordCode` and `httpStatus`.
+  `EB_OPTION_*` bits; so are a text made from JSON, one with a heading put above and a detail pane's sections made one. A failure is `{"error", "message"}`, a download's also `swordCode` and `httpStatus`.
+- **The text's rules.** `eb_text_*` take a text's encoded bytes as a pointer and a length (a detail pane's sections, an
+  array of each) and read them with `encoded::decode`; they keep nothing, so there is no handle to free and any thread
+  may call. A tap's target, a copy, highlights and blocks are JSON; a style sheet crosses as JSON, once per chapter
+  shown or theme changed (`eb_style_sheet_classic` gives PocketSword's). Bytes that are not encoded text are
+  `EB_ERR_ARGUMENT`. Through JNI the bytes are a `byte[]`, copied for the call.
 - **Errors.** `EB_ERR_ARGUMENT`, `NOT_FOUND`, `LOCKED`, `WRONG_KEY`, `UNSUPPORTED`, `IO`, `CANCELLED`, `FETCH`,
   `CORRUPT`, `NO_INDEX`, and `PANIC`: every call catches panics, so nothing unwinds into C (the `ship` profile keeps
   `panic = unwind` for this).
