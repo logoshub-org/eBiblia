@@ -7,6 +7,8 @@
 
 #![allow(dead_code)]
 
+pub mod rules;
+
 use ebtext::{
     dump, encoded, gbf, osis, parse_chapter, plain, tei, thml, ModuleFacts, OsisOptions, ParsedText, Presentation,
     Profile, ScriptureText, SourceType, TextTransforms,
@@ -216,6 +218,7 @@ pub fn usfm_dumps(folder: &std::path::Path) -> String {
 
 /// Why a module is not compared: ebsword does not read it (or it is a TEI Bible, which the apps read through SWORD's
 /// plain text), or reading it failed.
+#[derive(Clone)]
 pub enum Unread {
     Refused(String),
     Failed(String),

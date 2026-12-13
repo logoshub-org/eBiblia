@@ -9,6 +9,7 @@ publish = false
 
 [dependencies]
 ebversification = { path = "../ebversification" }   # the books, and the versifications, for USFM Bibles
+serde_json = "1.0.154"   # the text's and the style sheet's JSON (json, style); MIT/Apache-2.0
 flate2 = "1"   # a USFM Bible's books kept gzipped (usfm_files); default backend miniz_oxide: pure Rust (MIT/Apache-2.0)
 
 [dev-dependencies]

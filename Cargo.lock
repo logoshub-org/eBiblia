@@ -331,6 +331,7 @@ dependencies = [
  "ebsword",
  "ebversification",
  "flate2",
+ "serde_json",
 ]
 
 [[package]]

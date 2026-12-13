@@ -3,7 +3,8 @@
 
 //! The text model the parsers make, as ScriptureViewer's `ScriptureText` holds it (its `ScriptureTextModel.md`): one
 //! string and labelled ranges of it, with every offset in UTF-16 code units, so an offset here means what it means to the
-//! apps' viewers. Only what the parsers write is kept; the viewers' own parts (taps, highlights, copying) are not ported.
+//! apps' viewers. The text's rules over it are beside it: taps (`tap`), copying (`copying`), highlights (`highlight`),
+//! validation (`validation`), the JSON form (`json`), the style sheet (`style`) and a detail pane's text (`detail`).
 
 /// The paragraph roles: each role's variant, USFM marker name, whether it is Bible text, and whether it is a heading.
 /// An ordinary paragraph (`\p`, OSIS `<p>`) has no role. Marker names, levels and groups are USFM 3's (USFM 3.0.11,
@@ -145,6 +146,17 @@ roles! {
 }
 
 impl ParagraphRole {
+    /// The role a name stands for: a role's name, or one of the names roles had before ScriptureViewer 0.5.0 (`mt`, `ms`,
+    /// `io`, now numbered); None for a name that is not a role. What JSON and a saved style sheet are read with.
+    pub fn named(name: &str) -> Option<ParagraphRole> {
+        match name {
+            "mt" => Some(ParagraphRole::Mt1),
+            "ms" => Some(ParagraphRole::Ms1),
+            "io" => Some(ParagraphRole::Io1),
+            _ => ParagraphRole::from_name(name),
+        }
+    }
+
     /// The role for a numbered marker's base name and level ("q", 2): a level past the last clamps to it, one below 1
     /// is 1; None when `base` is not a numbered role's.
     pub fn numbered(base: &str, level: i64) -> Option<ParagraphRole> {
@@ -251,6 +263,11 @@ impl StrongsNumber {
         }
         s
     }
+
+    /// "strong:H7225", as OSIS writes it (without leading zeros).
+    pub fn token(&self) -> String {
+        format!("strong:{}", self.display())
+    }
 }
 
 /// A morphology code's scheme.
@@ -338,6 +355,23 @@ impl MorphologyCode {
         }
         Some(MorphologyCode::new(Scheme::Other(String::new()), token.to_string(), None))
     }
+
+    /// The code as the sources write it: "robinson:N-NSF", "strongMorph:TH8799", "He,Ncmsa", or the bare code for no
+    /// scheme.
+    pub fn token(&self) -> String {
+        match &self.scheme {
+            Scheme::StrongsMorph => match &self.language {
+                Some(language) => format!("strongMorph:T{language}{}", self.code),
+                None => format!("strongMorph:{}", self.code),
+            },
+            Scheme::UnfoldingWord => match &self.language {
+                Some(language) => format!("{language},{}", self.code),
+                None => self.code.clone(),
+            },
+            Scheme::Other(name) if name.is_empty() => self.code.clone(),
+            scheme => format!("{}:{}", scheme.name(), self.code),
+        }
+    }
 }
 
 /// What a word carries: Strong's numbers, morphology codes, and the lemma tokens neither covers, as they came.
@@ -368,6 +402,24 @@ impl LexicalData {
             }
         }
         data
+    }
+
+    /// Whether it holds nothing.
+    pub fn is_empty(&self) -> bool {
+        self.strongs.is_empty() && self.morphology.is_empty() && self.unrecognised.is_empty()
+    }
+
+    /// The lemma tokens, Strong's numbers first: "strong:H7225 lemma.TR:και"; None when there are none.
+    pub fn lemma_text(&self) -> Option<String> {
+        let tokens: Vec<String> =
+            self.strongs.iter().map(StrongsNumber::token).chain(self.unrecognised.iter().cloned()).collect();
+        (!tokens.is_empty()).then(|| tokens.join(" "))
+    }
+
+    /// The morphology tokens: "robinson:N-NSF"; None when there are none.
+    pub fn morph_text(&self) -> Option<String> {
+        (!self.morphology.is_empty())
+            .then(|| self.morphology.iter().map(MorphologyCode::token).collect::<Vec<_>>().join(" "))
     }
 }
 
@@ -413,6 +465,26 @@ impl Attribute {
                 | Attribute::Word(_)
         )
     }
+
+    /// The name its kind has in JSON (`json`), and in validation's messages.
+    pub fn kind_name(&self) -> &'static str {
+        match self {
+            Attribute::Block(_) => "block",
+            Attribute::VerseNumber(_) => "verseNumber",
+            Attribute::RedLetter => "redLetter",
+            Attribute::Small => "small",
+            Attribute::Bold => "bold",
+            Attribute::Italic => "italic",
+            Attribute::Strongs(_) => "strongs",
+            Attribute::Morph(_) => "morph",
+            Attribute::Word(_) => "word",
+            Attribute::Footnote(_) => "footnote",
+            Attribute::Link(_) => "link",
+            Attribute::DivineName => "divineName",
+            Attribute::Superscript => "superscript",
+            Attribute::Ruby(_) => "ruby",
+        }
+    }
 }
 
 /// A half-open UTF-16 range with an attribute.
@@ -438,6 +510,25 @@ pub struct VerseRange {
 impl VerseRange {
     pub fn new(verse: u32, start: usize, length: usize, last_verse: Option<u32>, label: Option<String>) -> VerseRange {
         VerseRange { verse, start, length, last_verse: last_verse.filter(|&l| l > verse), label }
+    }
+
+    /// The last verse the range holds: `last_verse` for a bridge, else `verse`.
+    pub fn end_verse(&self) -> u32 {
+        self.last_verse.unwrap_or(self.verse)
+    }
+
+    /// Whether the range holds this verse (any verse of a bridge).
+    pub fn contains(&self, verse: u32) -> bool {
+        self.verse <= verse && verse <= self.end_verse()
+    }
+
+    /// The number to show: the label, the bridge ("1-2") or the verse.
+    pub fn display_number(&self) -> String {
+        match (&self.label, self.last_verse) {
+            (Some(label), _) => label.clone(),
+            (None, Some(last)) => format!("{}-{last}", self.verse),
+            (None, None) => self.verse.to_string(),
+        }
     }
 }
 
@@ -480,6 +571,23 @@ pub struct PassageIdentity {
     pub chapter: Option<u32>,
 }
 
+/// A durable name for one word: where saved highlights, notes and word selections point. Independent of the reader's
+/// options, fonts and offsets.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct WordReference {
+    pub passage: PassageIdentity,
+    pub verse: u32,
+    /// Its place in the verse, from 0 (`WordAnchor::index`).
+    pub index: usize,
+}
+
+impl WordReference {
+    /// The verse as an OSIS reference ("Gen.1.1"); None without a chapter.
+    pub fn osis_verse(&self) -> Option<String> {
+        self.passage.chapter.map(|c| format!("{}.{c}.{}", self.passage.book, self.verse))
+    }
+}
+
 /// A chapter or entry: one string, and ranges of it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ScriptureText {
@@ -517,6 +625,76 @@ impl ScriptureText {
         let units: Vec<u16> = self.text.encode_utf16().collect();
         (start + length <= units.len()).then(|| String::from_utf16_lossy(&units[start..start + length]))
     }
+
+    /// The text's length in UTF-16 code units.
+    pub fn utf16_length(&self) -> usize {
+        self.text.encode_utf16().count()
+    }
+
+    /// The verse range that holds this verse: the verse itself, the bridge it is part of, or its first part when it comes
+    /// in parts (USFM `\v 14a` … `\v 14b`: two ranges with verse 14).
+    pub fn verse_range_containing(&self, verse: u32) -> Option<&VerseRange> {
+        self.verses.iter().find(|v| v.contains(verse))
+    }
+
+    /// The text with `heading` on a line of its own above it, in `role` (a section heading, `S1`, for a dictionary's
+    /// entry under its word). Everything that points into the text moves down by the heading's length; a heading that is
+    /// blank once spaces, tabs and line ends are trimmed from its ends changes nothing.
+    pub fn prepending_heading(&self, heading: &str, role: ParagraphRole) -> ScriptureText {
+        let heading = heading.trim_matches([' ', '\t', '\n', '\r']);
+        if heading.is_empty() {
+            return self.clone();
+        }
+        let length = heading.encode_utf16().count();
+        let shift = length + 1;
+        let mut spans = vec![Span { start: 0, length, attribute: Attribute::Block(role) }];
+        spans.extend(self.spans.iter().map(|s| Span { start: s.start + shift, ..s.clone() }));
+        ScriptureText {
+            text: format!("{heading}\n{}", self.text),
+            spans: ordered(spans),
+            verses: self.verses.iter().map(|v| VerseRange { start: v.start + shift, ..v.clone() }).collect(),
+            notes: self.notes.clone(),
+            words: self.words.iter().map(|w| WordAnchor { start: w.start + shift, ..*w }).collect(),
+            identity: self.identity.clone(),
+        }
+    }
+
+    /// The reference for one of the text's words; None when the text has no identity.
+    pub fn reference(&self, anchor: &WordAnchor) -> Option<WordReference> {
+        let passage = self.identity.clone()?;
+        Some(WordReference { passage, verse: anchor.verse, index: anchor.index })
+    }
+
+    /// The word a saved reference names in this text; None when it belongs to another passage (another work,
+    /// versification, book or chapter) or the word is not there under the reader's options.
+    pub fn anchor(&self, reference: &WordReference) -> Option<&WordAnchor> {
+        if Some(&reference.passage) != self.identity.as_ref() {
+            return None;
+        }
+        // the words are usually in verse order, their indexes ascending: a binary search by (verse, index)
+        let key = (reference.verse, reference.index);
+        let low = self.words.partition_point(|w| (w.verse, w.index) < key);
+        if let Some(w) = self.words.get(low).filter(|w| (w.verse, w.index) == key) {
+            return Some(w);
+        }
+        // a text whose verses are not in order (a reader's edition that moves a verse, USFM `\v 15b` after 21)
+        self.words.iter().find(|w| (w.verse, w.index) == key)
+    }
+}
+
+/// The index of the last of `count` items in start order that starts at or before `offset`, None when none does: a binary
+/// search, `start(i)` the start of item `i`.
+pub(crate) fn last_starting_at_or_before(offset: usize, count: usize, start: impl Fn(usize) -> usize) -> Option<usize> {
+    let (mut low, mut high) = (0, count);
+    while low < high {
+        let middle = (low + high) / 2;
+        if start(middle) <= offset {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    low.checked_sub(1)
 }
 
 /// Whether spans are in the model's order.

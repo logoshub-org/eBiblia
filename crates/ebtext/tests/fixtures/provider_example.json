@@ -1,0 +1,130 @@
+{
+ "text": "A Psalm of 𝔇avid\n1 In the beginning LORD spoke* 2-3 Let there be light. John 1:1.",
+ "spans": [
+  {
+   "start": 0,
+   "length": 17,
+   "kind": "block",
+   "role": "s1",
+   "comment": "a key no reader knows, on a span it does"
+  },
+  {
+   "start": 18,
+   "length": 1,
+   "kind": "verseNumber",
+   "verse": 1
+  },
+  {
+   "start": 20,
+   "length": 2,
+   "kind": "word",
+   "lexical": {
+    "strongs": [
+     {
+      "language": "hebrew",
+      "number": 7225
+     }
+    ],
+    "morphology": [
+     {
+      "scheme": "oshm",
+      "code": "HR/Ncfsa"
+     }
+    ]
+   }
+  },
+  {
+   "start": 37,
+   "length": 4,
+   "kind": "divineName"
+  },
+  {
+   "start": 47,
+   "length": 1,
+   "kind": "footnote",
+   "id": "n1"
+  },
+  {
+   "start": 49,
+   "length": 3,
+   "kind": "verseNumber",
+   "verse": 2
+  },
+  {
+   "start": 53,
+   "length": 18,
+   "kind": "redLetter"
+  },
+  {
+   "start": 73,
+   "length": 8,
+   "kind": "link",
+   "target": "John.1.1"
+  },
+  {
+   "start": 53,
+   "length": 3,
+   "kind": "sparkle",
+   "colour": "gold"
+  }
+ ],
+ "verses": [
+  {
+   "verse": 1,
+   "start": 18,
+   "length": 30
+  },
+  {
+   "verse": 2,
+   "lastVerse": 3,
+   "start": 49,
+   "length": 33
+  }
+ ],
+ "words": [
+  {
+   "verse": 1,
+   "index": 0,
+   "start": 20,
+   "length": 2
+  },
+  {
+   "verse": 1,
+   "index": 1,
+   "start": 23,
+   "length": 3
+  },
+  {
+   "verse": 1,
+   "index": 2,
+   "start": 27,
+   "length": 9
+  },
+  {
+   "verse": 1,
+   "index": 3,
+   "start": 37,
+   "length": 4
+  },
+  {
+   "verse": 1,
+   "index": 4,
+   "start": 42,
+   "length": 5
+  }
+ ],
+ "notes": [
+  {
+   "id": "n1",
+   "text": "Or, said."
+  }
+ ],
+ "identity": {
+  "work": "EXAMPLE",
+  "versification": "KJV",
+  "book": "Ps",
+  "chapter": 1,
+  "edition": "a key no reader knows"
+ },
+ "provider": "example"
+}

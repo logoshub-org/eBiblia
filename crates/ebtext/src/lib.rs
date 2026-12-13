@@ -7,22 +7,31 @@
 //! `ScriptureTextUSFM`, with `TextTransforms` and a USFM Bible's versification, at ScriptureViewer 0.3.3, its last
 //! release with parsers). Each chapter is parsed once into a `ParsedText` (every heading, note marker and Strong's
 //! marker written, with gates saying which option shows which) and presented for the reader's options (`present`); the
-//! apps get it as encoded text (`encoded`), and the search indexes the words of the same parse. What only draws
-//! (styling, taps, highlights) stays in ScriptureViewer.
+//! apps get it as encoded text (`encoded`), and the search indexes the words of the same parse. The text's rules, which
+//! the viewers ask of it, are here too, ported from ScriptureViewer 0.6.0's model (eBiblia's E54): where a tap lands
+//! (`tap`), what a copy gives (`copying`), which ranges a highlight paints (`highlight`), what is wrong with a text
+//! (`validation`), the text as JSON (`json`), the style sheet and a chapter's paragraphs resolved with it (`style`), and
+//! a detail pane's text (`detail`). Only drawing stays in the viewers.
 //!
 //! Checked against its accepted reading of the fixtures and of every chapter and entry of the corpus's modules and USFM
 //! Bibles, established from ScriptureViewer 0.3.3 run unchanged (`docs/ARCHITECTURE.md` §8). ScriptureViewer is Logos
 //! Hub's own (MPL-2.0); this port is Apache-2.0.
 
 pub mod builder;
+pub mod copying;
+pub mod detail;
 pub mod dump;
 pub mod encoded;
 pub mod gbf;
+pub mod highlight;
+pub mod json;
 pub mod markup;
 pub mod model;
 pub mod osis;
 pub mod plain;
 pub mod present;
+pub mod style;
+pub mod tap;
 pub mod tei;
 mod text_buffer;
 pub mod thml;
@@ -31,13 +40,20 @@ pub mod unicode;
 mod unicode_tables;
 pub mod usfm;
 mod usfm_files;
+pub mod validation;
 
+pub use copying::CopiedText;
+pub use detail::{DetailContent, DetailSection};
+pub use highlight::{Highlight, HighlightStyle, HighlightTarget, ResolvedHighlight};
+pub use json::JsonError;
 pub use model::{
     Attribute, Gate, GateKind, Language, LexicalData, MorphologyCode, Note, NoteKind, ParagraphRole, ParsedText,
-    PassageIdentity, Scheme, ScriptureText, Span, StrongsNumber, VerseRange, WordAnchor,
+    PassageIdentity, Scheme, ScriptureText, Span, StrongsNumber, VerseRange, WordAnchor, WordReference,
 };
 pub use osis::{OsisOptions, Variants};
 pub use present::Presentation;
+pub use style::{Alignment, Block, ColorRole, ResolvedBlock, StyleSheet, Superscript};
+pub use tap::{TapContext, TapFinder, TapTarget};
 pub use transforms::TextTransforms;
 
 /// What a text is, which decides whether it has verses and where their numbers go.

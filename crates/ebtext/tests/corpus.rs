@@ -4,8 +4,11 @@
 //! Every module and USFM Bible of the corpus (eBiblia-Corpus; ebsword's `tests/common`) against ebtext's accepted reading
 //! of it: a line per chapter or entry with the hash of its dump (`tests/support`), saved in the corpus beside the module
 //! (`expected/<Name>.text.gz`, `expected/usfm.text.gz`, or for eBible.org's zips `expected/<id>_usfm.text.gz`).
-//! `EBTEXT_SAVE=1` saves the reading instead (`cargo test --release -p ebtext --test corpus`). A chapter that differs is
-//! shown in full by `examples/text_parity.rs --full`. Without the corpus, it says so and passes.
+//! Beside each, the text's rules over every text the apps get of it (`<Name>.rules.gz`, `tests/support/rules.rs`), saved
+//! first from ScriptureViewer 0.6.0's answers (`tools/save_rules.sh`). `EBTEXT_SAVE=1` saves the readings instead
+//! (`cargo test --release -p ebtext --test corpus`). A chapter that differs is shown in full by
+//! `examples/text_parity.rs --full`, a text whose rules differ by `examples/rules_parity.rs --full` (and the Swift's, while
+//! it is there, by `tools/save_rules.sh --full`). Without the corpus, it says so and passes.
 //!
 //! The reading is the reference because no other program parses as ebtext does (`docs/ARCHITECTURE.md` §8).
 
@@ -14,6 +17,7 @@ mod common;
 mod support;
 
 use std::path::{Path, PathBuf};
+use support::rules::{self, SwordWork};
 use support::{check_or_save, dumped, each_unit, each_usfm_chapter, hash_line, sword_facts, Unread};
 
 #[derive(Default)]
@@ -44,11 +48,12 @@ impl Tally {
     }
 }
 
-/// A SWORD module's lines, as `text_parity` prints them.
-fn sword_lines(root: &Path, conf_path: &Path) -> Result<String, Unread> {
+/// A SWORD module's lines, as `text_parity` prints them, and its rules' lines.
+fn sword_lines(root: &Path, conf_path: &Path) -> Result<(String, String), Unread> {
     let conf = ebsword::Conf::read(conf_path).unwrap();
     let module = sword_facts(&conf);
-    let mut lines = String::new();
+    let work = SwordWork::of(&conf, module.facts);
+    let (mut lines, mut rule_lines) = (String::new(), String::new());
     each_unit(
         root,
         conf,
@@ -56,17 +61,30 @@ fn sword_lines(root: &Path, conf_path: &Path) -> Result<String, Unread> {
         |_, _| true,
         |book, n, _, entries| {
             lines += &hash_line(book, n, &dumped(&module.name, module.facts, module.kind, entries));
+            let texts =
+                if book == "entry" { work.entry_texts(entries[0].1) } else { work.chapter_texts(book, n, entries) };
+            for (variant, text) in texts {
+                rule_lines += &rules::line(book, n, &variant, text.as_ref());
+            }
         },
     )?;
-    Ok(lines)
+    Ok((lines, rule_lines))
 }
 
-/// A USFM Bible's lines, as `text_parity --usfm` prints them.
-fn usfm_lines(folder: &Path) -> Result<String, Unread> {
+/// A USFM Bible's lines, as `text_parity --usfm` prints them, and its rules' lines; `name` is the Bible's as installed.
+fn usfm_lines(folder: &Path, name: &str) -> Result<(String, String), Unread> {
     let mut lines = String::new();
     each_usfm_chapter(folder, |_, _| true, |book, chapter, d| lines += &hash_line(book, chapter, &d))
         .ok_or_else(|| Unread::Refused("no books".into()))?;
-    Ok(lines)
+    let mut rule_lines = String::new();
+    rules::each_usfm_text(folder, name, |book, n, variant, text| rule_lines += &rules::line(book, n, variant, text));
+    Ok((lines, rule_lines))
+}
+
+/// The two readings, each against its saved file.
+fn check_both(tally: &mut Tally, what: &str, ours: Result<(String, String), Unread>, text: &Path, rules: &Path) {
+    tally.check(what, ours.clone().map(|o| o.0), text);
+    tally.check(&format!("{what}, its rules"), ours.map(|o| o.1), rules);
 }
 
 /// Every conf of a module root whose driver the comparison reads (Bibles, commentaries and dictionaries).
@@ -85,7 +103,9 @@ fn check_root(root: &Path, expected: &Path, tally: &mut Tally) {
             continue;
         }
         let what = format!("{} ({})", conf.name, root.display());
-        tally.check(&what, sword_lines(root, &conf_path), &expected.join(format!("{}.text.gz", conf.name)));
+        let (text, rules) =
+            (expected.join(format!("{}.text.gz", conf.name)), expected.join(format!("{}.rules.gz", conf.name)));
+        check_both(tally, &what, sword_lines(root, &conf_path), &text, &rules);
     }
 }
 
@@ -130,8 +150,10 @@ impl Job {
             }
             Job::Usfm { folder, zipped, expected } => {
                 let unzipped = zipped.then(|| common::unzip(&folder));
-                let lines = usfm_lines(unzipped.as_ref().map_or(&folder, |u| &u.0));
-                tally.check(&format!("USFM {}", folder.display()), lines, &expected);
+                let lines = usfm_lines(unzipped.as_ref().map_or(&folder, |u| &u.0), &rules::usfm_name(&folder));
+                let rules = expected
+                    .with_file_name(expected.file_name().unwrap().to_string_lossy().replace(".text.gz", ".rules.gz"));
+                check_both(&mut tally, &format!("USFM {}", folder.display()), lines, &expected, &rules);
             }
         }
         tally

@@ -72,11 +72,13 @@ tools/parity_swordkit.sh                      # ebmodules and ebversification ag
 tools/parity_fetch.sh                         # ebfetch against SwordKit's install manager (the corpus's copy of CrossWire)
 tools/parity_usfm.sh                          # ebfetch's eBible.org part against the apps' earlier code (from ~/source/pocketsword's history, swiftc; the corpus's copy of eBible.org)
 crates/ebtext/tools/parity_decoder.sh         # every corpus text, encoded, against ScriptureViewer's decoder (~/source/ScriptureViewer, swiftc); --tag <tag> for a release
+crates/ebtext/tools/save_rules.sh             # ScriptureViewer 0.6.0's answers to the text's rules over the corpus, saved there; --check, --full
 crates/ebtext/tools/parity_stripped.sh        # every local Bible's verses against SWORD's stripped text
 crates/ebtext/tools/make_fixtures.sh          # remake ebtext's fixtures and save their reading as accepted (review the diff)
 EBTEXT_SAVE=1 cargo test --release -p ebtext --test corpus   # save ebtext's reading of the corpus as accepted (review the diff)
 crates/ebsearch/tools/parity_search.sh        # every local Bible's search against SWORD's
 cargo run --release -p ebtext --example encoded_fixtures -- <ScriptureViewer>   # remake ScriptureViewer's encoded fixtures
+cargo run --release -p ebtext --example rules_parity -- <root> <conf> --full <book> <n> <variant>   # one text's rules in full (ebtext's side of save_rules.sh --full)
 cargo run --release -p ebsearch --example search -- <root> <conf> <index folder> [query ...]
 ```
 

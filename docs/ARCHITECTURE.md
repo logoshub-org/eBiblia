@@ -41,7 +41,7 @@ Drawing is not eBiblia's job. It hands each chapter to ScriptureViewer already p
 | `ebmodules` | nothing | The conf parser, the module list and facts, language codes and names, the About page, install and remove, USFM Bibles on disk, cipher keys in confs |
 | `ebsword` | ebmodules, ebversification | Reading module data: decompressing, deciphering, preparing entries, dictionary lookup |
 | `ebfetch` | ebmodules | The sources of SWORD modules and USFM Bibles (a JSON configuration, `sources.json`), finding more in its lists, refreshing, comparing versions, installing; USFM catalogues and downloads; the download lists by kind and language; the `Fetch` trait |
-| `ebtext` | ebversification | The parsers (OSIS, GBF, ThML, TEI, plain, USFM) → `ParsedText`; presenting it (`present`); encoding it (§5); the search's words and Strong's numbers; a USFM Bible's files kept compact (books gzipped, a summary) |
+| `ebtext` | ebversification | The parsers (OSIS, GBF, ThML, TEI, plain, USFM) → `ParsedText`; presenting it (`present`); encoding it (§5); the search's words and Strong's numbers; a USFM Bible's files kept compact (books gzipped, a summary); the text's rules, ported from ScriptureViewer 0.6.0's model: taps, copying, highlights, validation, the JSON form, the style sheet and its resolution of a chapter's paragraphs, a detail pane's text (not yet called through the C interface: the apps still ask ScriptureViewer's model) |
 | `ebsearch` | ebtext | Word analysis, the Tantivy schema, building, reading what was typed, searching, marking, suggestions |
 | `ebbookmarks` | nothing | The reader's bookmarks and folders: the JSON file, its rules, saving it |
 | `ebiblia` | all of them | The C ABI, handles, threads, results, the index layout and stamps, the bridge to the app's HTTP, the JNI glue |
@@ -297,6 +297,7 @@ crosswire.org and ebible.org the fetch comparisons use (`web/`), and each module
 | Versification, references | SWORD 1.9; SwordKit's C layer | `tests/sword.rs`: references, and every book's names in every locale; with the corpus, ebtext's `tests/corpus.rs`: every reference its USFM Bibles make | `parity_names.sh`, `parity_refs.sh`, `tools/parity_swordkit.sh` |
 | Downloads | SwordKit's install manager; the apps' eBible.org code | `tests/installer.rs`, `tests/usfm.rs` | `tools/parity_fetch.sh`, `tools/parity_usfm.sh` (on the corpus's `web/`); weekly `tests/network.rs` |
 | Parsed text (`ebtext`) | its accepted reading (below); SWORD's stripped text | `tests/fixtures.rs`; with the corpus, `tests/corpus.rs`: every corpus module and USFM Bible and its saved reading, and the encoded round trip | `parity_stripped.sh` |
+| The text's rules (`ebtext`) | ScriptureViewer 0.6.0's model, its answers saved (below) | `tests/rules.rs`: the Swift tests' cases, and every fixture held to the rules; with the corpus, `tests/corpus.rs`: every text the apps get and the Swift's saved answers | `tools/save_rules.sh --check` (the Swift's answers again) |
 | The encoded text | ScriptureViewer's decoder | `encoded`'s round trip; ScriptureViewer's decoder tests on the fixtures the library writes | `parity_decoder.sh` (the working copy, or `--tag` the release the apps pin) |
 | Search | SWORD's search without an index | `tests/search.rs` | `parity_search.sh` |
 | Bookmarks (`ebbookmarks`) | the file PocketSword wrote before eBiblia kept it, the same on both platforms | `tests/bookmarks.rs` | |
@@ -310,6 +311,14 @@ reference: the tests fail on any difference from it. A change to it is deliberat
 recorded in ebtext's README. A difference no one meant is a bug. The reading came from ScriptureViewer 0.3.3's parsers,
 which ebtext ports: it matched 0.3.3 run unchanged over the whole corpus, and the detail added since (ebtext's README)
 was checked to differ from 0.3.3 in nothing else, and inspected drawn by ScriptureViewer, before it was saved.
+
+**The rules' accepted reading.** ebtext's rules (taps, copying, highlights, validation, the JSON form, the style sheet's
+blocks, a heading prepended, a detail pane's text, a verse's range) were ScriptureViewer 0.6.0's, in Swift, and its
+answers over the corpus were saved before they were ported (`tools/save_rules.sh`, `tools/rules_probe.swift`): for every
+text the apps get (every chapter and entry for four sets of the reader's options, and each chapter's first verse quoted),
+a hash of each rule's dump, `expected/*.rules.gz` beside the parsed text's. `tests/corpus.rs` holds ebtext's answers to
+them as it holds the parsed text; a change to them is saved, reviewed and recorded as that is. Where ebtext answers
+otherwise than the Swift on purpose, ebtext's README says why.
 
 The commands are in `CLAUDE.md`. CI runs `cargo test`, `fmt` and `clippy` on Linux on every push.
 

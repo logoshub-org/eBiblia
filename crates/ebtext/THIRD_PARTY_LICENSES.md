@@ -3,7 +3,9 @@
 ebtext is Logos Hub's (Apache-2.0). It links flate2 1.1 (MIT, Copyright (c) 2014-2026 Alex Crichton; with
 miniz_oxide, crc32fast, cfg-if, simd-adler32 and adler2, as in ebsword's `THIRD_PARTY_LICENSES.md` and listed in
 `crates/ebiblia/THIRD_PARTY_LICENSES.md`), with which a USFM Bible's books are kept gzipped (`src/usfm_files.rs`) and
-`tests/corpus.rs` reads the corpus's gzipped readings. Its dev-dependency `ebsword` (Logos Hub's), used by the
+`tests/corpus.rs` reads the corpus's gzipped readings; and serde_json 1.0.154 (MIT, the serde_json authors; with serde,
+serde_core, itoa, memchr and zmij, as in `crates/ebiblia/THIRD_PARTY_LICENSES.md`), with which the text and the style sheet
+are written and read as JSON (`src/json.rs`, `src/style.rs`). Its dev-dependency `ebsword` (Logos Hub's), used by the
 comparison tool `examples/text_parity.rs` and the tests, is never part of the library.
 
 | Component | Where | Licence | Copyright |
