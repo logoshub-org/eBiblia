@@ -37,7 +37,7 @@ class OkHttpFetcherTest {
     fun start() {
         server.start()
         root = Files.createTempDirectory("ebiblia-okhttp").toFile()
-        installer = EbNative.installerOpen(root.path, OkHttpFetcher())
+        installer = EbNative.installerOpen(root.path, null, OkHttpFetcher())
     }
 
     @After

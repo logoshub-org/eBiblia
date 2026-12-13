@@ -483,6 +483,10 @@ Bibelgesellschaft over HTTPS with package entries under `<uid>-pkg`, and IBT wit
 list's HTTPS forms are package entries only, so its repositories become FTP sources (which SwordKit cannot fetch, and the
 apps show as unusable) with an orphan HTTPS package entry; only the five sources written at first are usable over HTTPS.
 
+eBiblia keeps its sources in a form of its own (`sources.json`: `API.md`, "The sources' configuration"). It reads an
+`InstallMgr.conf` once, when an app that kept one is updated, and the master list when the reader refreshes the sources:
+each repository once, over HTTPS where it is offered, else HTTP, one offered only by FTP left out.
+
 **Refreshing a source** (`refreshRemoteSource`) fetches `<directory>mods.d.tar.gz` and unpacks it into the folder
 `<uid>/mods.d` beside `InstallMgr.conf` (and into `<uid>-pkg/` for its package entry). **The modules a source offers**
 (`getRemoteModInfoList`) are those confs read as a library (§1, §2), each compared with the installed module of the same

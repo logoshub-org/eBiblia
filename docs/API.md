@@ -2,7 +2,8 @@
 
 eBiblia manages an app's Bibles and study modules. It:
 
-- **downloads and installs** them from CrossWire's SWORD repositories and from eBible.org;
+- **downloads and installs** them from the sources a JSON file names: CrossWire's and others' SWORD repositories, and
+  eBible.org;
 - **reads them a chapter at a time** and turns every format into one standard text, ready to display: verses and their
   numbers, headings, paragraphs, red letter, footnotes and cross-references, Strong's numbers and morphology on each word,
   and the links between them;
@@ -239,11 +240,11 @@ Steps, in the order the screens take them:
 | Step | Swift | Kotlin |
 |---|---|---|
 | 1. The user accepts the disclaimer. Until then nothing is fetched. | `disclaimerConfirmed`<br>`confirmDisclaimer()` | `disclaimerConfirmed`<br>`confirmDisclaimer()` |
-| 2. The sources: CrossWire's list of repositories, and the user's own | `refreshSourceList()`<br>`sources`<br>`add(_:)`<br>`remove(caption:)`<br>`resetSources()` | `refreshSourceList()`<br>`sources()`<br>`add(source)`<br>`remove(caption)`<br>`resetSources()` |
-| 3. A source's modules, by kind and language, each marked new, updated, older or the same | `refresh(sourceCaption:)`<br>`offered(sourceCaption:comparedWith:locale:)` | `refresh(caption)`<br>`offered(caption, comparedWith, locale)` |
+| 2. The sources, of both formats: the configuration's, those found in its lists, and the user's own | `sources`<br>`refreshSources()`<br>`add(_:)`<br>`remove(caption:)`<br>`resetSources()` | `sources()`<br>`refreshSources()`<br>`add(source)`<br>`remove(caption)`<br>`resetSources()` |
+| 3. A SWORD source's modules, by kind and language, each marked new, updated, older or the same | `refresh(sourceCaption:)`<br>`offered(sourceCaption:comparedWith:locale:)` | `refresh(caption)`<br>`offered(caption, comparedWith, locale)` |
 | 4. One module before installing: its facts, its About page, a line of its conf | `offeredModule(_:sourceCaption:comparedWith:)`<br>`offeredAbout(module:sourceCaption:currentVersion:)`<br>`offeredConfigEntry(_:module:sourceCaption:)` | `offeredModule(module, caption, comparedWith)`<br>`offeredAbout(module, caption, currentVersion)`<br>`offeredConfigEntry(module, caption, key)` |
 | 5. Install or uninstall, with progress and a cancel button | `install(module:sourceCaption:into:)`<br>`uninstall(module:from:)`<br>`statusHandler`<br>`cancelHandler` | `install(module, caption, into)`<br>`uninstall(module, from)`<br>`status`<br>`cancelled` |
-| eBible.org's Bibles: its catalogue by language, a Bible's download size, installing one | `EbInstallManager.usfmRepositories(json:)`<br>`usfmCatalogue(repository:refresh:locale:)`<br>`usfmSize(repository:id:)`<br>`installUsfm(repository:record:into:)` | `EbInstallManager.usfmRepositories(json)`<br>`usfmCatalogue(repository, refresh, locale)`<br>`usfmSize(repository, id)`<br>`installUsfm(repository, record, into)` |
+| A USFM source's Bibles: its catalogue by language, a Bible's download size, installing one | `usfmCatalogue(source:refresh:locale:)`<br>`usfmSize(source:id:)`<br>`installUsfm(source:record:into:)` | `usfmCatalogue(source, refresh, locale)`<br>`usfmSize(source, id)`<br>`installUsfm(source, record, into)` |
 
 **The lists come ready to show.** `offered` gives an `EbOfferedKind` for each kind the source has, always in the order Bibles,
 commentaries, dictionaries, devotionals. Each holds an `EbLanguageGroup` per language, named for the reader and in the order
@@ -251,7 +252,43 @@ of those names, and each of those its modules by name (`EbOfferedModule`: the sa
 `status`). Left out are modules of no kind the apps show and those SWORD calls questionable; `offeredModule` still finds
 them by name. `offered` gives nil (null) before the source has been refreshed. `usfmCatalogue` gives the same
 groups, holding `EbUsfmRecord`s: a Bible as the catalogue describes it, which is also what an installed one keeps
-(`EbUsfmBible.record`). An `EbUsfmRepository` gives a Bible's addresses (`downloadURL`, `detailsURL`).
+(`EbUsfmBible.record`). The source gives a Bible's addresses (`downloadURL`, `detailsURL`).
+
+### The sources' configuration
+
+No server's address is in the code. An app gives its own JSON when it opens the install manager (`configuration`), or
+leaves it out for the library's (`crates/ebfetch/sources.json`: CrossWire's repositories, IBT's and eBible.org's):
+
+```json
+{
+  "version": 1,
+  "sourceLists": [
+    {"caption": "CrossWire's list of repositories", "format": "sword-master-list",
+     "url": "https://crosswire.org/ftpmirror/pub/sword/masterRepoList.conf"}
+  ],
+  "sources": [
+    {"id": "20081216195755", "caption": "CrossWire (https)", "format": "sword",
+     "url": "https://crosswire.org/ftpmirror/pub/sword/raw/"},
+    {"id": "ebible-usfm", "caption": "eBible.org", "format": "usfm", "homepage": "https://ebible.org/",
+     "catalogue": "https://ebible.org/Scriptures/translations.csv",
+     "download": "https://ebible.org/Scriptures/{id}_usfm.zip",
+     "details": "https://ebible.org/Scriptures/details.php?id={id}"}
+  ]
+}
+```
+
+- **A source** (`EbSource`) has an `id`, a `caption` and a `format`. `sword` is a repository laid out as CrossWire's:
+  `url` is the folder that holds `mods.d.tar.gz`. `usfm` is a source of USFM Bibles: `catalogue` is a CSV with eBible.org's columns, `download` the
+  address of one Bible, with `{id}` for its id; `homepage` and `details` (a Bible's page) may be left out.
+- **A source list** is where more sources are looked for: `sword-master-list` is CrossWire's `masterRepoList.conf`,
+  `sources` another JSON file of this form on a server (its own `sourceLists` are not followed).
+- **The user's sources** are kept in the folder's `sources.json`, in the same form: the configuration's the first time, then
+  with what `add` and `refreshSources` bring.
+- **`refreshSources`** reads the configuration again and fetches its lists. A source not there yet (by id, caption or place) is added,
+  also one the user had removed; one with the id of a configuration's source takes its address, so an app update can follow a
+  server that moved. When a list can't be had, the call returns its error, and the others' sources are added all the same.
+- A source of an unknown format, or without an address it needs, is left out. `add` refuses it (false). Give `add` a source made
+  with `EbSource.sword` or `EbSource.usfm`; `indexURL` is what to ask for to see that it answers.
 
 A module eBiblia can't read is in the list with the reason (`info.refused`) and is refused before anything is downloaded. The download calls return 0 for success, or -1
 cancelled or refused, -2 timed out, -3 access denied, -5 an HTTP error, -10 anything else.

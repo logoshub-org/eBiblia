@@ -10,16 +10,55 @@ import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One source of modules (a line of InstallMgr.conf). [type] is "HTTPS", "HTTP" or "FTP" (FTP cannot be used). */
+/**
+ * Somewhere to download from: a repository of SWORD modules ([url], the folder that holds mods.d.tar.gz), or a source of USFM Bibles
+ * ([catalogue]; [download] and [details] with "{id}" for a Bible's id). [caption] is the name shown, one of a kind; [id] names
+ * it in the files, and is made from the caption when a source is added without one.
+ */
 data class EbSource(
-    val caption: String, val type: String, val host: String, val directory: String, val uid: String, val packagePreference: Boolean,
+    val id: String, val caption: String, val format: Format, val url: String? = null, val catalogue: String? = null,
+    val download: String? = null, val homepage: String? = null, val details: String? = null,
 ) {
-    /** Whether modules can be fetched from it (not FTP). */
-    val usable: Boolean get() = !type.equals("FTP", ignoreCase = true)
+    enum class Format {
+        /** SWORD modules, in a repository laid out as CrossWire's are. */
+        SWORD,
+        /** USFM Bibles, listed in a catalogue laid out as eBible.org's is. */
+        USFM,
+    }
 
-    internal fun json(): String = JSONObject(mapOf(
-        "caption" to caption, "protocol" to type, "host" to host, "directory" to directory, "uid" to uid,
-        "packagePreference" to packagePreference)).toString()
+    /** How it is fetched: "https", "http", or "ftp" (which cannot be used). */
+    val scheme: String get() = (url ?: catalogue ?: "").substringBefore("://").lowercase(Locale.ROOT)
+
+    /** Whether it can be fetched from (not over FTP). */
+    val usable: Boolean get() = scheme == "https" || scheme == "http"
+
+    /** What a source is checked by: a SWORD repository's list of modules, or a USFM source's catalogue. */
+    val indexURL: String? get() = url?.let { it.trimEnd('/') + "/mods.d.tar.gz" } ?: catalogue
+
+    /** The address of a USFM Bible's download. */
+    fun downloadURL(id: String): String? = download?.replace("{id}", id)
+
+    /** The page about a USFM Bible, or the source's home page when it has none. */
+    fun detailsURL(id: String): String? = details?.replace("{id}", id) ?: homepage
+
+    internal fun json(): String = JSONObject().apply {
+        put("id", id); put("caption", caption); put("format", format.name.lowercase(Locale.ROOT))
+        // a null value is left out
+        put("url", url); put("catalogue", catalogue); put("download", download); put("homepage", homepage); put("details", details)
+    }.toString()
+
+    companion object {
+        /** A repository of SWORD modules. */
+        fun sword(caption: String, url: String, id: String = "") = EbSource(id, caption, Format.SWORD, url = url)
+
+        /** A source of USFM Bibles. */
+        fun usfm(caption: String, catalogue: String, download: String, homepage: String? = null, details: String? = null, id: String = "") =
+            EbSource(id, caption, Format.USFM, catalogue = catalogue, download = download, homepage = homepage, details = details)
+
+        internal fun of(o: JSONObject) = EbSource(
+            o.getString("id"), o.getString("caption"), Format.valueOf(o.getString("format").uppercase(Locale.ROOT)), o.text("url"),
+            o.text("catalogue"), o.text("download"), o.text("homepage"), o.text("details"))
+    }
 }
 
 /** A module a source offers, against the copy installed here. */
@@ -45,32 +84,9 @@ data class EbOfferedModule(
 /** A source's modules of one kind, by language. */
 data class EbOfferedKind(val kind: EbModuleKind, val languages: List<EbLanguageGroup<EbOfferedModule>>)
 
-/** A repository of USFM Bibles (the apps' Repositories.json): [catalogue] its catalogue's URL, [download] a Bible's with "{id}". */
-data class EbUsfmRepository(
-    val id: String, val caption: String, val format: String, val homepage: String?, val catalogue: String, val download: String,
-    val details: String?,
-) {
-    /** The address of a Bible's download. */
-    fun downloadURL(id: String): String = download.replace("{id}", id)
-
-    /** The page about a Bible, or the repository's home page when it has none. */
-    fun detailsURL(id: String): String? = details?.replace("{id}", id) ?: homepage
-
-    internal fun json(): String = JSONObject().apply {
-        put("id", id); put("caption", caption); put("format", format); put("homepage", homepage ?: JSONObject.NULL)
-        put("catalogue", catalogue); put("download", download); put("details", details ?: JSONObject.NULL)
-    }.toString()
-
-    internal companion object {
-        fun of(o: JSONObject) = EbUsfmRepository(
-            o.getString("id"), o.text("caption") ?: o.getString("id"), o.text("format") ?: "usfm", o.text("homepage"),
-            o.text("catalogue") ?: "", o.text("download") ?: "", o.text("details"))
-    }
-}
-
 /**
- * The sources of modules, what a source offers compared with what is installed, installing and removing, and
- * the repositories of USFM Bibles. The HTTP is the app's: an [EbFetcher] (OkHttpFetcher) given
+ * The sources of SWORD modules and USFM Bibles (from the app's configuration, its lists, and the reader), what a source
+ * offers compared with what is installed, installing and removing. The HTTP is the app's: an [EbFetcher] (OkHttpFetcher) given
  * when it is opened. Long calls run on the calling thread: call them off the main thread. Close it when done.
  */
 class EbInstallManager private constructor(private var handle: Long, @Volatile var status: StatusListener?) : AutoCloseable {
@@ -84,13 +100,15 @@ class EbInstallManager private constructor(private var handle: Long, @Volatile v
         const val REFUSED = -1
 
         /**
-         * The installer for a folder (its InstallMgr.conf and each source's list of modules live there), fetching through
-         * [fetcher]; the default sources are written when it has none, or when [resetSources] is true. Null when the folder
-         * cannot be used.
+         * The installer for a folder (its sources.json and each source's list of modules live there), fetching through
+         * [fetcher]. [configuration] is the app's JSON (docs/API.md, "The sources' configuration"): the sources when none are kept
+         * yet, or when [resetSources] is true, and the lists [refreshSources] looks in for more; null for the library's own. Null
+         * when the folder cannot be used or the configuration cannot be read.
          */
-        fun open(directory: String, fetcher: EbFetcher?, resetSources: Boolean = false, status: StatusListener? = null): EbInstallManager? {
+        fun open(directory: String, fetcher: EbFetcher?, configuration: String? = null, resetSources: Boolean = false,
+                 status: StatusListener? = null): EbInstallManager? {
             val handle = try {
-                EbNative.installerOpen(directory, fetcher)
+                EbNative.installerOpen(directory, configuration, fetcher)
             } catch (e: EbException) {
                 return null
             }
@@ -99,10 +117,6 @@ class EbInstallManager private constructor(private var handle: Long, @Volatile v
             if (resetSources) installer.resetSources()
             return installer
         }
-
-        /** The repositories of a Repositories.json (its text), or with null the apps' own list (eBible.org). */
-        fun usfmRepositories(json: String? = null): List<EbUsfmRepository> =
-            (EbNative.usfmRepositories(json).json() as? JSONArray).objects().map(EbUsfmRepository::of)
 
         /** The code for a failure: SWORD's, as the installer reports it (-1 cancelled, -2 timed out, -3 denied,
          *  -5 an HTTP error, -10 anything else), else eBiblia's status ([Eb]'s ERR_ constants). */
@@ -175,18 +189,17 @@ class EbInstallManager private constructor(private var handle: Long, @Volatile v
 
     // ---- Sources
 
-    fun sources(): List<EbSource> = (call { EbNative.installerSources(it).json() } as? JSONArray).objects().map {
-        EbSource(it.getString("caption"), it.text("protocol") ?: "HTTPS", it.text("host") ?: "", it.text("directory") ?: "",
-            it.text("uid") ?: "", it.optBoolean("packagePreference"))
-    }
+    /** The sources, of both formats, in the order they were given. */
+    fun sources(): List<EbSource> =
+        (call { EbNative.installerSources(it).json() } as? JSONArray).objects().map(EbSource::of)
 
-    /** Adds a source: false when there is one of that caption. */
+    /** Adds a source: false when there is one of that caption, or it lacks an address its format needs. */
     fun add(source: EbSource): Boolean = call { EbNative.installerAddSource(it, source.json()).json() } == true
 
-    /** Removes the source of that caption and its list of modules: false when there is none. */
+    /** Removes the source of that caption and what was fetched of its list: false when there is none. */
     fun remove(caption: String): Boolean = call { EbNative.installerRemoveSource(it, caption).json() } == true
 
-    /** Writes the default sources in place of those kept. */
+    /** Writes the configuration's sources in place of those kept. */
     fun resetSources() {
         call { EbNative.installerResetSources(it) }
     }
@@ -198,8 +211,10 @@ class EbInstallManager private constructor(private var handle: Long, @Volatile v
         disclaimerConfirmed = true
     }
 
-    /** Adds CrossWire's repositories not yet among the sources, from its master list. 0 on success. */
-    fun refreshSourceList(): Int = run { handle, progress -> EbNative.installerSync(handle, progress) }
+    /** Brings in new sources: the configuration's, and those its lists name (CrossWire's list of repositories), fetched now. One that
+     *  is there already is not added again. 0 on success; otherwise the code of the first list that could not be had, the others'
+     *  sources being added all the same. */
+    fun refreshSources(): Int = run { handle, progress -> EbNative.installerRefreshSources(handle, progress) }
 
     /** Fetches the source's list of modules. 0 on success; otherwise SWORD's code (-5 an HTTP error, -2 timed out, ...). */
     fun refresh(caption: String): Int = run { handle, progress -> EbNative.installerRefresh(handle, caption, progress) }
@@ -252,23 +267,23 @@ class EbInstallManager private constructor(private var handle: Long, @Volatile v
 
     // ---- USFM Bibles
 
-    /** A repository's catalogue, by language in the reader's order and by title: the copy kept from the last download, or a fresh
+    /** A USFM source's catalogue, by language in the reader's order and by title: the copy kept from the last download, or a fresh
      *  one when there is none or [refresh] is true. Throws [EbException]. */
-    fun usfmCatalogue(repository: EbUsfmRepository, refresh: Boolean = false, locale: Locale = Locale.getDefault()):
+    fun usfmCatalogue(source: EbSource, refresh: Boolean = false, locale: Locale = Locale.getDefault()):
         List<EbLanguageGroup<EbUsfmRecord>> = withHandle {
-        val lists = EbNative.installerUsfmCatalogue(it, repository.json(), refresh, progress()).json() as? JSONArray
+        val lists = EbNative.installerUsfmCatalogue(it, source.json(), refresh, progress()).json() as? JSONArray
         EbLanguageGroup.list(lists, "bibles", locale, EbUsfmRecord::of)
     }
 
     /** The size in bytes of a Bible's download, when the server says. */
-    fun usfmSize(repository: EbUsfmRepository, id: String): Long? =
-        (call { EbNative.installerUsfmSize(it, repository.json(), id).json() } as? Number)?.toLong()
+    fun usfmSize(source: EbSource, id: String): Long? =
+        (call { EbNative.installerUsfmSize(it, source.json(), id).json() } as? Number)?.toLong()
 
-    /** Downloads a Bible a repository offers ([record], one of its catalogue's) and installs it into the library's USFM
+    /** Downloads a Bible a source offers ([record], one of its catalogue's) and installs it into the library's USFM
      *  folder in place of an earlier copy. Throws [EbException] ([Eb.ERR_UNSUPPORTED] when it holds no book of the Bible). */
-    fun installUsfm(repository: EbUsfmRepository, record: EbUsfmRecord, into: EbLibrary): EbUsfmBible = into.withHandle { library ->
+    fun installUsfm(source: EbSource, record: EbUsfmRecord, into: EbLibrary): EbUsfmBible = into.withHandle { library ->
         withHandle {
-            val bible = EbNative.installerInstallUsfm(it, repository.json(), record.json(), library, progress()).json() as JSONObject
+            val bible = EbNative.installerInstallUsfm(it, source.json(), record.json(), library, progress()).json() as JSONObject
             EbUsfmBible.of(bible)
         }
     }

@@ -14,7 +14,7 @@ use ebmodules::{InstallError, Installed, Library, Module};
 
 use crate::fetch::{Fetch, FetchError};
 use crate::listing;
-use crate::sources::{Source, Sources, MASTER_LIST_URL};
+use crate::sources::{Configuration, Source, Sources};
 use crate::version;
 
 #[derive(Debug)]
@@ -23,6 +23,8 @@ pub enum Error {
     NoSource(String),
     /// The source is FTP, which cannot be fetched.
     Unusable(String),
+    /// The source offers the other format (SWORD modules, or USFM Bibles) from the one asked for.
+    WrongFormat(String),
     /// The source's list of modules has not been fetched (`Installer::refresh`).
     NotRefreshed(String),
     /// The source does not offer a module of that name.
@@ -56,6 +58,7 @@ impl std::fmt::Display for Error {
         match self {
             Error::NoSource(c) => write!(f, "no source {c}"),
             Error::Unusable(c) => write!(f, "{c} uses FTP, which cannot be used"),
+            Error::WrongFormat(c) => write!(f, "{c} offers the other format"),
             Error::NotRefreshed(c) => write!(f, "{c}'s list of modules has not been fetched"),
             Error::NotOffered(m) => write!(f, "the source does not offer {m}"),
             Error::Fetch(e) => write!(f, "{e}"),
@@ -130,13 +133,20 @@ pub type Progress<'a> = &'a mut dyn FnMut(u64, u64);
 /// The sources, their lists of modules (kept beside the sources file, a folder per source), and the platform's fetch.
 pub struct Installer {
     sources: Sources,
+    configuration: Configuration,
     fetch: Arc<dyn Fetch>,
 }
 
 impl Installer {
-    /// The installer of the sources file in `folder` (written with the default sources when there is none).
-    pub fn open(folder: &Path, fetch: Arc<dyn Fetch>) -> io::Result<Installer> {
-        Ok(Installer { sources: Sources::open(folder)?, fetch })
+    /// The installer of the sources kept in `folder` (the configuration's when none are kept: `Sources::open`).
+    pub fn open(folder: &Path, configuration: Configuration, fetch: Arc<dyn Fetch>) -> io::Result<Installer> {
+        Ok(Installer { sources: Sources::open(folder, &configuration)?, configuration, fetch })
+    }
+
+    /// The configuration's sources in place of those kept.
+    pub fn reset_sources(&mut self) -> io::Result<()> {
+        self.sources = Sources::reset(self.sources.folder(), &self.configuration)?;
+        Ok(())
     }
 
     pub fn sources(&self) -> &Sources {
@@ -156,23 +166,52 @@ impl Installer {
         self.sources.get(caption).ok_or_else(|| Error::NoSource(caption.to_string()))
     }
 
+    /// The source of SWORD modules of that caption.
+    fn sword_source(&self, caption: &str) -> Result<&Source, Error> {
+        let source = self.source(caption)?;
+        if source.is_sword() {
+            Ok(source)
+        } else {
+            Err(Error::WrongFormat(caption.to_string()))
+        }
+    }
+
     fn url(source: &Source, path: &str) -> Result<String, Error> {
         source.url(path).ok_or_else(|| Error::Unusable(source.caption.clone()))
     }
 
     fn list_folder(&self, source: &Source) -> PathBuf {
-        self.sources.folder().join(&source.uid)
+        self.sources.folder().join(&source.id)
     }
 
-    /// Fetches CrossWire's master list of repositories and adds those not yet sources (`Sources::merge_master_list`).
-    pub fn sync_master_list(&mut self, cancelled: &dyn Fn() -> bool) -> Result<Vec<String>, Error> {
-        let bytes = self.fetch.fetch(MASTER_LIST_URL, &mut |_, _| {}, cancelled)?;
-        Ok(self.sources.merge_master_list(&bytes)?)
+    /// The sources named in the configuration's lists, fetched now, and the first failure of a list that could not be had
+    /// (the others' sources are there all the same). Changes nothing: `merge_sources` does.
+    pub fn fetch_source_lists(&self, cancelled: &dyn Fn() -> bool) -> (Vec<Source>, Option<Error>) {
+        let mut found = Vec::new();
+        let mut failure = None;
+        for list in &self.configuration.source_lists {
+            let read = self
+                .fetch
+                .fetch(&list.url, &mut |_, _| {}, cancelled)
+                .map_err(Error::Fetch)
+                .and_then(|bytes| list.read(&bytes).map_err(|e| Error::BadDownload(format!("{}: {e}", list.url))));
+            match read {
+                Ok(sources) => found.extend(sources),
+                Err(e @ Error::Fetch(FetchError::Cancelled)) => return (found, Some(e)),
+                Err(e) => failure = failure.or(Some(e)),
+            }
+        }
+        (found, failure)
+    }
+
+    /// Adds the configuration's sources and those found in its lists that are not there yet (`Sources::merge`).
+    pub fn merge_sources(&mut self, found: Vec<Source>) -> io::Result<Vec<String>> {
+        self.sources.merge(&self.configuration, found)
     }
 
     /// Fetches a source's list of modules (`mods.d.tar.gz`) and keeps its confs, in place of those kept before.
     pub fn refresh(&self, caption: &str, progress: Progress, cancelled: &dyn Fn() -> bool) -> Result<(), Error> {
-        let source = self.source(caption)?;
+        let source = self.sword_source(caption)?;
         let url = Self::url(source, "mods.d.tar.gz")?;
         let bytes = self.fetch.fetch(&url, &mut |done, total| progress(done, total.unwrap_or(0)), cancelled)?;
         let folder = self.list_folder(source);
@@ -190,7 +229,7 @@ impl Installer {
 
     /// The source's modules as a library (its confs only), for their facts and About pages before installing.
     pub fn offered_library(&self, caption: &str) -> Result<Library, Error> {
-        let source = self.source(caption)?;
+        let source = self.sword_source(caption)?;
         let folder = self.list_folder(source);
         if !folder.join("mods.d").is_dir() {
             return Err(Error::NotRefreshed(caption.to_string()));
@@ -224,7 +263,7 @@ impl Installer {
         progress: Progress,
         cancelled: &dyn Fn() -> bool,
     ) -> Result<Vec<Installed>, Error> {
-        let source = self.source(caption)?;
+        let source = self.sword_source(caption)?;
         let offered = self.offered_library(caption)?;
         let module = offered.module(name).ok_or_else(|| Error::NotOffered(name.to_string()))?;
         // a module eBiblia does not read is refused before anything is fetched (its files are looked at again once
@@ -355,7 +394,7 @@ fn installed_conf(module: &Module, source: &Source) -> Result<Vec<u8>, Error> {
         out.push(b'\n');
     }
     out.extend_from_slice(
-        format!("InstallSourceCaption={}\nInstallSourceID={}\n\n", source.caption, source.uid).as_bytes(),
+        format!("InstallSourceCaption={}\nInstallSourceID={}\n\n", source.caption, source.id).as_bytes(),
     );
     Ok(out)
 }

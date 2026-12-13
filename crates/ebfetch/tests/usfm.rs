@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
-use ebfetch::{Error, FolderFetch, Installer, UsfmRepository};
+use ebfetch::{Configuration, Error, FolderFetch, Installer, Offers, Source};
 use ebmodules::Library;
 
 fn temp(name: &str) -> PathBuf {
@@ -43,7 +43,7 @@ struct Setup {
     root: PathBuf,
     installer: Installer,
     library: Library,
-    repository: UsfmRepository,
+    source: Source,
 }
 
 fn setup(name: &str) -> Setup {
@@ -67,19 +67,25 @@ fn setup(name: &str) -> Setup {
         ],
     );
     zip(&web.join("eng-front_usfm.zip"), &[("00-FRTeng-front.usfm", "\\id FRT front matter\n")]);
-    let installer = Installer::open(&root.join("installer"), Arc::new(FolderFetch::new(&root.join("web")))).unwrap();
+    let installer = Installer::open(
+        &root.join("installer"),
+        Configuration::default(),
+        Arc::new(FolderFetch::new(&root.join("web"))),
+    )
+    .unwrap();
     fs::create_dir_all(root.join("library/mods.d")).unwrap();
     let library = Library::open_with_usfm(&root.join("library"), &root.join("USFM")).unwrap();
-    let repository = UsfmRepository {
+    let source = Source {
         id: "test-usfm".into(),
         caption: "Test".into(),
-        format: "usfm".into(),
-        homepage: None,
-        catalogue: "https://example.org/Scriptures/translations.csv".into(),
-        download: "https://example.org/Scriptures/{id}_usfm.zip".into(),
-        details: None,
+        offers: Offers::Usfm {
+            homepage: None,
+            catalogue: "https://example.org/Scriptures/translations.csv".into(),
+            download: "https://example.org/Scriptures/{id}_usfm.zip".into(),
+            details: None,
+        },
     };
-    Setup { root, installer, library, repository }
+    Setup { root, installer, library, source }
 }
 
 fn never() -> bool {
@@ -89,13 +95,13 @@ fn never() -> bool {
 #[test]
 fn catalogue_kept_and_refreshed() {
     let s = setup("catalogue");
-    let records = s.installer.usfm_catalogue(&s.repository, false, &never).unwrap();
+    let records = s.installer.usfm_catalogue(&s.source, false, &never).unwrap();
     assert_eq!(records.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["eng-test", "eng-front"]);
     assert_eq!(records[0].repository_id.as_deref(), Some("test-usfm"));
     // the kept copy answers without the network
     fs::remove_file(s.root.join("web/example.org/Scriptures/translations.csv")).unwrap();
-    assert_eq!(s.installer.usfm_catalogue(&s.repository, false, &never).unwrap(), records);
-    let e = s.installer.usfm_catalogue(&s.repository, true, &never).unwrap_err();
+    assert_eq!(s.installer.usfm_catalogue(&s.source, false, &never).unwrap(), records);
+    let e = s.installer.usfm_catalogue(&s.source, true, &never).unwrap_err();
     assert_eq!(e.code(), -5, "{e}");
     let _ = fs::remove_dir_all(&s.root);
 }
@@ -103,13 +109,11 @@ fn catalogue_kept_and_refreshed() {
 #[test]
 fn install_list_replace_remove() {
     let mut s = setup("install");
-    let records = s.installer.usfm_catalogue(&s.repository, false, &never).unwrap();
-    assert!(s.installer.usfm_download_size(&s.repository, "eng-test").unwrap() > 0);
+    let records = s.installer.usfm_catalogue(&s.source, false, &never).unwrap();
+    assert!(s.installer.usfm_download_size(&s.source, "eng-test").unwrap() > 0);
     let mut last = (0, 0);
-    let bible = s
-        .installer
-        .install_usfm(&s.repository, &records[0], &mut s.library, &mut |d, t| last = (d, t), &never)
-        .unwrap();
+    let bible =
+        s.installer.install_usfm(&s.source, &records[0], &mut s.library, &mut |d, t| last = (d, t), &never).unwrap();
     assert!(last.0 > 0);
     assert_eq!(bible.folder, s.root.join("USFM/eng-test"));
     for f in ["00-FRTeng-test.usfm", "02-GENeng-test.usfm", "70-MATeng-test.usfm", "copr.htm", "ebible.json"] {
@@ -124,7 +128,7 @@ fn install_list_replace_remove() {
     assert_eq!(ebmodules::usfm::books_in(&bible.folder).unwrap(), ["GEN", "MAT"]);
     // installed again: in place of the first copy
     fs::write(bible.folder.join("left-over.txt"), "x").unwrap();
-    s.installer.install_usfm(&s.repository, &records[0], &mut s.library, &mut |_, _| {}, &never).unwrap();
+    s.installer.install_usfm(&s.source, &records[0], &mut s.library, &mut |_, _| {}, &never).unwrap();
     assert!(!bible.folder.join("left-over.txt").exists());
     assert!(fs::read_dir(s.root.join("USFM")).unwrap().all(|e| !e
         .unwrap()
@@ -140,10 +144,10 @@ fn install_list_replace_remove() {
 #[test]
 fn refused_and_cancelled() {
     let mut s = setup("refused");
-    let records = s.installer.usfm_catalogue(&s.repository, false, &never).unwrap();
-    let e = s.installer.install_usfm(&s.repository, &records[1], &mut s.library, &mut |_, _| {}, &never).unwrap_err();
+    let records = s.installer.usfm_catalogue(&s.source, false, &never).unwrap();
+    let e = s.installer.install_usfm(&s.source, &records[1], &mut s.library, &mut |_, _| {}, &never).unwrap_err();
     assert!(matches!(e, Error::BadDownload(_)), "{e}");
-    let e = s.installer.install_usfm(&s.repository, &records[0], &mut s.library, &mut |_, _| {}, &|| true).unwrap_err();
+    let e = s.installer.install_usfm(&s.source, &records[0], &mut s.library, &mut |_, _| {}, &|| true).unwrap_err();
     assert_eq!(e.code(), -1, "{e}");
     assert!(s.library.usfm_bibles().is_empty());
     let left: Vec<_> =

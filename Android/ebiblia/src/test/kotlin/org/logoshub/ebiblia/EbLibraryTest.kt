@@ -344,23 +344,51 @@ class EbLibraryTest {
             listing.append("<a href=\"${file.name}\">${file.name}</a>  02-Dec-2026 10:00  ${file.length()}\n")
         }
         files["https://example.org/sword/modules/texts/kjvzip/"] = listing.append("</pre></body></html>").toString().toByteArray()
+        files["https://example.org/master.conf"] = "[Repos]\n1=HTTPSPackagePreference=Found|found.example|/sword\n".toByteArray()
         return files
+    }
+
+    /** An app's configuration of sources: one of each format, and a list to find more in. */
+    private val configuration = """
+        {"version": 1, "sourceLists": [{"format": "sword-master-list", "url": "https://example.org/master.conf"}],
+         "sources": [{"id": "main", "caption": "Main", "format": "sword", "url": "https://example.org/main/"},
+                     {"id": "test", "caption": "Bibles", "format": "usfm", "catalogue": "https://example.org/Scriptures/translations.csv",
+                      "download": "https://example.org/Scriptures/{id}_usfm.zip"}]}
+    """.trimIndent()
+
+    @Test
+    fun theLibrarysOwnSources() {
+        val folder = File(root, "own-sources").path
+        assertNull("a configuration that cannot be read", EbInstallManager.open(folder, null, "{"))
+        EbInstallManager.open(folder, null)!!.use { installer ->
+            val crosswire = installer.sources().first()
+            assertEquals(EbSource.Format.SWORD, crosswire.format)
+            assertEquals("https://crosswire.org/ftpmirror/pub/sword/raw/mods.d.tar.gz", crosswire.indexURL)
+            val ebible = installer.sources().first { it.format == EbSource.Format.USFM }
+            assertEquals("https://ebible.org/Scriptures/deu1_usfm.zip", ebible.downloadURL("deu1"))
+            assertEquals("https://ebible.org/Scriptures/details.php?id=deu1", ebible.detailsURL("deu1"))
+            assertFalse(EbSource.sword("Old", "ftp://example.org/sword").usable)
+        }
     }
 
     @Test
     fun downloadsFromASource() {
         val statuses = mutableListOf<Pair<Long, Long>>()
-        val installer = EbInstallManager.open(File(root, "installer").path, MapFetcher(source())) { _, total, done -> statuses += total to done }!!
+        val installer = EbInstallManager.open(File(root, "installer").path, MapFetcher(source()), configuration) { _, total, done -> statuses += total to done }!!
         val target = File(root, "empty").apply { File(this, "mods.d").mkdirs() }.let { EbLibrary(it.path) }
         try {
-            assertTrue("the default sources", installer.sources().isNotEmpty())
-            val source = EbSource("Test", "HTTPS", "example.org", "/sword/", "test", false)
+            assertEquals("the configuration's", listOf("Main", "Bibles"), installer.sources().map { it.caption })
+            val source = EbSource.sword("Test", "https://example.org/sword/")
             assertTrue(installer.add(source))
             assertFalse(installer.add(source))
-            assertEquals("example.org", installer.sources().first { it.caption == "Test" }.host)
+            assertFalse("no scheme", installer.add(EbSource.sword("Bare", "example.org")))
+            assertEquals(EbSource.sword("Test", "https://example.org/sword/", id = "Test"), installer.sources().last())
+            assertEquals(EbInstallManager.REFUSED, installer.refreshSources())
 
             assertEquals("nothing fetched before the disclaimer", EbInstallManager.REFUSED, installer.refresh("Test"))
             installer.confirmDisclaimer()
+            assertEquals(0, installer.refreshSources())
+            assertEquals(listOf("Main", "Bibles", "Test", "Found"), installer.sources().map { it.caption })
             assertEquals(0, installer.refresh("Test"))
             assertEquals(statuses.last().first, statuses.last().second)
 
@@ -390,14 +418,10 @@ class EbLibraryTest {
             assertFalse(installer.remove("Test"))
             assertEquals("SWORD's code for a source it does not have", -10, installer.refresh("Missing"))
 
-            // the USFM Bibles a repository lists, by language in the reader's order
-            val ebible = EbInstallManager.usfmRepositories().first()
-            assertEquals("https://ebible.org/Scriptures/deu1_usfm.zip", ebible.downloadURL("deu1"))
-            assertEquals("https://ebible.org/Scriptures/details.php?id=deu1", ebible.detailsURL("deu1"))
-            val repository = EbUsfmRepository("test", "Test", "usfm", null, "https://example.org/Scriptures/translations.csv",
-                "https://example.org/Scriptures/{id}_usfm.zip", null)
-            assertNull(repository.detailsURL("deu1"))
-            val languages = installer.usfmCatalogue(repository, locale = Locale.GERMAN)
+            // the USFM Bibles a source lists, by language in the reader's order
+            val bibles = installer.sources().first { it.format == EbSource.Format.USFM }
+            assertNull(bibles.detailsURL("deu1"))
+            val languages = installer.usfmCatalogue(bibles, locale = Locale.GERMAN)
             assertEquals(listOf("grc", "de", "xyzzy"), languages.map { it.code })
             assertEquals(listOf("Altgriechisch", "Deutsch", "Xyzzyish"), languages.map { it.name })
             assertEquals(listOf("Ἑλληνικά", "Deutsch", "Xyz"), languages.map { it.ownName })
@@ -407,7 +431,7 @@ class EbLibraryTest {
             assertEquals(39, record.oldTestamentBooks)
             assertTrue(languages[2].works[0].rightToLeft)
             val failed = assertThrows("its download is not there", EbException::class.java) {
-                installer.installUsfm(repository, record, library)
+                installer.installUsfm(bibles, record, library)
             }
             assertEquals(Eb.ERR_FETCH, failed.status)
         } finally {

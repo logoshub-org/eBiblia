@@ -1,40 +1,68 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Logos Hub Ltd
 //
-// The sources of modules, what a source offers compared with what is installed, installing and removing,
-// and the repositories of USFM Bibles. The HTTP is the app's: URLSession through
+// The sources of SWORD modules and USFM Bibles (from the app's configuration, its lists, and the reader), what a source
+// offers compared with what is installed, installing and removing. The HTTP is the app's: URLSession through
 // URLSessionFetcher, given when the installer is opened, not registered for the process.
 
 import Foundation
 
-/// One source of modules (a line of InstallMgr.conf).
-public struct EbSource: Equatable {
+/// Somewhere to download from: a repository of SWORD modules, or a source of USFM Bibles.
+public struct EbSource: Codable, Equatable, Identifiable {
+	public enum Format: String, Codable {
+		/// SWORD modules, in a repository laid out as CrossWire's are.
+		case sword
+		/// USFM Bibles, listed in a catalogue laid out as eBible.org's is.
+		case usfm
+	}
+
+	/// Names it in the files; made from the caption when a source is added without one.
+	public var id: String
+	/// The name shown, one of a kind.
 	public var caption: String
-	/// "HTTPS", "HTTP" or "FTP" (FTP cannot be used).
-	public var type: String
-	public var host: String
-	public var directory: String
-	public var uid: String
-	/// packages/<module>.zip is tried first.
-	public var packagePreference: Bool
+	public var format: Format
+	/// A SWORD source's repository: the folder that holds mods.d.tar.gz.
+	public var url: String?
+	/// A USFM source's catalogue.
+	public var catalogue: String?
+	/// A USFM Bible's download, with "{id}" for the Bible's id.
+	public var download: String?
+	public var homepage: String?
+	/// The page about a USFM Bible, with "{id}" for its id.
+	public var details: String?
 
-	public init(caption: String, type: String, host: String, directory: String, uid: String, packagePreference: Bool) {
-		self.caption = caption
-		self.type = type
-		self.host = host
-		self.directory = directory
-		self.uid = uid
-		self.packagePreference = packagePreference
+	/// A repository of SWORD modules.
+	public static func sword(id: String = "", caption: String, url: String) -> EbSource {
+		EbSource(id: id, caption: caption, format: .sword, url: url)
 	}
 
-	/// Whether modules can be fetched from it (not FTP).
-	public var usable: Bool { type.uppercased() != "FTP" }
-
-	var json: String {
-		let object: [String: Any] = ["caption": caption, "protocol": type, "host": host, "directory": directory, "uid": uid,
-		                             "packagePreference": packagePreference]
-		return (try? JSONSerialization.data(withJSONObject: object)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+	/// A source of USFM Bibles.
+	public static func usfm(id: String = "", caption: String, catalogue: String, download: String, homepage: String? = nil,
+	                        details: String? = nil) -> EbSource {
+		EbSource(id: id, caption: caption, format: .usfm, catalogue: catalogue, download: download, homepage: homepage, details: details)
 	}
+
+	/// How it is fetched: "https", "http", or "ftp" (which cannot be used).
+	public var scheme: String { (url ?? catalogue ?? "").components(separatedBy: "://").first?.lowercased() ?? "" }
+
+	/// Whether it can be fetched from (not over FTP).
+	public var usable: Bool { scheme == "https" || scheme == "http" }
+
+	/// What a source is checked by: a SWORD repository's list of modules, or a USFM source's catalogue.
+	public var indexURL: URL? {
+		guard let url else { return catalogue.flatMap { URL(string: $0) } }
+		return URL(string: url + (url.hasSuffix("/") ? "" : "/") + "mods.d.tar.gz")
+	}
+
+	/// The address of a USFM Bible's download.
+	public func downloadURL(id: String) -> URL? { download.flatMap { URL(string: $0.replacingOccurrences(of: "{id}", with: id)) } }
+
+	/// The page about a USFM Bible, or the source's home page when it has none.
+	public func detailsURL(id: String) -> URL? {
+		(details?.replacingOccurrences(of: "{id}", with: id) ?? homepage).flatMap { URL(string: $0) }
+	}
+
+	var json: String { (try? JSONEncoder().encode(self)).map { String(decoding: $0, as: UTF8.self) } ?? "{}" }
 }
 
 /// A module a source offers, against the copy installed here.
@@ -70,29 +98,6 @@ public struct EbOfferedKind: Equatable {
 	public var languages: [EbLanguageGroup<EbOfferedModule>]
 }
 
-/// A repository of USFM Bibles (the apps' Repositories.json).
-public struct EbUsfmRepository: Codable, Equatable {
-	public var id: String
-	public var caption: String
-	public var format: String
-	public var homepage: String?
-	/// The catalogue's URL.
-	public var catalogue: String
-	/// A Bible's download, with "{id}" for its id.
-	public var download: String
-	public var details: String?
-
-	/// The address of a Bible's download.
-	public func downloadURL(id: String) -> URL? { URL(string: download.replacingOccurrences(of: "{id}", with: id)) }
-
-	/// The page about a Bible, or the repository's home page when it has none.
-	public func detailsURL(id: String) -> URL? {
-		(details?.replacingOccurrences(of: "{id}", with: id) ?? homepage).flatMap { URL(string: $0) }
-	}
-
-	var json: String { (try? JSONEncoder().encode(self)).map { String(decoding: $0, as: UTF8.self) } ?? "{}" }
-}
-
 public final class EbInstallManager {
 
 	/// The library's message ("update" while bytes arrive), the bytes in all and the bytes so far.
@@ -104,13 +109,14 @@ public final class EbInstallManager {
 	private var cancel: (() -> Bool)?
 	private var confirmed = false
 
-	/// Opens the installer for a folder (its InstallMgr.conf and each source's list of modules live there), fetching
-	/// through `fetcher`. The default sources are written when the file is missing, or when `resetSources` is true. Nil when
-	/// the folder cannot be used.
-	public init?(directory: String, resetSources: Bool = false, fetcher: URLSessionFetcher = URLSessionFetcher(),
+	/// Opens the installer for a folder (its sources.json and each source's list of modules live there), fetching through `fetcher`.
+	/// `configuration` is the app's JSON (docs/API.md, "The sources' configuration"): the sources when none are kept yet, or when
+	/// `resetSources` is true, and the lists `refreshSources` looks in for more; nil for the library's own. Nil when the folder cannot
+	/// be used or the configuration cannot be read.
+	public init?(directory: String, configuration: String? = nil, resetSources: Bool = false, fetcher: URLSessionFetcher = URLSessionFetcher(),
 	             status: StatusHandler? = nil) {
 		var opened: OpaquePointer?
-		let result = fetcher.withFetcher { f in try? EbCall.json { eb_installer_open(directory, f, &opened, $0) } }
+		let result = fetcher.withFetcher { f in try? EbCall.json { eb_installer_open(directory, configuration, f, &opened, $0) } }
 		guard result != nil, let opened else { return nil }
 		handle = opened
 		self.status = status
@@ -158,28 +164,22 @@ public final class EbInstallManager {
 
 	// MARK: Sources
 
-	public var sources: [EbSource] {
-		((try? EbCall.object { eb_installer_sources(handle, $0) }) as? [[String: Any]] ?? []).compactMap { source in
-			guard let caption = source["caption"] as? String else { return nil }
-			return EbSource(caption: caption, type: source["protocol"] as? String ?? "HTTPS", host: source["host"] as? String ?? "",
-			              directory: source["directory"] as? String ?? "", uid: source["uid"] as? String ?? "",
-			              packagePreference: source["packagePreference"] as? Bool ?? false)
-		}
-	}
+	/// The sources, of both formats, in the order they were given.
+	public var sources: [EbSource] { (try? EbCall.decode([EbSource].self) { eb_installer_sources(handle, $0) }) ?? [] }
 
-	/// Adds a source: false when there is one of that caption.
+	/// Adds a source: false when there is one of that caption, or it lacks an address its format needs.
 	@discardableResult
 	public func add(_ source: EbSource) -> Bool {
 		(try? EbCall.object { eb_installer_add_source(handle, source.json, $0) }) as? Bool ?? false
 	}
 
-	/// Removes the source of that caption and its list of modules: false when there is none.
+	/// Removes the source of that caption and what was fetched of its list: false when there is none.
 	@discardableResult
 	public func remove(caption: String) -> Bool {
 		(try? EbCall.object { eb_installer_remove_source(handle, caption, $0) }) as? Bool ?? false
 	}
 
-	/// Writes the default sources in place of those kept.
+	/// Writes the configuration's sources in place of those kept.
 	public func resetSources() {
 		_ = try? EbCall.json { eb_installer_reset_sources(handle, $0) }
 	}
@@ -200,9 +200,11 @@ public final class EbInstallManager {
 		confirmed = true
 	}
 
-	/// Adds CrossWire's repositories not yet among the sources, from its master list. 0 on success.
-	public func refreshSourceList() -> Int {
-		run { p, out in eb_installer_sync(handle, p, out) }
+	/// Brings in new sources: the configuration's, and those its lists name (CrossWire's list of repositories), fetched now. One that is
+	/// there already is not added again. 0 on success; otherwise the code of the first list that could not be had, the others'
+	/// sources being added all the same.
+	public func refreshSources() -> Int {
+		run { p, out in eb_installer_refresh_sources(handle, p, out) }
 	}
 
 	/// Downloads a source's list of modules. 0 on success; otherwise SWORD's code (-5 an HTTP error, -2 timed out, ...).
@@ -260,34 +262,29 @@ public final class EbInstallManager {
 
 	// MARK: USFM Bibles
 
-	/// The repositories of a Repositories.json (its text), or with nil the apps' own list (eBible.org).
-	public static func usfmRepositories(json: String? = nil) -> [EbUsfmRepository] {
-		(try? EbCall.decode([EbUsfmRepository].self) { eb_usfm_repositories(json, $0) }) ?? []
-	}
-
-	/// A repository's catalogue, by language in the reader's order and by title: the copy kept from the last download, or a fresh one
+	/// A USFM source's catalogue, by language in the reader's order and by title: the copy kept from the last download, or a fresh one
 	/// when there is none or `refresh` is true. Progress in bytes; throws `EbError`.
-	public func usfmCatalogue(repository: EbUsfmRepository, refresh: Bool = false,
+	public func usfmCatalogue(source: EbSource, refresh: Bool = false,
 	                          locale: Locale = .current) throws -> [EbLanguageGroup<EbUsfmRecord>] {
 		let lists = try progress().with { p in
 			try EbCall.decode([EbLanguageList<EbUsfmRecord>].self) {
-				eb_installer_usfm_catalogue(handle, repository.json, refresh ? 1 : 0, p, $0)
+				eb_installer_usfm_catalogue(handle, source.json, refresh ? 1 : 0, p, $0)
 			}
 		}
 		return EbLanguageList.groups(lists, in: locale)
 	}
 
 	/// The size in bytes of a Bible's download, when the server says.
-	public func usfmSize(repository: EbUsfmRepository, id: String) -> Int64? {
-		((try? EbCall.object { eb_installer_usfm_size(handle, repository.json, id, $0) }) as? NSNumber)?.int64Value
+	public func usfmSize(source: EbSource, id: String) -> Int64? {
+		((try? EbCall.object { eb_installer_usfm_size(handle, source.json, id, $0) }) as? NSNumber)?.int64Value
 	}
 
-	/// Downloads a Bible a repository offers (`record`, one of its catalogue's) and installs it into the library's USFM folder in place
+	/// Downloads a Bible a source offers (`record`, one of its catalogue's) and installs it into the library's USFM folder in place
 	/// of an earlier copy. Progress in bytes; throws `EbError` (`EB_ERR_UNSUPPORTED` when the download holds no book of the Bible).
-	public func installUsfm(repository: EbUsfmRepository, record: EbUsfmRecord, into library: EbLibrary) throws -> EbUsfmBible {
+	public func installUsfm(source: EbSource, record: EbUsfmRecord, into library: EbLibrary) throws -> EbUsfmBible {
 		let record = String(decoding: try JSONEncoder().encode(record), as: UTF8.self)
 		return try progress().with { p in
-			try EbCall.decode(EbUsfmBible.self) { eb_installer_install_usfm(handle, repository.json, record, library.handle, p, $0) }
+			try EbCall.decode(EbUsfmBible.self) { eb_installer_install_usfm(handle, source.json, record, library.handle, p, $0) }
 		}
 	}
 }

@@ -21,7 +21,7 @@ crates. The header, `include/ebiblia.h`, is the contract; each function's commen
   its size; queries, ranges, "Did you mean …?".
 - **Versifications and references**: systems and their books in a locale, the locale for the reader's languages,
   references read into verses, English names. The locale is named in each call.
-- **Downloads** (`eb_installer_*`, `eb_usfm_*`): CrossWire's sources, refreshing, what a source offers by kind and language, installing;
+- **Downloads** (`eb_installer_*`): the sources of the app's configuration, refreshing, what a source offers by kind and language, installing;
   eBible.org's repositories, catalogue, sizes and installing. The HTTP is the app's: an `eb_fetcher` given when the
   installer opens, whose `fetch` hands the body back through `eb_fetch_append`.
 
@@ -69,7 +69,7 @@ Kotlin's `external fun`s against the JNI exports, and the header compiled as C a
 | `src/text.rs` | The reader's texts: parsed, presented and encoded |
 | `src/search.rs` | Building, stamping and searching the indexes |
 | `src/versification.rs` | Systems, books, locales, references, English names |
-| `src/installer.rs` | The app's fetcher, `eb_fetch_*`, `eb_installer_*`, `eb_usfm_*` |
+| `src/installer.rs` | The app's fetcher, `eb_fetch_*`, `eb_installer_*` |
 | `src/jni.rs` | The JNI glue for Android's `EbNative` (the `jni` feature) |
 | `tests/ffi.rs` | Every call, as the apps make them |
 | `tests/corpus.rs` | Every dictionary's keys and every reading plan in the corpus |

@@ -156,7 +156,7 @@ class EbNativeTest {
         val fetcher = MapFetcher(mapOf(
             "https://example.org/translations.csv" to catalogue,
             "https://example.org/eng-sample_usfm.zip" to ByteArray(1234)))
-        val installer = EbNative.installerOpen(File(root, "installer").path, fetcher)
+        val installer = EbNative.installerOpen(File(root, "installer").path, null, fetcher)
         try {
             fun repository(catalogueUrl: String) = JSONObject(mapOf(
                 "id" to "test", "caption" to "Test", "format" to "usfm", "catalogue" to catalogueUrl,

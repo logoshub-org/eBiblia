@@ -15,7 +15,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use ebfetch::fetch::Progress;
-use ebfetch::{Error, Fetch, FetchError, FolderFetch, Installer, Status};
+use ebfetch::{Configuration, Error, Fetch, FetchError, FolderFetch, Installer, Status};
 use ebmodules::Library;
 
 struct Printing(FolderFetch);
@@ -49,15 +49,20 @@ fn main() {
     // `fetchdump usfm <web root> <installer folder> <USFM folder> <id>`: installs eBible.org's Bible <id> (its catalogue
     // and zip served from the web root) into the USFM folder; "result <code>"
     if args.len() == 5 && args[0] == "usfm" {
-        let installer = Installer::open(Path::new(&args[2]), Arc::new(FolderFetch::new(Path::new(&args[1])))).unwrap();
-        let repository = &ebfetch::default_repositories()[0];
+        let installer = Installer::open(
+            Path::new(&args[2]),
+            Configuration::default(),
+            Arc::new(FolderFetch::new(Path::new(&args[1]))),
+        )
+        .unwrap();
+        let source = installer.sources().get("eBible.org").unwrap();
         let never = || false;
         let root = Path::new(&args[2]).join("library");
         std::fs::create_dir_all(root.join("mods.d")).unwrap();
         let mut library = Library::open_with_usfm(&root, Path::new(&args[3])).unwrap();
-        let code = installer.usfm_catalogue(repository, true, &never).and_then(|records| {
+        let code = installer.usfm_catalogue(source, true, &never).and_then(|records| {
             let record = records.iter().find(|r| r.id == args[4]).ok_or_else(|| Error::NotOffered(args[4].clone()))?;
-            installer.install_usfm(repository, record, &mut library, &mut |_, _| {}, &never)
+            installer.install_usfm(source, record, &mut library, &mut |_, _| {}, &never)
         });
         println!("result {}", code.err().map_or(0, |e| e.code()));
         return;
@@ -67,7 +72,7 @@ fn main() {
         std::process::exit(2);
     }
     let fetch = Arc::new(Printing(FolderFetch::new(Path::new(&args[1]))));
-    let installer = Installer::open(Path::new(&args[0]), fetch).unwrap();
+    let installer = Installer::open(Path::new(&args[0]), Configuration::default(), fetch).unwrap();
     let never = || false;
     let code = |r: Result<(), Error>| r.err().map_or(0, |e| e.code());
     match (args[2].as_str(), args.len()) {

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "sourceLists": [
+    {
+      "caption": "CrossWire's list of repositories",
+      "format": "sword-master-list",
+      "url": "https://crosswire.org/ftpmirror/pub/sword/masterRepoList.conf"
+    }
+  ],
+  "sources": [
+    {
+      "id": "20081216195755",
+      "caption": "CrossWire (https)",
+      "format": "sword",
+      "url": "https://crosswire.org/ftpmirror/pub/sword/raw/"
+    },
+    {
+      "id": "20190314213800",
+      "caption": "eBible.org (https)",
+      "format": "sword",
+      "url": "https://eBible.org/sword/"
+    },
+    {
+      "id": "20120224005000",
+      "caption": "CrossWire Beta (https)",
+      "format": "sword",
+      "url": "https://crosswire.org/ftpmirror/pub/sword/betaraw/"
+    },
+    {
+      "id": "20120224005001",
+      "caption": "Deutsche Bibelgesellschaft (https)",
+      "format": "sword",
+      "url": "https://crosswire.org/ftpmirror/pub/sword/dbgraw/"
+    },
+    {
+      "id": "20120224005000-2",
+      "caption": "IBT (https)",
+      "format": "sword",
+      "url": "https://ibt.org.ru/pub/modsword/raw/"
+    },
+    {
+      "id": "ebible-usfm",
+      "caption": "eBible.org",
+      "format": "usfm",
+      "homepage": "https://ebible.org/",
+      "catalogue": "https://ebible.org/Scriptures/translations.csv",
+      "download": "https://ebible.org/Scriptures/{id}_usfm.zip",
+      "details": "https://ebible.org/Scriptures/details.php?id={id}"
+    }
+  ]
+}

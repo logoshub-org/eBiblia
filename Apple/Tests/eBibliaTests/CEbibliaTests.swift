@@ -128,7 +128,7 @@ final class CEbibliaTests: XCTestCase {
 			let fetcher = URLSessionFetcher(configuration: configuration)
 			released = fetcher
 			_ = try fetcher.withFetcher { f in
-				try EbCall.json { eb_installer_open(root.appendingPathComponent("installer").path, f, &installer, $0) }
+				try EbCall.json { eb_installer_open(root.appendingPathComponent("installer").path, nil, f, &installer, $0) }
 			}
 		}()
 		XCTAssertNotNil(released, "the installer keeps the fetcher")

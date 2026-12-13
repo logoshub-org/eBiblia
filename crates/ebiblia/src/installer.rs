@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Logos Hub Ltd
 
-//! Downloads (`ebfetch`): CrossWire's sources and their modules, and eBible.org's USFM Bibles, through the app's
+//! Downloads (`ebfetch`): the sources of SWORD modules and USFM Bibles the app's configuration names, through the app's
 //! HTTP. The app gives an `EbFetcher` when it opens the installer; for each URL the installer calls
 //! its `fetch` on the calling thread, which hands the body back through `eb_fetch_append` (in one piece or as it
 //! arrives), reports progress with `eb_fetch_progress`, asks `eb_fetch_cancelled`, and returns a status.
 
-use ebfetch::UsfmRepository;
-use ebfetch::{by_kind, by_language, Error, Fetch, FetchError, Installer, Language, Offered, Protocol, Source, Status};
+use ebfetch::{
+    by_kind, by_language, Configuration, Error, Fetch, FetchError, Installer, Language, Offered, Source, Status,
+};
 use ebmodules::{about_fields, Library, Module, UsfmRecord};
-use serde::Deserialize;
 use serde_json::{json, Value};
 use std::ffi::{c_char, c_void, CString};
 use std::path::Path;
@@ -172,7 +172,9 @@ pub(crate) fn fetch_failure(e: Error) -> Failure {
     let failure = match e {
         Error::Fetch(FetchError::Cancelled) => return Failure::new(EB_ERR_CANCELLED, message),
         Error::NoSource(_) | Error::NotOffered(_) | Error::NotRefreshed(_) => Failure::not_found(message),
-        Error::Unusable(_) | Error::Fetch(FetchError::Unavailable) => Failure::new(EB_ERR_UNSUPPORTED, message),
+        Error::Unusable(_) | Error::WrongFormat(_) | Error::Fetch(FetchError::Unavailable) => {
+            Failure::new(EB_ERR_UNSUPPORTED, message)
+        }
         Error::BadDownload(_) => Failure::new(EB_ERR_CORRUPT, message),
         Error::Library(e) => library_failure(e),
         Error::Io(e) => e.into(),
@@ -185,15 +187,9 @@ pub(crate) fn fetch_failure(e: Error) -> Failure {
 }
 
 fn source_json(source: &Source) -> Value {
-    json!({
-        "caption": source.caption,
-        "protocol": source.protocol.name(),
-        "host": source.host,
-        "directory": source.directory,
-        "uid": source.uid,
-        "packagePreference": source.package_preference,
-        "usable": source.protocol != Protocol::Ftp,
-    })
+    let mut object = json!(source);
+    object["usable"] = source.usable().into();
+    object
 }
 
 fn status_name(status: Status) -> &'static str {
@@ -210,15 +206,18 @@ fn reporter(progress: Progress) -> impl FnMut(u64, u64) {
     move |done, total| progress.report(done, total)
 }
 
-/// Opens the installer of the sources file in `folder` (`InstallMgr.conf`, written with the default sources when there
-/// is none; each source's list of modules kept beside it), fetching through `fetcher` (copied; may be null: nothing
-/// can be fetched).
+/// Opens the installer of the sources kept in `folder` (`sources.json`; each source's list of modules beside it),
+/// fetching through `fetcher` (copied; may be null: nothing can be fetched). `configuration` is the app's JSON,
+/// `{"version": 1, "sourceLists": [...], "sources": [...]}`: the sources when none are kept yet, and the lists in which
+/// `eb_installer_refresh_sources` looks for more; null for the library's own. One that cannot be read is refused
+/// (`EB_ERR_ARGUMENT`).
 ///
 /// # Safety
-/// `folder` is a C string; `fetcher` null or valid; `installer` and `out` are valid.
+/// `folder` is a C string; `configuration` null or a C string; `fetcher` null or valid; `installer` and `out` are valid.
 #[no_mangle]
 pub unsafe extern "C" fn eb_installer_open(
     folder: *const c_char,
+    configuration: *const c_char,
     fetcher: *const EbFetcher,
     installer: *mut *mut EbInstaller,
     out: *mut EbBuffer,
@@ -237,7 +236,12 @@ pub unsafe extern "C" fn eb_installer_open(
                 Arc::new(HostFetch(EbFetcher { context: std::ptr::null_mut(), fetch: None, size: None, release: None }))
             }
         };
-        let opened = Installer::open(folder, fetch)?;
+        let configuration = match optional_text(configuration, "configuration")? {
+            Some(json) => Configuration::parse(json.as_bytes())
+                .map_err(|e| Failure::argument(format!("the configuration of sources: {e}")))?,
+            None => Configuration::default(),
+        };
+        let opened = Installer::open(folder, configuration, fetch)?;
         *slot = Box::into_raw(Box::new(EbInstaller { installer: RwLock::new(opened) }));
         Ok(Value::Null)
     })
@@ -254,8 +258,9 @@ pub unsafe extern "C" fn eb_installer_close(installer: *mut EbInstaller) {
     }
 }
 
-/// The sources, in the file's order: an array of `{"caption", "protocol" ("HTTPS", "HTTP", "FTP"), "host",
-/// "directory", "uid", "packagePreference", "usable"}`.
+/// The sources, in the file's order: an array of `{"id", "caption", "format", "usable"}` with, when the format is
+/// "sword", its repository's "url", and when it is "usfm", "catalogue", "download" (`{id}` where a Bible's id goes) and,
+/// if it has them, "homepage" and "details". "usable" is false for one by FTP.
 ///
 /// # Safety
 /// `installer` is a handle from `eb_installer_open`; `out` is valid.
@@ -267,21 +272,9 @@ pub unsafe extern "C" fn eb_installer_sources(installer: *const EbInstaller, out
     })
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct NewSource {
-    caption: String,
-    protocol: String,
-    host: String,
-    directory: String,
-    #[serde(default)]
-    uid: Option<String>,
-    #[serde(default)]
-    package_preference: bool,
-}
-
-/// Adds a source, given as a JSON object as `eb_installer_sources` lists them ("uid", "packagePreference" and "usable"
-/// may be left out; the uid is then made from the caption): true, or false when there is one of that caption.
+/// Adds a source of either format, given as `eb_installer_sources` lists them ("id" and "usable" may be left out; the id
+/// is then made from the caption): true, or false when there is one of that caption. One without what its format needs is
+/// refused (`EB_ERR_ARGUMENT`).
 ///
 /// # Safety
 /// `installer` is a handle from `eb_installer_open`; `source` a C string; `out` is valid.
@@ -293,21 +286,12 @@ pub unsafe extern "C" fn eb_installer_add_source(
 ) -> i32 {
     answer(out, || {
         let installer = handle(installer, "installer")?;
-        let new: NewSource = json_arg(source, "source")?;
-        let protocol =
-            Protocol::parse(&new.protocol).ok_or_else(|| Failure::argument(format!("no protocol {}", new.protocol)))?;
-        let uid = new.uid.filter(|u| !u.is_empty()).unwrap_or_else(|| {
-            new.caption.chars().map(|c| if c.is_ascii_alphanumeric() || "-_.".contains(c) { c } else { '_' }).collect()
-        });
-        let source = Source {
-            caption: new.caption,
-            protocol,
-            host: new.host,
-            directory: new.directory,
-            uid,
-            package_preference: new.package_preference,
-        };
-        Ok(Value::Bool(installer.write().sources_mut().add(source)?))
+        let source: Source = json_arg(source, "source")?;
+        let added = installer.write().sources_mut().add(source).map_err(|e| match e.kind() {
+            std::io::ErrorKind::InvalidInput => Failure::argument(e.to_string()),
+            _ => e.into(),
+        })?;
+        Ok(Value::Bool(added))
     })
 }
 
@@ -328,7 +312,7 @@ pub unsafe extern "C" fn eb_installer_remove_source(
     })
 }
 
-/// Writes the default sources in place of the file's.
+/// Writes the configuration's sources in place of those kept.
 ///
 /// # Safety
 /// `installer` is a handle from `eb_installer_open`; `out` is valid.
@@ -336,19 +320,19 @@ pub unsafe extern "C" fn eb_installer_remove_source(
 pub unsafe extern "C" fn eb_installer_reset_sources(installer: *const EbInstaller, out: *mut EbBuffer) -> i32 {
     answer(out, || {
         let installer = handle(installer, "installer")?;
-        let mut installer = installer.write();
-        let folder = installer.sources().folder().to_path_buf();
-        *installer.sources_mut() = ebfetch::Sources::reset(&folder)?;
+        installer.write().reset_sources()?;
         Ok(Value::Null)
     })
 }
 
-/// Fetches CrossWire's master list of repositories and adds those not yet sources: an array of the captions added.
+/// Brings in new sources: those of the configuration, and those its lists name (fetched now), each added when it is not
+/// there yet; one the configuration has under the same id takes its address. An array of the captions added. When a list
+/// cannot be had this fails with that list's error, the others' sources being added all the same.
 ///
 /// # Safety
 /// `installer` is a handle from `eb_installer_open`; `progress` null or valid for the call; `out` is valid.
 #[no_mangle]
-pub unsafe extern "C" fn eb_installer_sync(
+pub unsafe extern "C" fn eb_installer_refresh_sources(
     installer: *const EbInstaller,
     progress: *const EbProgress,
     out: *mut EbBuffer,
@@ -356,8 +340,13 @@ pub unsafe extern "C" fn eb_installer_sync(
     let progress = Progress::from(progress);
     answer(out, || {
         let installer = handle(installer, "installer")?;
-        let added = installer.write().sync_master_list(&|| progress.cancelled()).map_err(fetch_failure)?;
-        Ok(json!(added))
+        // the lists are fetched with the sources still to be read by others
+        let (found, failure) = installer.read().fetch_source_lists(&|| progress.cancelled());
+        let added = installer.write().merge_sources(found)?;
+        match failure {
+            Some(e) => Err(fetch_failure(e)),
+            None => Ok(json!(added)),
+        }
     })
 }
 
@@ -536,35 +525,19 @@ pub unsafe extern "C" fn eb_installer_install(
     })
 }
 
-/// The repositories of USFM Bibles: those in the apps' `Repositories.json` (its text, `{"version": 1,
-/// "repositories": [...]}`), or with null the apps' own list (eBible.org): an array of `{"id", "caption", "format",
-/// "homepage", "catalogue", "download", "details"}`.
-///
-/// # Safety
-/// `repositories_json` is null or a C string; `out` is valid.
-#[no_mangle]
-pub unsafe extern "C" fn eb_usfm_repositories(repositories_json: *const c_char, out: *mut EbBuffer) -> i32 {
-    answer(out, || {
-        let list = match optional_text(repositories_json, "repositories")? {
-            Some(json) => ebfetch::parse_repositories(json.as_bytes()),
-            None => ebfetch::default_repositories(),
-        };
-        Ok(json!(list))
-    })
-}
-
-/// A repository's catalogue: the copy kept from the last download, or a fresh one when there is none or `refresh` is
-/// not zero. `repository` is one of `eb_usfm_repositories`' objects. An array of `{"code", "name", "ownName", "bibles":
+/// The catalogue of a source of USFM Bibles: the copy kept from the last download, or a fresh one when there is none or `refresh` is
+/// not zero. `source` is one of `eb_installer_sources`' objects (it need not be among this
+/// installer's). An array of `{"code", "name", "ownName", "bibles":
 /// [record]}`: the languages by their English names, with the names most of the catalogue's records give them ("ownName"
 /// null when none does), and each one's Bibles by title.
 ///
 /// # Safety
-/// `installer` is a handle from `eb_installer_open`; `repository` a C string; `progress` null or valid for the call;
+/// `installer` is a handle from `eb_installer_open`; `source` a C string; `progress` null or valid for the call;
 /// `out` is valid.
 #[no_mangle]
 pub unsafe extern "C" fn eb_installer_usfm_catalogue(
     installer: *const EbInstaller,
-    repository: *const c_char,
+    source: *const c_char,
     refresh: i32,
     progress: *const EbProgress,
     out: *mut EbBuffer,
@@ -572,11 +545,9 @@ pub unsafe extern "C" fn eb_installer_usfm_catalogue(
     let progress = Progress::from(progress);
     answer(out, || {
         let installer = handle(installer, "installer")?;
-        let repository: UsfmRepository = json_arg(repository, "repository")?;
-        let catalogue = installer
-            .read()
-            .usfm_catalogue(&repository, refresh != 0, &|| progress.cancelled())
-            .map_err(fetch_failure)?;
+        let source: Source = json_arg(source, "source")?;
+        let catalogue =
+            installer.read().usfm_catalogue(&source, refresh != 0, &|| progress.cancelled()).map_err(fetch_failure)?;
         Ok(languages_json(&by_language(catalogue), "bibles", |record| json!(record)))
     })
 }
@@ -588,18 +559,18 @@ pub unsafe extern "C" fn eb_installer_usfm_catalogue(
 #[no_mangle]
 pub unsafe extern "C" fn eb_installer_usfm_size(
     installer: *const EbInstaller,
-    repository: *const c_char,
+    source: *const c_char,
     id: *const c_char,
     out: *mut EbBuffer,
 ) -> i32 {
     answer(out, || {
         let installer = handle(installer, "installer")?;
-        let repository: UsfmRepository = json_arg(repository, "repository")?;
-        Ok(json!(installer.read().usfm_download_size(&repository, text(id, "id")?)))
+        let source: Source = json_arg(source, "source")?;
+        Ok(json!(installer.read().usfm_download_size(&source, text(id, "id")?)))
     })
 }
 
-/// Downloads a Bible a repository's catalogue offers (`record`, one of `eb_installer_usfm_catalogue`'s) and installs
+/// Downloads a Bible a source's catalogue offers (`record`, one of `eb_installer_usfm_catalogue`'s) and installs
 /// it into the library's USFM folder in place of an earlier copy; refused (`EB_ERR_UNSUPPORTED`) when the download
 /// holds no book of the Bible. Progress in bytes. The Bible's object, as `eb_library_usfm_bibles` lists them.
 ///
@@ -609,7 +580,7 @@ pub unsafe extern "C" fn eb_installer_usfm_size(
 #[no_mangle]
 pub unsafe extern "C" fn eb_installer_install_usfm(
     installer: *const EbInstaller,
-    repository: *const c_char,
+    source: *const c_char,
     record: *const c_char,
     library: *const EbLibrary,
     progress: *const EbProgress,
@@ -619,12 +590,12 @@ pub unsafe extern "C" fn eb_installer_install_usfm(
     answer(out, || {
         let installer = handle(installer, "installer")?;
         let library = handle(library, "library")?;
-        let repository: UsfmRepository = json_arg(repository, "repository")?;
+        let source: Source = json_arg(source, "source")?;
         let record: UsfmRecord = json_arg(record, "record")?;
         let bible = library.change_with(|own| {
             installer
                 .read()
-                .install_usfm(&repository, &record, own, &mut reporter(progress), &|| progress.cancelled())
+                .install_usfm(&source, &record, own, &mut reporter(progress), &|| progress.cancelled())
                 .map_err(|e| match e {
                     Error::Library(e) => library_failure(e),
                     other => fetch_failure(other),

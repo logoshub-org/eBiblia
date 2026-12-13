@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use ebfetch::{Error, Fetch, FetchError, FolderFetch, Installer, Protocol, Source, Status};
+use ebfetch::{Configuration, Error, Fetch, FetchError, FolderFetch, Installer, Source, Status};
 use ebmodules::Library;
 
 fn fixtures() -> PathBuf {
@@ -146,18 +146,8 @@ fn setup(name: &str) -> Setup {
     let root = temp(name);
     repository(&root.join("web"));
     let fetch = Arc::new(Recording { inner: FolderFetch::new(&root.join("web")), asked: Mutex::new(Vec::new()) });
-    let mut installer = Installer::open(&root.join("installer"), fetch.clone()).unwrap();
-    installer
-        .sources_mut()
-        .add(Source {
-            caption: "Test".into(),
-            protocol: Protocol::Https,
-            host: "example.org".into(),
-            directory: "/sword/".into(),
-            uid: "example.org-Test".into(),
-            package_preference: true,
-        })
-        .unwrap();
+    let mut installer = Installer::open(&root.join("installer"), Configuration::default(), fetch.clone()).unwrap();
+    installer.sources_mut().add(Source::sword("example.org-Test", "Test", "https://example.org/sword/")).unwrap();
     fs::create_dir_all(root.join("library/mods.d")).unwrap();
     let library = Library::open(&root.join("library")).unwrap();
     Setup { root, fetch, installer, library }
@@ -282,31 +272,55 @@ fn cancelling_and_errors() {
     let e = s.installer.refresh("Nowhere", &mut |_, _| {}, &never).unwrap_err();
     assert!(matches!(e, Error::NoSource(_)), "{e}");
     // a source that serves nothing: an HTTP error, and the list kept before stays
-    s.installer
-        .sources_mut()
-        .add(Source {
-            caption: "Gone".into(),
-            protocol: Protocol::Https,
-            host: "gone.example.org".into(),
-            directory: "/sword".into(),
-            uid: "gone".into(),
-            package_preference: false,
-        })
-        .unwrap();
+    s.installer.sources_mut().add(Source::sword("gone", "Gone", "https://gone.example.org/sword")).unwrap();
     let e = s.installer.refresh("Gone", &mut |_, _| {}, &never).unwrap_err();
     assert_eq!(e.code(), -5, "{e}");
-    s.installer
-        .sources_mut()
-        .add(Source {
-            caption: "FTP".into(),
-            protocol: Protocol::Ftp,
-            host: "ftp.example.org".into(),
-            directory: "/sword".into(),
-            uid: "ftp".into(),
-            package_preference: false,
-        })
-        .unwrap();
+    s.installer.sources_mut().add(Source::sword("ftp", "FTP", "ftp://ftp.example.org/sword")).unwrap();
     let e = s.installer.refresh("FTP", &mut |_, _| {}, &never).unwrap_err();
     assert_eq!(e.code(), -9, "{e}");
     let _ = fs::remove_dir_all(&s.root);
+}
+
+#[test]
+fn sources_are_found_in_the_configurations_lists() {
+    let root = temp("lists");
+    let web = root.join("web/example.org");
+    fs::create_dir_all(&web).unwrap();
+    fs::write(
+        web.join("master.conf"),
+        "[Repos]\n1=HTTPSPackagePreference=One|one.example|/sword\n2=FTPSource=Two|two.example|/\n",
+    )
+    .unwrap();
+    fs::write(
+        web.join("more.json"),
+        r#"{"version": 1, "sourceLists": [{"format": "sources", "url": "https://example.org/never.json"}], "sources": [
+            {"id": "three", "caption": "Three", "format": "usfm", "catalogue": "https://three.example/c.csv", "download": "https://three.example/{id}.zip"}]}"#,
+    )
+    .unwrap();
+    let list = |format: &str, name: &str| format!(r#"{{"format": "{format}", "url": "https://example.org/{name}"}}"#);
+    let configuration = |lists: &[String]| {
+        let text = format!(
+            r#"{{"version": 1, "sourceLists": [{}], "sources": [{{"id": "own", "caption": "Own", "format": "sword", "url": "https://own.example/"}}]}}"#,
+            lists.join(",")
+        );
+        Configuration::parse(text.as_bytes()).unwrap()
+    };
+    let lists = [
+        list("sword-master-list", "gone.conf"),
+        list("sword-master-list", "master.conf"),
+        list("sources", "more.json"),
+    ];
+    let fetch = Arc::new(Recording { inner: FolderFetch::new(&root.join("web")), asked: Mutex::new(Vec::new()) });
+    let mut installer = Installer::open(&root.join("installer"), configuration(&lists), fetch.clone()).unwrap();
+    let (found, failure) = installer.fetch_source_lists(&never);
+    assert_eq!(failure.unwrap().code(), -5, "a list that is gone is told of, and does not stop the others");
+    assert_eq!(installer.merge_sources(found).unwrap(), ["One", "Three"], "a source by FTP only is left out");
+    let captions: Vec<&str> = installer.sources().list().iter().map(|s| s.caption.as_str()).collect();
+    assert_eq!(captions, ["Own", "One", "Three"]);
+    assert_eq!(fetch.asked.lock().unwrap().len(), 3, "the lists of a list are not followed");
+    let e = installer.refresh("Three", &mut |_, _| {}, &never).unwrap_err();
+    assert!(matches!(e, Error::WrongFormat(_)), "{e}");
+    installer.reset_sources().unwrap();
+    assert_eq!(installer.sources().list().len(), 1);
+    let _ = fs::remove_dir_all(&root);
 }

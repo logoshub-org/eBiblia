@@ -15,7 +15,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use ebfetch::{default_repositories, CurlFetch, Fetch, FetchError, Installer, Status};
+use ebfetch::{Configuration, CurlFetch, Fetch, FetchError, Installer, Status};
 use ebmodules::Library;
 
 fn temp(name: &str) -> PathBuf {
@@ -33,8 +33,13 @@ fn never() -> bool {
 #[ignore = "needs the network"]
 fn crosswire() {
     let root = temp("crosswire");
-    let mut installer = Installer::open(&root.join("installer"), Arc::new(CurlFetch::default())).unwrap();
-    let added = installer.sync_master_list(&never).unwrap();
+    let mut installer =
+        Installer::open(&root.join("installer"), Configuration::default(), Arc::new(CurlFetch::default())).unwrap();
+    let added = {
+        let (found, failure) = installer.fetch_source_lists(&never);
+        assert!(failure.is_none(), "{failure:?}");
+        installer.merge_sources(found).unwrap()
+    };
     assert!(added.iter().any(|c| c == "CrossWire Attic"), "the master list: {added:?}");
     installer.refresh("CrossWire (https)", &mut |_, _| {}, &never).unwrap();
     let mut library = Library::open(&root.join("library")).unwrap();
@@ -53,15 +58,16 @@ fn crosswire() {
 #[ignore = "needs the network"]
 fn ebible() {
     let root = temp("ebible");
-    let installer = Installer::open(&root.join("installer"), Arc::new(CurlFetch::default())).unwrap();
-    let repository = &default_repositories()[0];
-    let records = installer.usfm_catalogue(repository, true, &never).unwrap();
+    let installer =
+        Installer::open(&root.join("installer"), Configuration::default(), Arc::new(CurlFetch::default())).unwrap();
+    let source = installer.sources().get("eBible.org").unwrap();
+    let records = installer.usfm_catalogue(source, true, &never).unwrap();
     assert!(records.len() > 1000, "{} Bibles", records.len());
     // the Byzantine Greek New Testament (public domain, a small download)
     let record = records.iter().find(|r| r.id == "grcmt").expect("grcmt in the catalogue");
-    assert!(installer.usfm_download_size(repository, &record.id).unwrap_or(0) > 100_000);
+    assert!(installer.usfm_download_size(source, &record.id).unwrap_or(0) > 100_000);
     let mut library = Library::open_with_usfm(&root.join("library"), &root.join("USFM")).unwrap();
-    let bible = installer.install_usfm(repository, record, &mut library, &mut |_, _| {}, &never).unwrap();
+    let bible = installer.install_usfm(source, record, &mut library, &mut |_, _| {}, &never).unwrap();
     assert_eq!(ebmodules::usfm::books_in(&bible.folder).unwrap().len(), 27);
     let _ = fs::remove_dir_all(&root);
 }

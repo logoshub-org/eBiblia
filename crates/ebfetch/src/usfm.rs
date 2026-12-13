@@ -1,91 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Logos Hub Ltd
 
-//! Repositories of USFM Bibles that are not SWORD sources (eBible.org): the apps' list of them (`Repositories.json`),
-//! a repository's catalogue (eBible's `translations.csv`), and its downloads (`<id>_usfm.zip`), installed into the
-//! library's USFM folder (`ebmodules::usfm`). Moved from the apps' code (Logos Hub's: the shared `EBUSFMTranslation`
+//! Sources of USFM Bibles (`Offers::Usfm`): a source's catalogue (laid out as eBible.org's `translations.csv`) and its
+//! downloads (a zip for each Bible), installed into the library's USFM folder (`ebmodules::usfm`). Moved from the apps' code (Logos Hub's: the shared `EBUSFMTranslation`
 //! and `EBUSFMCatalogueText`, iOS's `EBUSFMCatalogue`, Android's `EBible.kt`), so both apps have one implementation.
 
 use std::fs;
 use std::path::Path;
 
 use ebmodules::{Library, UsfmBible, UsfmRecord};
-use serde::{Deserialize, Serialize};
 
 use crate::fetch::FetchError;
 use crate::installer::{Error, Installer, Progress};
-
-/// A repository of Bibles that is not a SWORD source: where its catalogue is, and how to make the address of a download
-/// and of a Bible's page from its id (the apps' `EBRepository`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct UsfmRepository {
-    pub id: String,
-    /// The name shown on the download screens.
-    pub caption: String,
-    pub format: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub homepage: Option<String>,
-    /// The list of what the repository offers.
-    pub catalogue: String,
-    /// The address of one download; `{id}` is the Bible's id.
-    pub download: String,
-    /// The address of a page about one Bible, if the repository has one; `{id}` is the Bible's id.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub details: Option<String>,
-}
-
-impl UsfmRepository {
-    pub fn download_url(&self, id: &str) -> String {
-        self.download.replace("{id}", id)
-    }
-
-    /// The page about one Bible: the repository's page for it, or else its home page.
-    pub fn details_url(&self, id: &str) -> Option<String> {
-        self.details.as_ref().map(|d| d.replace("{id}", id)).or_else(|| self.homepage.clone())
-    }
-}
-
-/// The formats the apps read: a repository in another is left out.
-pub const SUPPORTED_FORMATS: [&str; 1] = ["usfm"];
-
-/// The repositories in the apps' `Repositories.json` (`{"version": 1, "repositories": [...]}`): one in a format the
-/// apps cannot read, or with an id used before, is left out; a file of another version gives none.
-pub fn parse_repositories(json: &[u8]) -> Vec<UsfmRepository> {
-    #[derive(Deserialize)]
-    struct File {
-        version: i64,
-        repositories: Vec<UsfmRepository>,
-    }
-    let Ok(file) = serde_json::from_slice::<File>(json) else { return Vec::new() };
-    if file.version != 1 {
-        return Vec::new();
-    }
-    let mut kept: Vec<UsfmRepository> = Vec::new();
-    for r in file.repositories {
-        if SUPPORTED_FORMATS.contains(&r.format.as_str()) && !kept.iter().any(|k| k.id == r.id) {
-            kept.push(r);
-        }
-    }
-    kept
-}
-
-/// The apps' list as they ship it (`iOS/Features/Downloads/Repositories.json`, 2026-12-02): eBible.org.
-pub fn default_repositories() -> Vec<UsfmRepository> {
-    vec![UsfmRepository {
-        id: "ebible-usfm".into(),
-        caption: "eBible.org".into(),
-        format: "usfm".into(),
-        homepage: Some("https://ebible.org/".into()),
-        catalogue: "https://ebible.org/Scriptures/translations.csv".into(),
-        download: "https://ebible.org/Scriptures/{id}_usfm.zip".into(),
-        details: Some("https://ebible.org/Scriptures/details.php?id={id}".into()),
-    }]
-}
-
-/// The repository of that id; with none (a Bible installed before the id was recorded), the first USFM one.
-pub fn repository<'a>(id: Option<&str>, list: &'a [UsfmRepository]) -> Option<&'a UsfmRepository> {
-    list.iter().find(|r| Some(r.id.as_str()) == id).or_else(|| list.iter().find(|r| r.format == "usfm"))
-}
+use crate::sources::{Offers, Source};
 
 /// RFC 4180 rows: commas between fields, quotes around a field that holds them (`""` is a quote); a byte-order mark is
 /// dropped; a line ends at a line feed, a carriage return or both; an empty row is dropped.
@@ -211,34 +138,34 @@ pub fn parse_catalogue(csv: &str, repository_id: Option<&str>) -> Vec<UsfmRecord
 }
 
 impl Installer {
-    fn catalogue_file(&self, repository: &UsfmRepository) -> std::path::PathBuf {
-        let safe: String = repository
-            .id
-            .chars()
-            .map(|c| if c.is_ascii_alphanumeric() || "-_.".contains(c) { c } else { '_' })
-            .collect();
-        self.sources().folder().join(format!("catalogue-{safe}.csv"))
+    /// The source, when it is one of USFM Bibles.
+    fn usfm_catalogue_url(source: &Source) -> Result<&str, Error> {
+        match &source.offers {
+            Offers::Usfm { catalogue, .. } => Ok(catalogue),
+            Offers::Sword { .. } => Err(Error::WrongFormat(source.caption.clone())),
+        }
     }
 
-    /// A repository's catalogue: the copy kept from the last download, or a fresh one when there is none, it lists
+    /// A source's catalogue: the copy kept from the last download, or a fresh one when there is none, it lists
     /// nothing, or `refresh` is set. A fresh one is kept only when it lists something.
     pub fn usfm_catalogue(
         &self,
-        repository: &UsfmRepository,
+        source: &Source,
         refresh: bool,
         cancelled: &dyn Fn() -> bool,
     ) -> Result<Vec<UsfmRecord>, Error> {
-        let file = self.catalogue_file(repository);
+        let url = Self::usfm_catalogue_url(source)?;
+        let file = self.sources().catalogue_file(source);
         if !refresh {
             if let Ok(bytes) = fs::read(&file) {
-                let kept = parse_catalogue(&String::from_utf8_lossy(&bytes), Some(&repository.id));
+                let kept = parse_catalogue(&String::from_utf8_lossy(&bytes), Some(&source.id));
                 if !kept.is_empty() {
                     return Ok(kept);
                 }
             }
         }
-        let bytes = self.fetcher().fetch(&repository.catalogue, &mut |_, _| {}, cancelled)?;
-        let fresh = parse_catalogue(&String::from_utf8_lossy(&bytes), Some(&repository.id));
+        let bytes = self.fetcher().fetch(url, &mut |_, _| {}, cancelled)?;
+        let fresh = parse_catalogue(&String::from_utf8_lossy(&bytes), Some(&source.id));
         if fresh.is_empty() {
             return Err(Error::BadDownload("the catalogue lists no Bible".into()));
         }
@@ -250,16 +177,16 @@ impl Installer {
     }
 
     /// The size of a Bible's download, when the server says (for the confirmation before installing).
-    pub fn usfm_download_size(&self, repository: &UsfmRepository, id: &str) -> Option<u64> {
-        self.fetcher().size(&repository.download_url(id))
+    pub fn usfm_download_size(&self, source: &Source, id: &str) -> Option<u64> {
+        self.fetcher().size(&source.download_url(id)?)
     }
 
-    /// Downloads a Bible a repository's catalogue offers and installs it into the library's USFM folder, with its
+    /// Downloads a Bible a source's catalogue offers and installs it into the library's USFM folder, with its
     /// record, in place of an earlier copy (`Library::install_usfm`); refused when the download holds no book of the
     /// Bible.
     pub fn install_usfm(
         &self,
-        repository: &UsfmRepository,
+        source: &Source,
         record: &UsfmRecord,
         library: &mut Library,
         progress: Progress,
@@ -269,7 +196,7 @@ impl Installer {
             .usfm_folder()
             .ok_or_else(|| Error::Io(std::io::Error::new(std::io::ErrorKind::NotFound, "no USFM folder")))?
             .to_path_buf();
-        let url = repository.download_url(&record.id);
+        let url = source.download_url(&record.id).ok_or_else(|| Error::WrongFormat(source.caption.clone()))?;
         let bytes = self.fetcher().fetch(&url, &mut |done, total| progress(done, total.unwrap_or(0)), cancelled)?;
         if cancelled() {
             return Err(Error::Fetch(FetchError::Cancelled));
@@ -277,7 +204,7 @@ impl Installer {
         let staging = folder.join(format!(".ebiblia-fetch-{}", std::process::id()));
         let _ = fs::remove_dir_all(&staging);
         fs::create_dir_all(&staging)?;
-        let result = install_zip(&bytes, &staging, record, repository, library);
+        let result = install_zip(&bytes, &staging, record, source, library);
         let _ = fs::remove_dir_all(&staging);
         result
     }
@@ -287,7 +214,7 @@ fn install_zip(
     bytes: &[u8],
     staging: &Path,
     record: &UsfmRecord,
-    repository: &UsfmRepository,
+    source: &Source,
     library: &mut Library,
 ) -> Result<UsfmBible, Error> {
     let zip = staging.join("download.zip");
@@ -295,7 +222,7 @@ fn install_zip(
     let unpacked = staging.join("unpacked");
     ebmodules::library::unzip(&zip, &unpacked).map_err(|e| Error::BadDownload(e.to_string()))?;
     let mut record = record.clone();
-    record.repository_id.get_or_insert_with(|| repository.id.clone());
+    record.repository_id.get_or_insert_with(|| source.id.clone());
     library.install_usfm(&unpacked, &record).map_err(|e| match e {
         ebmodules::UsfmError::Io(e) => Error::Io(e),
         e => Error::BadDownload(e.to_string()),
@@ -334,19 +261,5 @@ mod tests {
         );
         assert_eq!(kjv.repository_id.as_deref(), Some("ebible-usfm"));
         assert!(records[1].right_to_left && !records[1].redistributable);
-    }
-
-    #[test]
-    fn repositories() {
-        let json = br#"{"version":1,"repositories":[
-            {"id":"ebible-usfm","caption":"eBible.org","format":"usfm","homepage":"https://ebible.org/","catalogue":"https://ebible.org/Scriptures/translations.csv","download":"https://ebible.org/Scriptures/{id}_usfm.zip","details":"https://ebible.org/Scriptures/details.php?id={id}"},
-            {"id":"ebible-usfm","caption":"again","format":"usfm","catalogue":"c","download":"d"},
-            {"id":"osis","caption":"other","format":"osis","catalogue":"c","download":"d"}]}"#;
-        let list = parse_repositories(json);
-        assert_eq!(list, default_repositories());
-        assert_eq!(list[0].download_url("eng-kjv2006"), "https://ebible.org/Scriptures/eng-kjv2006_usfm.zip");
-        assert_eq!(list[0].details_url("x").unwrap(), "https://ebible.org/Scriptures/details.php?id=x");
-        assert!(parse_repositories(br#"{"version":2,"repositories":[]}"#).is_empty());
-        assert_eq!(repository(None, &list).unwrap().id, "ebible-usfm");
     }
 }

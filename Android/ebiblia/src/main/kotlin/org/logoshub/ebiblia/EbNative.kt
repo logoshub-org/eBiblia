@@ -91,24 +91,23 @@ object EbNative {
 
     // ---- Downloads
 
-    /** Opens the installer of the sources file in [folder], fetching through [fetcher] (kept until [installerClose]). */
-    @JvmStatic external fun installerOpen(folder: String, fetcher: EbFetcher?): Long
+    /** Opens the installer of the sources kept in [folder], with the app's [configuration] of them, fetching through [fetcher] (kept until [installerClose]). */
+    @JvmStatic external fun installerOpen(folder: String, configuration: String?, fetcher: EbFetcher?): Long
     @JvmStatic external fun installerClose(installer: Long)
     @JvmStatic external fun installerSources(installer: Long): ByteArray
     @JvmStatic external fun installerAddSource(installer: Long, source: String): ByteArray
     @JvmStatic external fun installerRemoveSource(installer: Long, caption: String): ByteArray
     @JvmStatic external fun installerResetSources(installer: Long): ByteArray
-    @JvmStatic external fun installerSync(installer: Long, progress: EbProgress?): ByteArray
+    @JvmStatic external fun installerRefreshSources(installer: Long, progress: EbProgress?): ByteArray
     @JvmStatic external fun installerRefresh(installer: Long, caption: String, progress: EbProgress?): ByteArray
     @JvmStatic external fun installerOffered(installer: Long, caption: String, library: Long): ByteArray
     @JvmStatic external fun installerOfferedModule(installer: Long, caption: String, name: String, library: Long): ByteArray
     @JvmStatic external fun installerOfferedConfigEntry(installer: Long, caption: String, name: String, key: String): ByteArray
     @JvmStatic external fun installerOfferedAbout(installer: Long, caption: String, name: String, current: String?): ByteArray
     @JvmStatic external fun installerInstall(installer: Long, caption: String, name: String, library: Long, progress: EbProgress?): ByteArray
-    @JvmStatic external fun usfmRepositories(json: String?): ByteArray
-    @JvmStatic external fun installerUsfmCatalogue(installer: Long, repository: String, refresh: Boolean, progress: EbProgress?): ByteArray
-    @JvmStatic external fun installerUsfmSize(installer: Long, repository: String, id: String): ByteArray
-    @JvmStatic external fun installerInstallUsfm(installer: Long, repository: String, record: String, library: Long, progress: EbProgress?): ByteArray
+    @JvmStatic external fun installerUsfmCatalogue(installer: Long, source: String, refresh: Boolean, progress: EbProgress?): ByteArray
+    @JvmStatic external fun installerUsfmSize(installer: Long, source: String, id: String): ByteArray
+    @JvmStatic external fun installerInstallUsfm(installer: Long, source: String, record: String, library: Long, progress: EbProgress?): ByteArray
 }
 
 /** The header's constants. */

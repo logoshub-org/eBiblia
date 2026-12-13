@@ -437,10 +437,12 @@ pub unsafe extern "system" fn Java_org_logoshub_ebiblia_EbNative_installerOpen(
     env: Env,
     _class: jclass,
     folder: jstring,
+    configuration: jstring,
     fetch: jobject,
 ) -> jlong {
     guarded(env, 0, || {
         let folder = required(env, folder, "folder")?;
+        let configuration = optional(env, configuration, "configuration")?;
         let host = fetcher(env, fetch);
         if !fetch.is_null() && host.is_none() {
             throw_argument(env, "the fetcher is not an EbFetcher");
@@ -448,7 +450,8 @@ pub unsafe extern "system" fn Java_org_logoshub_ebiblia_EbNative_installerOpen(
         }
         let mut installer = null_mut();
         let host_ptr = host.as_ref().map_or(null(), |h| h as *const EbFetcher);
-        let result = give(env, |out| eb_installer_open(folder.as_ptr(), host_ptr, &mut installer, out));
+        let result =
+            give(env, |out| eb_installer_open(folder.as_ptr(), ptr(&configuration), host_ptr, &mut installer, out));
         if !result.is_null() {
             (jni(env).DeleteLocalRef)(env, result);
         }
@@ -562,8 +565,8 @@ json_method!(Java_org_logoshub_ebiblia_EbNative_installerRemoveSource(installer:
     => |out| eb_installer_remove_source(installer as _, caption.as_ptr(), out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_installerResetSources(installer: handle)
     => |out| eb_installer_reset_sources(installer as _, out));
-json_method!(Java_org_logoshub_ebiblia_EbNative_installerSync(installer: handle, progress: progress)
-    => |out| eb_installer_sync(installer as _, progress.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_installerRefreshSources(installer: handle, progress: progress)
+    => |out| eb_installer_refresh_sources(installer as _, progress.as_ptr(), out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_installerRefresh(installer: handle, caption: string, progress: progress)
     => |out| eb_installer_refresh(installer as _, caption.as_ptr(), progress.as_ptr(), out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_installerOffered(installer: handle, caption: string, library: handle)
@@ -577,13 +580,12 @@ json_method!(Java_org_logoshub_ebiblia_EbNative_installerOfferedAbout(installer:
     => |out| eb_installer_offered_about(installer as _, caption.as_ptr(), name.as_ptr(), ptr(&current), out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_installerInstall(installer: handle, caption: string, name: string, library: handle, progress: progress)
     => |out| eb_installer_install(installer as _, caption.as_ptr(), name.as_ptr(), library as _, progress.as_ptr(), out));
-json_method!(Java_org_logoshub_ebiblia_EbNative_usfmRepositories(json: optional) => |out| eb_usfm_repositories(ptr(&json), out));
-json_method!(Java_org_logoshub_ebiblia_EbNative_installerUsfmCatalogue(installer: handle, repository: string, refresh: boolean, progress: progress)
-    => |out| eb_installer_usfm_catalogue(installer as _, repository.as_ptr(), refresh as i32, progress.as_ptr(), out));
-json_method!(Java_org_logoshub_ebiblia_EbNative_installerUsfmSize(installer: handle, repository: string, id: string)
-    => |out| eb_installer_usfm_size(installer as _, repository.as_ptr(), id.as_ptr(), out));
-json_method!(Java_org_logoshub_ebiblia_EbNative_installerInstallUsfm(installer: handle, repository: string, record: string, library: handle, progress: progress)
-    => |out| eb_installer_install_usfm(installer as _, repository.as_ptr(), record.as_ptr(), library as _, progress.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_installerUsfmCatalogue(installer: handle, source: string, refresh: boolean, progress: progress)
+    => |out| eb_installer_usfm_catalogue(installer as _, source.as_ptr(), refresh as i32, progress.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_installerUsfmSize(installer: handle, source: string, id: string)
+    => |out| eb_installer_usfm_size(installer as _, source.as_ptr(), id.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_installerInstallUsfm(installer: handle, source: string, record: string, library: handle, progress: progress)
+    => |out| eb_installer_install_usfm(installer as _, source.as_ptr(), record.as_ptr(), library as _, progress.as_ptr(), out));
 
 // ---- EbFetchCall's native methods: the request the fetcher was handed, while `fetch` runs
 

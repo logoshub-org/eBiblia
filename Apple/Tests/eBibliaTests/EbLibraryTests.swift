@@ -324,7 +324,29 @@ final class EbLibraryTests: XCTestCase {
 			listing += "<a href=\"\(file)\">\(file)</a>  02-Dec-2026 10:00  \(body.count)\n"
 		}
 		files["https://example.org/sword/modules/texts/kjvzip/"] = Data((listing + "</pre></body></html>").utf8)
+		files["https://example.org/master.conf"] = Data("[Repos]\n1=HTTPSPackagePreference=Found|found.example|/sword\n".utf8)
 		Served.files = files
+	}
+
+	/// An app's configuration of sources: one of each format, and a list to find more in.
+	private static let configuration = """
+		{"version": 1, "sourceLists": [{"format": "sword-master-list", "url": "https://example.org/master.conf"}],
+		 "sources": [{"id": "main", "caption": "Main", "format": "sword", "url": "https://example.org/main/"},
+		             {"id": "test", "caption": "Bibles", "format": "usfm", "catalogue": "https://example.org/Scriptures/translations.csv",
+		              "download": "https://example.org/Scriptures/{id}_usfm.zip"}]}
+		"""
+
+	func testTheLibrarysOwnSources() throws {
+		let folder = root.appendingPathComponent("own-sources").path
+		XCTAssertNil(EbInstallManager(directory: folder, configuration: "{"), "a configuration that cannot be read")
+		let installer = try XCTUnwrap(EbInstallManager(directory: folder))
+		let crosswire = try XCTUnwrap(installer.sources.first)
+		XCTAssertEqual(crosswire.format, .sword)
+		XCTAssertEqual(crosswire.indexURL?.absoluteString, "https://crosswire.org/ftpmirror/pub/sword/raw/mods.d.tar.gz")
+		let ebible = try XCTUnwrap(installer.sources.first { $0.format == .usfm })
+		XCTAssertEqual(ebible.downloadURL(id: "deu1")?.absoluteString, "https://ebible.org/Scriptures/deu1_usfm.zip")
+		XCTAssertEqual(ebible.detailsURL(id: "deu1")?.absoluteString, "https://ebible.org/Scriptures/details.php?id=deu1")
+		XCTAssertFalse(EbSource.sword(caption: "Old", url: "ftp://example.org/sword").usable)
 	}
 
 	func testDownloadsFromASource() throws {
@@ -333,16 +355,20 @@ final class EbLibraryTests: XCTestCase {
 		configuration.protocolClasses = [Served.self]
 		var statuses: [(UInt, UInt)] = []
 		let installer = try XCTUnwrap(EbInstallManager(directory: root.appendingPathComponent("installer").path,
-		                                               fetcher: URLSessionFetcher(configuration: configuration),
+		                                               configuration: Self.configuration, fetcher: URLSessionFetcher(configuration: configuration),
 		                                               status: { _, total, done in statuses.append((total, done)) }))
-		XCTAssertFalse(installer.sources.isEmpty, "the default sources")
-		let source = EbSource(caption: "Test", type: "HTTPS", host: "example.org", directory: "/sword/", uid: "test", packagePreference: false)
+		XCTAssertEqual(installer.sources.map(\.caption), ["Main", "Bibles"], "the configuration's")
+		let source = EbSource.sword(caption: "Test", url: "https://example.org/sword/")
 		XCTAssertTrue(installer.add(source))
 		XCTAssertFalse(installer.add(source))
-		XCTAssertEqual(installer.sources.first { $0.caption == "Test" }?.host, "example.org")
+		XCTAssertFalse(installer.add(.sword(caption: "Bare", url: "example.org")), "no scheme")
+		XCTAssertEqual(installer.sources.last, EbSource.sword(id: "Test", caption: "Test", url: "https://example.org/sword/"))
+		XCTAssertEqual(installer.refreshSources(), EbInstallManager.refused)
 
 		XCTAssertEqual(installer.refresh(sourceCaption: "Test"), EbInstallManager.refused, "nothing fetched before the disclaimer")
 		installer.confirmDisclaimer()
+		XCTAssertEqual(installer.refreshSources(), 0)
+		XCTAssertEqual(installer.sources.map(\.caption), ["Main", "Bibles", "Test", "Found"])
 		XCTAssertEqual(installer.refresh(sourceCaption: "Test"), 0)
 		XCTAssertEqual(statuses.last.map { $0.0 == $0.1 }, true)
 
@@ -378,15 +404,10 @@ final class EbLibraryTests: XCTestCase {
 		XCTAssertFalse(installer.remove(caption: "Test"))
 		XCTAssertEqual(installer.refresh(sourceCaption: "Missing"), -10, "SWORD's code for a source it does not have")
 
-		// the USFM Bibles a repository lists, by language in the reader's order
-		let ebible = try XCTUnwrap(EbInstallManager.usfmRepositories().first)
-		XCTAssertEqual(ebible.downloadURL(id: "deu1")?.absoluteString, "https://ebible.org/Scriptures/deu1_usfm.zip")
-		XCTAssertEqual(ebible.detailsURL(id: "deu1")?.absoluteString, "https://ebible.org/Scriptures/details.php?id=deu1")
-		let repository = EbUsfmRepository(id: "test", caption: "Test", format: "usfm", homepage: nil,
-		                                  catalogue: "https://example.org/Scriptures/translations.csv",
-		                                  download: "https://example.org/Scriptures/{id}_usfm.zip", details: nil)
-		XCTAssertNil(repository.detailsURL(id: "deu1"))
-		let languages = try installer.usfmCatalogue(repository: repository, locale: Locale(identifier: "de"))
+		// the USFM Bibles a source lists, by language in the reader's order
+		let bibles = try XCTUnwrap(installer.sources.first { $0.format == .usfm })
+		XCTAssertNil(bibles.detailsURL(id: "deu1"))
+		let languages = try installer.usfmCatalogue(source: bibles, locale: Locale(identifier: "de"))
 		XCTAssertEqual(languages.map(\.code), ["grc", "de", "xyzzy"])
 		XCTAssertEqual(languages.map(\.name), ["Altgriechisch", "Deutsch", "Xyzzyish"])
 		XCTAssertEqual(languages.map(\.ownName), ["Ἑλληνικά", "Deutsch", "Xyz"])
@@ -395,7 +416,7 @@ final class EbLibraryTests: XCTestCase {
 		XCTAssertEqual([record.languageCode, record.updateDate, record.repositoryID], ["grc", "2026-12-02", "test"])
 		XCTAssertEqual(record.oldTestamentBooks, 39)
 		XCTAssertTrue(languages[2].works[0].rightToLeft)
-		XCTAssertThrowsError(try installer.installUsfm(repository: repository, record: record, into: library), "its download is not there") {
+		XCTAssertThrowsError(try installer.installUsfm(source: bibles, record: record, into: library), "its download is not there") {
 			XCTAssertEqual(($0 as? EbError)?.httpStatus, 404)
 		}
 	}

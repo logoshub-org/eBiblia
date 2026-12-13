@@ -40,7 +40,7 @@ Drawing is not eBiblia's job. It hands each chapter to ScriptureViewer already p
 | `ebversification` | nothing | Versification tables, book names per locale, reading references, the chapters a reference names, stepping from chapter to chapter; USFM's books, and the system a USFM Bible is nearest to |
 | `ebmodules` | nothing | The conf parser, the module list and facts, language codes and names, the About page, install and remove, USFM Bibles on disk, cipher keys in confs |
 | `ebsword` | ebmodules, ebversification | Reading module data: decompressing, deciphering, preparing entries, dictionary lookup |
-| `ebfetch` | ebmodules | Repository sources (`InstallMgr.conf`), refreshing, comparing versions, installing; eBible.org's catalogue and downloads; the download lists by kind and language; the `Fetch` trait |
+| `ebfetch` | ebmodules | The sources of SWORD modules and USFM Bibles (a JSON configuration, `sources.json`), finding more in its lists, refreshing, comparing versions, installing; USFM catalogues and downloads; the download lists by kind and language; the `Fetch` trait |
 | `ebtext` | ebversification | The parsers (OSIS, GBF, ThML, TEI, plain, USFM) → `ParsedText`; presenting it (`present`); encoding it (§5); the search's words and Strong's numbers; a USFM Bible's files kept compact (books gzipped, a summary) |
 | `ebsearch` | ebtext | Word analysis, the Tantivy schema, building, reading what was typed, searching, marking, suggestions |
 | `ebiblia` | all of them | The C ABI, handles, threads, results, the index layout and stamps, the bridge to the app's HTTP, the JNI glue |
@@ -116,7 +116,9 @@ process or the installer can change the folder safely.
 ### Installing from a repository
 
 ```
-eb_installer_open(dir, fetcher)     sources from InstallMgr.conf (or the five defaults)
+eb_installer_open(dir, config, fetcher)
+                                    sources from dir's sources.json, or at first the configuration's (the app's JSON, or ebfetch's)
+eb_installer_refresh_sources()      the configuration's lists (CrossWire's master list) → sources not there yet, added
 eb_installer_refresh(source)        mods.d.tar.gz → the confs, kept under dir, a folder per source
 eb_installer_offered(source, lib)   by kind and language, each module against the installed one: new, updated, older, same
 eb_installer_install(module, ...)   refused before fetching if ebsword can't read it
@@ -126,7 +128,7 @@ eb_installer_install(module, ...)   refused before fetching if ebsword can't rea
 
 Each URL goes through the app's fetcher. Its `fetch` runs on the calling thread, passes the body back through
 `eb_fetch_append` (all at once or as it arrives), reports progress with `eb_fetch_progress` and checks
-`eb_fetch_cancelled`. eBible.org (`eb_usfm_*`, `eb_installer_usfm_*`) works the same way: a CSV catalogue, then a zip
+`eb_fetch_cancelled`. A source of USFM Bibles (`eb_installer_usfm_*`) works the same way: a CSV catalogue, then a zip
 unpacked into the USFM folder with an `ebible.json` record. The first time `ebiblia` opens the Bible it keeps it compact
 (§4): each book gzipped, with a summary that opens it without reading its books.
 
@@ -161,9 +163,9 @@ stored, to keep it small on a phone.
 | A USFM Bible kept compact | `<usfm>/<id>/`: each book gzipped (`*.usfm.gz`) and `ebiblia-books.txt` | `ebiblia`, when it first opens the Bible (`usfm::Bible::compact`); its index is rebuilt once after, as its files changed |
 | A USFM Bible's index | `<usfm>/<id>/ebiblia-index/<id>/` and its stamp | `ebiblia` |
 | Indexes in a folder the app names | `<index>/sword/<name>/`, `<index>/usfm/<name>/` | `ebiblia` |
-| Repository sources | `<installer dir>/InstallMgr.conf` (SWORD's format) | ebfetch |
-| A source's offered confs | `<installer dir>/<source uid>/mods.d/` | ebfetch |
-| eBible.org's catalogue | beside the sources file | ebfetch |
+| The sources | `<installer dir>/sources.json` (an older version's `InstallMgr.conf` is read once, when it is not there) | ebfetch |
+| A source's offered confs | `<installer dir>/<source id>/mods.d/` | ebfetch |
+| A USFM source's catalogue | `<installer dir>/catalogue-<source id>.csv` | ebfetch |
 
 A cipher key is kept in the module's conf (`CipherKey=`), as SWORD keeps it. Deciphered text is never written.
 
@@ -318,7 +320,10 @@ The commands are in `CLAUDE.md`. CI runs `cargo test`, `fmt` and `clippy` on Lin
 **Change how confs or the module list are read:** `ebmodules` (`src/conf.rs`, `src/library.rs`, `src/module.rs`) and
 `SWORD-FORMAT.md` §1–2; run `parity_library.sh` and `tools/parity_swordkit.sh`.
 
-**Add a download source:** a module in `ebfetch` beside `src/usfm.rs`, reaching the network only through `Fetch` and
+**Add a download source** of a format the library reads: an entry in `crates/ebfetch/sources.json`, or in the app's own
+configuration; no code.
+
+**Add a format of source:** a variant of `Offers` in `ebfetch`'s `src/sources.rs` and a module beside `src/usfm.rs`, reaching the network only through `Fetch` and
 installing through `ebmodules`; offline tests serving it from a folder (`FolderFetch`) and a case in `tests/network.rs`;
 then a C call (below).
 

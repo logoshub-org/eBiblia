@@ -1072,12 +1072,22 @@ fn web(root: &Path) -> Web {
     zip.finish().unwrap();
     files.insert("https://example.org/sword/packages/KJVZip.zip".to_string(), fs::read(&package).unwrap());
 
+    let master = "[Repos]\n1=HTTPSPackagePreference=Found|found.example|/sword\n";
+    files.insert("https://example.org/master.conf".to_string(), master.as_bytes().to_vec());
     files.insert("https://example.org/Scriptures/translations.csv".to_string(), CATALOGUE.as_bytes().to_vec());
     let bible = root.join("eng-sample_usfm.zip");
     zip_folder(&usfm_sample(), &bible);
     files.insert("https://example.org/Scriptures/eng-sample_usfm.zip".to_string(), fs::read(&bible).unwrap());
     Web { files, asked: Mutex::new(Vec::new()), released: AtomicBool::new(false) }
 }
+
+/// The app's configuration: a source of each format, and a list to find more in.
+const CONFIGURATION: &str = r#"{"version": 1,
+    "sourceLists": [{"format": "sword-master-list", "url": "https://example.org/master.conf"}],
+    "sources": [
+        {"id": "main", "caption": "Main", "format": "sword", "url": "https://example.org/main/"},
+        {"id": "test", "caption": "Bibles", "format": "usfm", "catalogue": "https://example.org/Scriptures/translations.csv",
+         "download": "https://example.org/Scriptures/{id}_usfm.zip"}]}"#;
 
 fn installer(folder: &Path, web: &Web) -> *mut EbInstaller {
     let fetcher = EbFetcher {
@@ -1087,7 +1097,9 @@ fn installer(folder: &Path, web: &Web) -> *mut EbInstaller {
         release: Some(web_release),
     };
     let mut handle = null_mut();
-    ok(|out| unsafe { eb_installer_open(c(&folder.to_string_lossy()).as_ptr(), &fetcher, &mut handle, out) });
+    ok(|out| unsafe {
+        eb_installer_open(c(&folder.to_string_lossy()).as_ptr(), c(CONFIGURATION).as_ptr(), &fetcher, &mut handle, out)
+    });
     handle
 }
 
@@ -1100,10 +1112,15 @@ fn sources_refreshed_offered_and_installed_through_the_hosts_fetch() {
     let inst = installer(&root.join("installer"), &web);
 
     let sources = ok(|out| unsafe { eb_installer_sources(inst, out) });
-    let defaults = ebfetch::default_sources();
-    assert_eq!(sources.as_array().unwrap().len(), defaults.len());
-    assert_eq!(sources[0]["caption"], defaults[0].caption.as_str());
-    let test = c(r#"{"caption": "Test", "protocol": "HTTPS", "host": "example.org", "directory": "/sword/"}"#);
+    let main =
+        json!({"id": "main", "caption": "Main", "format": "sword", "url": "https://example.org/main/", "usable": true});
+    assert_eq!((sources.as_array().unwrap().len(), &sources[0]), (2, &main));
+    assert_eq!(ok(|out| unsafe { eb_installer_refresh_sources(inst, null(), out) }), json!(["Found"]));
+    assert_eq!(ok(|out| unsafe { eb_installer_refresh_sources(inst, null(), out) }), json!([]));
+    let bare = c(r#"{"caption": "Bare", "format": "sword", "url": "example.org"}"#);
+    fails(EB_ERR_ARGUMENT, |out| unsafe { eb_installer_add_source(inst, bare.as_ptr(), out) });
+    fails(EB_ERR_UNSUPPORTED, |out| unsafe { eb_installer_refresh(inst, c("Bibles").as_ptr(), null(), out) });
+    let test = c(r#"{"caption": "Test", "format": "sword", "url": "https://example.org/sword/"}"#);
     assert_eq!(ok(|out| unsafe { eb_installer_add_source(inst, test.as_ptr(), out) }), true);
     assert_eq!(ok(|out| unsafe { eb_installer_add_source(inst, test.as_ptr(), out) }), false);
     let caption = c("Test");
@@ -1159,17 +1176,17 @@ fn sources_refreshed_offered_and_installed_through_the_hosts_fetch() {
     });
 
     // the failures
-    let missing = c(r#"{"caption": "Missing", "protocol": "HTTPS", "host": "example.org", "directory": "/none/"}"#);
+    let missing = c(r#"{"caption": "Missing", "format": "sword", "url": "https://example.org/none/"}"#);
     ok(|out| unsafe { eb_installer_add_source(inst, missing.as_ptr(), out) });
     let status = fails(EB_ERR_FETCH, |out| unsafe { eb_installer_refresh(inst, c("Missing").as_ptr(), null(), out) });
     assert_eq!((status["httpStatus"].clone(), status["swordCode"].clone()), (json!(404), json!(-5)));
-    let offline = c(r#"{"caption": "Offline", "protocol": "HTTPS", "host": "offline.example.org", "directory": "/"}"#);
+    let offline = c(r#"{"caption": "Offline", "format": "sword", "url": "https://offline.example.org/"}"#);
     ok(|out| unsafe { eb_installer_add_source(inst, offline.as_ptr(), out) });
     let failed = fails(EB_ERR_FETCH, |out| unsafe { eb_installer_refresh(inst, c("Offline").as_ptr(), null(), out) });
     assert_eq!((failed["message"].as_str(), failed["swordCode"].as_i64()), (Some("no network"), Some(-10)));
     let cancel = EbProgress { context: null_mut(), report: None, cancelled: Some(always_cancelled) };
     fails(EB_ERR_CANCELLED, |out| unsafe { eb_installer_refresh(inst, caption.as_ptr(), &cancel, out) });
-    let ftp = c(r#"{"caption": "Old", "protocol": "FTP", "host": "ftp.example.org", "directory": "/"}"#);
+    let ftp = c(r#"{"caption": "Old", "format": "sword", "url": "ftp://ftp.example.org/"}"#);
     ok(|out| unsafe { eb_installer_add_source(inst, ftp.as_ptr(), out) });
     let sources = ok(|out| unsafe { eb_installer_sources(inst, out) });
     assert_eq!(sources.as_array().unwrap().iter().find(|s| s["caption"] == "Old").unwrap()["usable"], false);
@@ -1178,7 +1195,7 @@ fn sources_refreshed_offered_and_installed_through_the_hosts_fetch() {
     assert_eq!(ok(|out| unsafe { eb_installer_remove_source(inst, c("Old").as_ptr(), out) }), false);
 
     ok(|out| unsafe { eb_installer_reset_sources(inst, out) });
-    assert_eq!(ok(|out| unsafe { eb_installer_sources(inst, out) }).as_array().unwrap().len(), defaults.len());
+    assert_eq!(ok(|out| unsafe { eb_installer_sources(inst, out) }).as_array().unwrap().len(), 2);
 
     assert!(!web.released.load(Ordering::SeqCst));
     unsafe { eb_installer_close(inst) };
@@ -1193,28 +1210,21 @@ fn usfm_catalogue_and_bible_through_the_hosts_fetch() {
     let web = web(&root);
     let inst = installer(&root.join("installer"), &web);
 
-    let defaults = ok(|out| unsafe { eb_usfm_repositories(null(), out) });
-    assert_eq!(defaults[0]["id"], "ebible-usfm");
-    let mine = json!({ "version": 1, "repositories": [{
-        "id": "test", "caption": "Test", "format": "usfm",
-        "catalogue": "https://example.org/Scriptures/translations.csv",
-        "download": "https://example.org/Scriptures/{id}_usfm.zip" }] });
-    let repositories = ok(|out| unsafe { eb_usfm_repositories(c(&mine.to_string()).as_ptr(), out) });
-    let repository = c(&repositories[0].to_string());
+    let sources = ok(|out| unsafe { eb_installer_sources(inst, out) });
+    let source = c(&sources[1].to_string());
 
-    let catalogue = ok(|out| unsafe { eb_installer_usfm_catalogue(inst, repository.as_ptr(), 0, null(), out) });
+    let catalogue = ok(|out| unsafe { eb_installer_usfm_catalogue(inst, source.as_ptr(), 0, null(), out) });
     assert_eq!(catalogue.as_array().unwrap().len(), 1);
     let language = [&catalogue[0]["code"], &catalogue[0]["name"], &catalogue[0]["ownName"]];
     assert_eq!(language, ["en", "English", "English"]);
     let offered = &catalogue[0]["bibles"][0];
     assert_eq!(offered["id"], "eng-sample");
-    let size = ok(|out| unsafe { eb_installer_usfm_size(inst, repository.as_ptr(), c("eng-sample").as_ptr(), out) });
+    let size = ok(|out| unsafe { eb_installer_usfm_size(inst, source.as_ptr(), c("eng-sample").as_ptr(), out) });
     assert_eq!(size, web.files["https://example.org/Scriptures/eng-sample_usfm.zip"].len());
 
     let record = c(&offered.to_string());
-    let bible = ok(|out| unsafe {
-        eb_installer_install_usfm(inst, repository.as_ptr(), record.as_ptr(), lib.handle, null(), out)
-    });
+    let bible =
+        ok(|out| unsafe { eb_installer_install_usfm(inst, source.as_ptr(), record.as_ptr(), lib.handle, null(), out) });
     assert_eq!((bible["name"].as_str(), bible["title"].as_str()), (Some("eng-sample"), Some("Sample Bible")));
     assert_eq!(bible["record"]["repositoryID"], "test");
     let bibles = ok(|out| unsafe { eb_library_usfm_bibles(lib.handle, out) });
@@ -1226,10 +1236,27 @@ fn usfm_catalogue_and_bible_through_the_hosts_fetch() {
         "deuterocanonBooks": 0, "rightToLeft": false })
     .to_string());
     let missing = fails(EB_ERR_FETCH, |out| unsafe {
-        eb_installer_install_usfm(inst, repository.as_ptr(), none.as_ptr(), lib.handle, null(), out)
+        eb_installer_install_usfm(inst, source.as_ptr(), none.as_ptr(), lib.handle, null(), out)
     });
     assert_eq!(missing["httpStatus"], 404);
     unsafe { eb_installer_close(inst) };
+}
+
+#[test]
+fn an_installer_without_a_configuration_has_the_librarys_own() {
+    let root = temp("installer-defaults");
+    let folder = c(&root.to_string_lossy());
+    let mut handle = null_mut();
+    for bad in ["{", r#"{"version": 99, "sources": []}"#] {
+        fails(EB_ERR_ARGUMENT, |out| unsafe {
+            eb_installer_open(folder.as_ptr(), c(bad).as_ptr(), null(), &mut handle, out)
+        });
+        assert!(handle.is_null());
+    }
+    ok(|out| unsafe { eb_installer_open(folder.as_ptr(), null(), null(), &mut handle, out) });
+    let sources = ok(|out| unsafe { eb_installer_sources(handle, out) });
+    assert_eq!(sources.as_array().unwrap().len(), ebfetch::Configuration::default().sources.len());
+    unsafe { eb_installer_close(handle) };
 }
 
 #[test]

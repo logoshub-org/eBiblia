@@ -444,31 +444,40 @@ void eb_fetch_fail(eb_fetch_call *call, const char *message);
 
 typedef struct eb_installer eb_installer;
 
-/// Opens the installer of the sources file in `folder` (InstallMgr.conf, written with the default sources when there
-/// is none; each source's list of modules kept beside it), fetching through `fetcher` (copied; or null: nothing can
-/// be fetched). Fills `installer`; null.
-int32_t eb_installer_open(const char *folder, const eb_fetcher *fetcher, eb_installer **installer, eb_buffer *out);
+/// Opens the installer of the sources kept in `folder` (sources.json; each source's list of modules beside it),
+/// fetching through `fetcher` (copied; or null: nothing can be fetched). `configuration` is the app's JSON (or null:
+/// the library's own), {"version": 1, "sourceLists": [{"caption", "format" ("sword-master-list": CrossWire's
+/// masterRepoList.conf; "sources": a file of this form), "url"}], "sources": [source]}: the sources when none are kept
+/// yet, and the lists eb_installer_refresh_sources looks in for more. One that cannot be read is refused
+/// (EB_ERR_ARGUMENT); a source or list in it of an unknown format, or without what it needs, is left out. Fills
+/// `installer`; null.
+int32_t eb_installer_open(const char *folder, const char *configuration, const eb_fetcher *fetcher,
+		eb_installer **installer, eb_buffer *out);
 
 /// Closes an installer (its fetcher's `release` is called); the handle must not be used again.
 void eb_installer_close(eb_installer *installer);
 
-/// The sources, in the file's order: [{"caption", "protocol" ("HTTPS", "HTTP", "FTP"), "host", "directory", "uid",
-/// "packagePreference", "usable" (not FTP)}].
+/// The sources, in the file's order: [source], a source being {"id", "caption", "format", "usable" (not FTP)} and, when
+/// "format" is "sword" (a repository of SWORD modules), "url" (its folder, holding mods.d.tar.gz); when it is "usfm" (USFM
+/// Bibles), "catalogue" (CSV, as eBible.org's), "download" (with "{id}" for a Bible's id) and, if it has them,
+/// "homepage" and "details" (a Bible's page, with "{id}").
 int32_t eb_installer_sources(const eb_installer *installer, eb_buffer *out);
 
-/// Adds a source, a JSON object as eb_installer_sources lists them ("uid", "packagePreference" and "usable" may be
-/// left out): true, or false when there is one of that caption.
+/// Adds a source of either format ("id" and "usable" may be left out): true, or false when there is one of that
+/// caption. One without what its format needs is refused (EB_ERR_ARGUMENT).
 int32_t eb_installer_add_source(const eb_installer *installer, const char *source, eb_buffer *out);
 
 /// Removes the source of that caption and its list of modules: true, or false when there is none.
 int32_t eb_installer_remove_source(const eb_installer *installer, const char *caption, eb_buffer *out);
 
-/// Writes the default sources in place of the file's. null.
+/// Writes the configuration's sources in place of those kept. null.
 int32_t eb_installer_reset_sources(const eb_installer *installer, eb_buffer *out);
 
-/// Fetches CrossWire's master list of repositories and adds those not yet sources, over HTTPS where offered (those
-/// offered only by FTP are left out): [caption] of those added.
-int32_t eb_installer_sync(const eb_installer *installer, const eb_progress *progress, eb_buffer *out);
+/// Brings in new sources: the configuration's, and those its lists name (fetched now; one offered only by FTP is left
+/// out), each added when it is not there yet (by id, caption or place); one the configuration has under the same id
+/// takes its address. [caption] of those added. When a list cannot be had this fails with that list's error, the others'
+/// sources being added all the same.
+int32_t eb_installer_refresh_sources(const eb_installer *installer, const eb_progress *progress, eb_buffer *out);
 
 /// Fetches a source's list of modules (mods.d.tar.gz) in place of the one kept; progress in bytes. null.
 int32_t eb_installer_refresh(const eb_installer *installer, const char *caption, const eb_progress *progress,
@@ -501,24 +510,20 @@ int32_t eb_installer_offered_about(const eb_installer *installer, const char *ca
 int32_t eb_installer_install(const eb_installer *installer, const char *caption, const char *name,
 		const eb_library *library, const eb_progress *progress, eb_buffer *out);
 
-/// The repositories of USFM Bibles in the apps' Repositories.json (its text), or with null the apps' own list
-/// (eBible.org): [{"id", "caption", "format", "homepage", "catalogue", "download", "details"}].
-int32_t eb_usfm_repositories(const char *repositories_json, eb_buffer *out);
-
-/// A repository's catalogue (`repository`, one of eb_usfm_repositories' objects): the copy kept from the last
+/// The catalogue of a source of USFM Bibles (`source`, one of eb_installer_sources'): the copy kept from the last
 /// download, or a fresh one when there is none or `refresh` is not zero. [{"code", "name" (in English), "ownName" (or
 /// null), "bibles": [record]}]: the languages by their English names, each one's Bibles by title.
-int32_t eb_installer_usfm_catalogue(const eb_installer *installer, const char *repository, int32_t refresh,
+int32_t eb_installer_usfm_catalogue(const eb_installer *installer, const char *source, int32_t refresh,
 		const eb_progress *progress, eb_buffer *out);
 
 /// The size in bytes of a Bible's download, when the server says (the fetcher's `size`): a number or null.
-int32_t eb_installer_usfm_size(const eb_installer *installer, const char *repository, const char *id,
+int32_t eb_installer_usfm_size(const eb_installer *installer, const char *source, const char *id,
 		eb_buffer *out);
 
-/// Downloads a Bible a repository offers (`record`, one of its catalogue's) and installs it into the library's USFM
+/// Downloads a Bible a source offers (`record`, one of its catalogue's) and installs it into the library's USFM
 /// folder in place of an earlier copy; refused (EB_ERR_UNSUPPORTED) when the download holds no book of the Bible.
 /// Progress in bytes. bible.
-int32_t eb_installer_install_usfm(const eb_installer *installer, const char *repository, const char *record,
+int32_t eb_installer_install_usfm(const eb_installer *installer, const char *source, const char *record,
 		const eb_library *library, const eb_progress *progress, eb_buffer *out);
 
 #ifdef __cplusplus
