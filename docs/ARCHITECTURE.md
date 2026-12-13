@@ -390,9 +390,21 @@ must agree: `SearchIndex::query` and `marks::find`.
 **Add a dependency:** permissive (MIT, BSD, Zlib, Apache-2.0), preferably pure Rust; record it in the crate's
 `THIRD_PARTY_LICENSES.md`.
 
-**Release:** set the `ebiblia` crate's version in `crates/ebiblia/Cargo.toml` (the only place it is set), commit and
-push; run `release.yml`, which reads it from there. It builds with `tools/build_apple.sh` and `tools/build_android.sh` (the `ship` profile, fat LTO), publishes the
-XCFramework and the Android Maven zip on GitHub, and writes the URL and checksum into `Package.swift`.
+**Release:** set the `ebiblia` crate's version in `crates/ebiblia/Cargo.toml` (the only place it is set; CLAUDE.md's Status
+repeats it), commit and push; run `release.yml`, which reads it from there. It builds with `tools/build_apple.sh` and
+`tools/build_android.sh` (the `ship` profile, fat LTO), publishes the XCFramework and the Android Maven zip on GitHub, and
+commits the URL and checksum in `Package.swift`, tagged with the version. For version X.Y.Z:
+
+```
+# the version in crates/ebiblia/Cargo.toml and CLAUDE.md's Status, then:
+cargo test --release                          # updates Cargo.lock
+cargo fmt --check && cargo clippy --all-targets -- -D warnings
+tools/test_bindings.sh
+git add crates/ebiblia/Cargo.toml Cargo.lock CLAUDE.md && git commit -m "Version X.Y.Z" && git push
+gh workflow run release.yml                   # or Actions → Release → Run workflow; refuses a version already released
+gh run watch
+git pull                                      # the workflow's commit of Package.swift and BUILD-INFO.json
+```
 
 ## 10. Known limits
 
