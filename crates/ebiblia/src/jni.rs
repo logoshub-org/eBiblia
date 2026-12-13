@@ -468,6 +468,35 @@ pub unsafe extern "system" fn Java_org_logoshub_ebiblia_EbNative_installerClose(
     eb_installer_close(installer as *mut EbInstaller);
 }
 
+/// Opens the bookmarks in a file: their handle; throws on failure.
+#[no_mangle]
+pub unsafe extern "system" fn Java_org_logoshub_ebiblia_EbNative_bookmarksOpen(
+    env: Env,
+    _class: jclass,
+    file: jstring,
+    marks_folder_name: jstring,
+) -> jlong {
+    guarded(env, 0, || {
+        let file = required(env, file, "file")?;
+        let name = required(env, marks_folder_name, "name")?;
+        let mut bookmarks = null_mut();
+        let result = give(env, |out| eb_bookmarks_open(file.as_ptr(), name.as_ptr(), &mut bookmarks, out));
+        if !result.is_null() {
+            (jni(env).DeleteLocalRef)(env, result);
+        }
+        Ok(bookmarks as jlong)
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "system" fn Java_org_logoshub_ebiblia_EbNative_bookmarksClose(
+    _env: Env,
+    _class: jclass,
+    bookmarks: jlong,
+) {
+    eb_bookmarks_close(bookmarks as *mut EbBookmarks);
+}
+
 json_method!(Java_org_logoshub_ebiblia_EbNative_libraryReload(library: handle) => |out| eb_library_reload(library as _, out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_libraryModules(library: handle) => |out| eb_library_modules(library as _, out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_libraryModule(library: handle, name: string)
@@ -586,6 +615,23 @@ json_method!(Java_org_logoshub_ebiblia_EbNative_installerUsfmSize(installer: han
     => |out| eb_installer_usfm_size(installer as _, source.as_ptr(), id.as_ptr(), out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_installerInstallUsfm(installer: handle, source: string, record: string, library: handle, progress: progress)
     => |out| eb_installer_install_usfm(installer as _, source.as_ptr(), record.as_ptr(), library as _, progress.as_ptr(), out));
+
+json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksReadOnly(bookmarks: handle) => |out| eb_bookmarks_read_only(bookmarks as _, out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksItems(bookmarks: handle) => |out| eb_bookmarks_items(bookmarks as _, out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksItem(bookmarks: handle, id: string) => |out| eb_bookmarks_item(bookmarks as _, id.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksChildren(bookmarks: handle, folder: optional)
+    => |out| eb_bookmarks_children(bookmarks as _, ptr(&folder), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksPath(bookmarks: handle, folder: optional) => |out| eb_bookmarks_path(bookmarks as _, ptr(&folder), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksMarks(bookmarks: handle, book: string, chapter: int)
+    => |out| eb_bookmarks_marks(bookmarks as _, book.as_ptr(), chapter, out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksAdd(bookmarks: handle, item: string) => |out| eb_bookmarks_add(bookmarks as _, item.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksEdit(bookmarks: handle, id: string, changes: string)
+    => |out| eb_bookmarks_edit(bookmarks as _, id.as_ptr(), changes.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksOpened(bookmarks: handle, id: string) => |out| eb_bookmarks_opened(bookmarks as _, id.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksRemove(bookmarks: handle, id: string) => |out| eb_bookmarks_remove(bookmarks as _, id.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksMove(bookmarks: handle, folder: optional, from: int, to: int)
+    => |out| eb_bookmarks_move(bookmarks as _, ptr(&folder), from, to, out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksReplace(bookmarks: handle, items: string) => |out| eb_bookmarks_replace(bookmarks as _, items.as_ptr(), out));
 
 // ---- EbFetchCall's native methods: the request the fetcher was handed, while `fetch` runs
 

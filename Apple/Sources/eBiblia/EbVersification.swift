@@ -20,6 +20,17 @@ public struct EbVersificationBook: Equatable {
 	public var englishName: String
 
 	public var chapters: Int { versesPerChapter.count }
+
+	/// `abbreviation` and `englishName` are the OSIS id and the name unless given.
+	public init(name: String, osis: String, versesPerChapter: [Int], newTestament: Bool, abbreviation: String? = nil,
+	            englishName: String? = nil) {
+		self.name = name
+		self.osis = osis
+		self.versesPerChapter = versesPerChapter
+		self.newTestament = newTestament
+		self.abbreviation = abbreviation ?? osis
+		self.englishName = englishName ?? name
+	}
 }
 
 /// A verse a reference names.

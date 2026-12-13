@@ -108,6 +108,24 @@ object EbNative {
     @JvmStatic external fun installerUsfmCatalogue(installer: Long, source: String, refresh: Boolean, progress: EbProgress?): ByteArray
     @JvmStatic external fun installerUsfmSize(installer: Long, source: String, id: String): ByteArray
     @JvmStatic external fun installerInstallUsfm(installer: Long, source: String, record: String, library: Long, progress: EbProgress?): ByteArray
+
+    // ---- Bookmarks
+
+    /** Opens the bookmarks in [file], the Marks folder named [marksFolderName] when it is made. */
+    @JvmStatic external fun bookmarksOpen(file: String, marksFolderName: String): Long
+    @JvmStatic external fun bookmarksClose(bookmarks: Long)
+    @JvmStatic external fun bookmarksReadOnly(bookmarks: Long): ByteArray
+    @JvmStatic external fun bookmarksItems(bookmarks: Long): ByteArray
+    @JvmStatic external fun bookmarksItem(bookmarks: Long, id: String): ByteArray
+    @JvmStatic external fun bookmarksChildren(bookmarks: Long, folder: String?): ByteArray
+    @JvmStatic external fun bookmarksPath(bookmarks: Long, folder: String?): ByteArray
+    @JvmStatic external fun bookmarksMarks(bookmarks: Long, book: String, chapter: Int): ByteArray
+    @JvmStatic external fun bookmarksAdd(bookmarks: Long, item: String): ByteArray
+    @JvmStatic external fun bookmarksEdit(bookmarks: Long, id: String, changes: String): ByteArray
+    @JvmStatic external fun bookmarksOpened(bookmarks: Long, id: String): ByteArray
+    @JvmStatic external fun bookmarksRemove(bookmarks: Long, id: String): ByteArray
+    @JvmStatic external fun bookmarksMove(bookmarks: Long, folder: String?, from: Int, to: Int): ByteArray
+    @JvmStatic external fun bookmarksReplace(bookmarks: Long, items: String): ByteArray
 }
 
 /** The header's constants. */

@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Logos Hub Ltd
 //
 // eBiblia's C interface (the `ebiblia` crate): the installed SWORD modules and USFM Bibles, reading them, versifications
-// and references, downloads through the app's own HTTP, and the search, without SWORD or CLucene. The Swift and Kotlin
-// APIs are built on this; the apps call those.
+// and references, downloads through the app's own HTTP, the search, and the reader's bookmarks, without SWORD or CLucene.
+// The Swift and Kotlin APIs are built on this; the apps call those.
 //
 // Conventions:
 // - Strings are UTF-8 and end with a zero byte. A string argument marked "or null" may be null.
@@ -14,7 +14,7 @@
 //   whatever the status. A result is JSON (UTF-8, no zero byte at the end; keys camelCase; a missing value null), but
 //   for the bulky calls (eb_library_chapter, eb_library_keys, eb_library_verse_texts, eb_library_search,
 //   eb_library_search_marks), whose result is an eb_table: numbers and text laid out flat, read in place without parsing.
-// - Handles (eb_library, eb_installer) may be used from any thread, by several at once. Long calls (installing,
+// - Handles (eb_library, eb_installer, eb_bookmarks) may be used from any thread, by several at once. Long calls (installing,
 //   building an index, refreshing a source) run on the calling thread, so call them off the main thread; they do not
 //   hold the library up, so reading goes on meanwhile. A handle must not be closed while a call on it runs.
 // - Every call catches a panic inside the library and reports it as EB_ERR_PANIC; nothing unwinds into the caller.
@@ -525,6 +525,72 @@ int32_t eb_installer_usfm_size(const eb_installer *installer, const char *source
 /// Progress in bytes. bible.
 int32_t eb_installer_install_usfm(const eb_installer *installer, const char *source, const char *record,
 		const eb_library *library, const eb_progress *progress, eb_buffer *out);
+
+/* ---- Bookmarks ------------------------------------------------------------------------------------------------------ */
+/* A reader's bookmarks and the folders they are in, kept in one JSON file. Every change is written before it counts: one that
+ * cannot be (EB_ERR_IO) leaves the bookmarks and the file as they were. No handle of the library is needed: a place is a
+ * book's OSIS id, a chapter and verses, as the app gives them.
+ *
+ *   item:      {"id" (the app's: a UUID), "type" ("folder", "bookmark"), "name", "parent" (its folder's id; null at the top),
+ *              "colour" (a folder's highlight colour, "#RRGGBB", or null), "reference" (a bookmark's: {"book", "chapter",
+ *              "firstVerse", "lastVerse"}), "added", "accessed" (seconds since 1970)}
+ *   outcome:   {"item": item, "refused": null}, or {"item": null, "refused": "duplicate" (another item in the folder has
+ *              the name) or "invalid" (a folder's name holds ":::")}: nothing was changed
+ *
+ * The Marks folder, whose id is "marks", is always there, and cannot be removed. Bookmarks found at the top when the file is
+ * opened go into it. */
+
+typedef struct eb_bookmarks eb_bookmarks;
+
+/// Opens the bookmarks in `file`, and makes the Marks folder when it is not there, named `marks_folder_name`: first, and
+/// yellow. No file: they start with that folder. One that is not bookmarks is kept
+/// beside its place (<name>-unreadable.json) and they start again. One that is there but cannot be read now is a failure
+/// (EB_ERR_IO), and is left as it is. A newer version's file is neither read nor changed
+/// (eb_bookmarks_read_only). Fills `bookmarks`; null.
+int32_t eb_bookmarks_open(const char *file, const char *marks_folder_name, eb_bookmarks **bookmarks, eb_buffer *out);
+
+/// Closes the bookmarks; the handle must not be used again.
+void eb_bookmarks_close(eb_bookmarks *bookmarks);
+
+/// Whether the file is a newer version's: there are no items, and a change fails (EB_ERR_UNSUPPORTED). true or false.
+int32_t eb_bookmarks_read_only(const eb_bookmarks *bookmarks, eb_buffer *out);
+
+/// Every item, in the file's order, in which a folder's children keep theirs: [item].
+int32_t eb_bookmarks_items(const eb_bookmarks *bookmarks, eb_buffer *out);
+
+/// One item, or null.
+int32_t eb_bookmarks_item(const eb_bookmarks *bookmarks, const char *id, eb_buffer *out);
+
+/// What a folder holds (or null: the top), in order: [item].
+int32_t eb_bookmarks_children(const eb_bookmarks *bookmarks, const char *folder, eb_buffer *out);
+
+/// The folders from the top down to `folder`, itself included: [item]. Empty for the top (null).
+int32_t eb_bookmarks_path(const eb_bookmarks *bookmarks, const char *folder, eb_buffer *out);
+
+/// The verses of a chapter that bookmarks mark: [{"verse", "colour" (its folder's, or null)}], each verse once, in the
+/// colour of the first bookmark that marks it.
+int32_t eb_bookmarks_marks(const eb_bookmarks *bookmarks, const char *book, int32_t chapter, eb_buffer *out);
+
+/// Adds `item` (without dates: now) at the end of its folder: outcome. EB_ERR_NOT_FOUND when the folder is not there.
+int32_t eb_bookmarks_add(const eb_bookmarks *bookmarks, const char *item, eb_buffer *out);
+
+/// Changes an item: a bookmark's {"name", "parent"}, a folder's {"name", "colour"}: outcome. One that changes folder goes
+/// to the end of it.
+int32_t eb_bookmarks_edit(const eb_bookmarks *bookmarks, const char *id, const char *changes, eb_buffer *out);
+
+/// A bookmark was opened: "accessed" is now. null.
+int32_t eb_bookmarks_opened(const eb_bookmarks *bookmarks, const char *id, eb_buffer *out);
+
+/// Removes an item, and with a folder all it holds: true, or false for the Marks folder, which stays.
+int32_t eb_bookmarks_remove(const eb_bookmarks *bookmarks, const char *id, eb_buffer *out);
+
+/// Moves a child of `folder` (or null: the top) from one place among its children to another; a place that is not there
+/// changes nothing. null.
+int32_t eb_bookmarks_move(const eb_bookmarks *bookmarks, const char *folder, int32_t from, int32_t to, eb_buffer *out);
+
+/// Takes these items, [item], in place of all there are, for a screen that keeps the bookmarks itself. One whose folder
+/// is not there goes to the top, and of two with one id the first stays. null.
+int32_t eb_bookmarks_replace(const eb_bookmarks *bookmarks, const char *items, eb_buffer *out);
 
 #ifdef __cplusplus
 }

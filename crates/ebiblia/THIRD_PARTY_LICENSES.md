@@ -2,7 +2,7 @@
 
 ebiblia is Logos Hub's (Apache-2.0): eBiblia's C interface, which the apps' native libraries are built from (the
 iOS XCFramework, the Android `.so` per ABI). It links eBiblia's own crates, all Logos Hub's: ebsword (Apache-2.0),
-ebmodules, ebversification, ebfetch, ebtext and ebsearch (Apache-2.0), and through
+ebmodules, ebversification, ebfetch, ebtext, ebsearch and ebbookmarks (Apache-2.0), and through
 them the Rust crates below and Rust's standard library. Where a crate is offered under several licences, eBiblia takes
 the one named here; all are compatible with Apache-2.0. Versions are those in the workspace's
 `Cargo.lock`; the list is what `cargo tree -p ebiblia -e normal` links for `aarch64-apple-ios` and

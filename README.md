@@ -1,6 +1,6 @@
 # eBiblia
 
-A Rust library for listing, downloading, and reading Bibles and study modules from CrossWire's and eBible.org's libraries and other libraries which support those formats. It indexes content locally for fast, multilingual search and includes Swift and Kotlin APIs for mobile integration.
+A Rust library for listing, downloading, and reading Bibles and study modules from CrossWire's and eBible.org's libraries and other libraries which support those formats. It indexes content locally for fast, multilingual search, keeps the reader's bookmarks, and includes Swift and Kotlin APIs for mobile integration.
 
 
 ## Crates
@@ -13,7 +13,8 @@ A Rust library for listing, downloading, and reading Bibles and study modules fr
 | [`ebfetch`](crates/ebfetch) | Downloads, through the platform's HTTP: CrossWire's repositories (the sources, each source's modules, installing) and eBible.org's USFM Bibles |
 | [`ebtext`](crates/ebtext) | The parsers (OSIS, GBF, ThML, TEI, plain, USFM): the reader's text, presented for its options and encoded for ScriptureViewer, and the search's |
 | [`ebsearch`](crates/ebsearch) | The search: an index per module on Tantivy of the verses' words and Strong's numbers, searched for what the reader typed |
-| [`ebiblia`](crates/ebiblia) | The one C interface the apps call (`include/ebiblia.h`): the library, reading, the reader's texts, versifications, downloads through the app's HTTP, the search; results as JSON, tables or encoded text |
+| [`ebbookmarks`](crates/ebbookmarks) | The reader's bookmarks and folders, kept in a JSON file |
+| [`ebiblia`](crates/ebiblia) | The one C interface the apps call (`include/ebiblia.h`): the library, reading, the reader's texts, versifications, downloads through the app's HTTP, the search, bookmarks; results as JSON, tables or encoded text |
 | [`Package.swift`](Package.swift), [`Apple/`](Apple) | The Swift package: the XCFramework (`tools/build_apple.sh`) and `eBiblia` (calls, errors, progress, the URLSession fetcher) |
 | [`Android/`](Android) | The Kotlin libraries: `ebiblia` (the JNI over the C interface, the `.so` per ABI; `tools/build_android.sh`) and `ebiblia-okhttp` (the OkHttp fetcher) |
 

@@ -4,7 +4,7 @@ version = "0.6.0"
 edition.workspace = true
 rust-version.workspace = true
 license = "Apache-2.0"
-description = "eBiblia's one C interface for the apps: the library, reading, versifications, downloads through the platform's HTTP, and the search"
+description = "eBiblia's one C interface for the apps: the library, reading, versifications, downloads through the platform's HTTP, the search, and bookmarks"
 publish = false
 
 # The static library (iOS) and the shared one (Android) are made with `cargo rustc --crate-type staticlib` and
@@ -19,6 +19,7 @@ ebversification = { path = "../ebversification" }
 ebfetch = { path = "../ebfetch" }
 ebtext = { path = "../ebtext" }
 ebsearch = { path = "../ebsearch" }
+ebbookmarks = { path = "../ebbookmarks" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 jni-sys = { version = "0.4.1", optional = true }   # the JNI glue (`jni` feature): JNI's C interface as it is

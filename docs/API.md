@@ -24,13 +24,14 @@ interface (`crates/ebiblia/include/ebiblia.h`).
 | Where from | Swift Package Manager | the release's `eBiblia-android-<version>-maven.zip` |
 | In code | `import eBiblia` | `import org.logoshub.ebiblia.*` |
 
-## The three parts
+## The four parts
 
 | Part | What it does | In PocketSword |
 |---|---|---|
 | `EbLibrary` | The installed modules: listing, reading, looking up, searching | Library, reader, study pages, dictionary, devotional, search, About |
 | `EbInstallManager` | Downloading from CrossWire and eBible.org | Downloads |
 | `EbVersification` | Book names, references, the books and chapters of a Bible | Book picker, bookmarks, history, typed references |
+| `EbBookmarks` | The reader's bookmarks and folders, kept in a file | Bookmarks, the verses marked in the reader |
 
 ## The library: `EbLibrary`
 
@@ -293,15 +294,47 @@ leaves it out for the library's (`crates/ebfetch/sources.json`: CrossWire's repo
 A module eBiblia can't read is in the list with the reason (`info.refused`) and is refused before anything is downloaded. The download calls return 0 for success, or -1
 cancelled or refused, -2 timed out, -3 access denied, -5 an HTTP error, -10 anything else.
 
+## Bookmarks: `EbBookmarks`
+
+The app opens its one file of bookmarks and keeps it open. The file is the same on iOS and Android.
+
+```swift
+let bookmarks = try EbBookmarks(file: url, marksFolderName: "Marks")
+```
+```kotlin
+val bookmarks = EbBookmarks.open(path, marksFolderName = "Marks")
+```
+
+An item (`EbBookmarkItem`) is a folder, with a highlight `colour` or none, or a bookmark, with its place (`reference`: a book's
+OSIS id, a chapter, the first and last verse). Its `parent` is its folder's id.
+
+| What | Swift | Kotlin |
+|---|---|---|
+| Every item; one; what a folder holds, in order; the folders down to one | `items`<br>`item(_:)`<br>`children(of:)`<br>`path(to:)` | `items()`<br>`item(id)`<br>`children(folder)`<br>`path(folder)` |
+| The verses of a chapter that are marked, and their colours, for the reader | `marks(book:chapter:)` | `marks(book, chapter)` |
+| Adding | `addBookmark(_:name:in:)`<br>`addFolder(name:colour:in:)` | `addBookmark(reference, name, folder)`<br>`addFolder(name, colour, parent)` |
+| Changing: a bookmark's name and folder, a folder's name and colour, its place among the others; a bookmark was opened | `editBookmark(_:name:folder:)`<br>`editFolder(_:name:colour:)`<br>`move(in:from:to:)`<br>`opened(_:)` | `editBookmark(id, name, folder)`<br>`editFolder(id, name, colour)`<br>`move(folder, from, to)`<br>`opened(id)` |
+| Removing: a folder goes with all it holds | `remove(_:)` | `remove(id)` |
+| Every item at once, for a screen that keeps the bookmarks itself | `replace(_:)` | `replace(items)` |
+
+- **The Marks folder** (`EbBookmarks.marksFolder`, `MARKS_FOLDER`) is always there and can't be removed: where a new bookmark goes
+  unless another folder is chosen. Bookmarks at the top when the file is opened go into it. The app gives its name.
+- **A name that may not be used** is thrown, as `EbBookmarkRefusal` (Swift) or `EbBookmarkRefused` (Kotlin): `duplicate` when
+  another item in the folder has it, `invalid` when a folder's holds ":::".
+- **A change is saved before it counts.** When it can't be, the call throws and nothing has changed.
+- **The file itself:** one from a newer version is not read and never written over (`readOnly`). One that is not bookmarks is kept
+  as `<name>-unreadable.json`, and the bookmarks start again. One that can't be read just now, as on a locked iPhone, makes the open
+  throw: try again later.
+
 ## Threads and errors
 
 Any call may be made from any thread, several at once. Installing and building an index take time and run on the calling
 thread, so the app calls them off the main thread; reading carries on meanwhile. A failed call throws `EbError` (Swift)
-or `EbException` (Kotlin), with a status code (`EB_ERR_*`; Kotlin's `Eb.ERR_*`) and a message. A Kotlin `EbLibrary` or
-`EbInstallManager` is closed once the calls running on it have finished.
+or `EbException` (Kotlin), with a status code (`EB_ERR_*`; Kotlin's `Eb.ERR_*`) and a message. A Kotlin `EbLibrary`,
+`EbInstallManager` or `EbBookmarks` is closed once the calls running on it have finished.
 
 ## Checked
 
-`tools/test_bindings.sh` runs the Swift tests (`EbLibraryTests`, `CEbibliaTests`) and the Kotlin tests on the Mac's JVM
-(`EbLibraryTest`, `EbNativeTest`, `OkHttpFetcherTest`) against ebsword's fixture modules. `tools/run_android_tests.sh`
+`tools/test_bindings.sh` runs the Swift tests (`EbLibraryTests`, `EbBookmarksTests`, `CEbibliaTests`) and the Kotlin tests on the Mac's JVM
+(`EbLibraryTest`, `EbBookmarksTest`, `EbNativeTest`, `OkHttpFetcherTest`) against ebsword's fixture modules. `tools/run_android_tests.sh`
 runs the Kotlin tests on a device or emulator.

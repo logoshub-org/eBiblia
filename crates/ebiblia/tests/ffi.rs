@@ -1311,3 +1311,102 @@ fn many_threads_read_at_once() {
         }
     });
 }
+
+#[test]
+fn bookmarks_are_kept_in_their_file() {
+    let path = temp("bookmarks").join("EBBookmarks.json");
+    let (file, marks) = (c(path.to_str().unwrap()), c("Marks"));
+    let open = || {
+        let mut bookmarks = null_mut();
+        assert_eq!(
+            ok(|out| unsafe { eb_bookmarks_open(file.as_ptr(), marks.as_ptr(), &mut bookmarks, out) }),
+            Value::Null
+        );
+        bookmarks
+    };
+    let b = open();
+    let items = || ok(|out| unsafe { eb_bookmarks_items(b, out) });
+    let add = |item: Value| {
+        let item = c(&item.to_string());
+        call(|out| unsafe { eb_bookmarks_add(b, item.as_ptr(), out) })
+    };
+    assert_eq!(ok(|out| unsafe { eb_bookmarks_read_only(b, out) }), false);
+    assert_eq!(items()[0]["id"], "marks");
+    assert_eq!(items()[0]["name"], "Marks");
+
+    let place = json!({ "book": "Ps", "chapter": 23, "firstVerse": 1, "lastVerse": 2 });
+    let (_, folder) = add(json!({ "id": "f", "type": "folder", "name": "Psalms", "colour": "#FF0000" }));
+    assert_eq!(folder["refused"], Value::Null);
+    let (_, added) = add(json!({ "id": "b", "type": "bookmark", "name": "x", "parent": "f", "reference": place }));
+    assert_eq!(added["item"]["reference"], place);
+    assert_eq!(added["item"]["added"], added["item"]["accessed"]);
+    assert!(added["item"]["added"].as_i64().unwrap() > 1_700_000_000);
+    let (code, again) = add(json!({ "id": "f2", "type": "folder", "name": "Psalms" }));
+    assert_eq!((code, &again["refused"], &again["item"]), (EB_OK, &json!("duplicate"), &Value::Null));
+    assert_eq!(add(json!({ "id": "f2", "type": "folder", "name": "a:::b" })).1["refused"], "invalid");
+    assert_eq!(add(json!({ "id": "c", "type": "bookmark", "name": "x" })).0, EB_ERR_ARGUMENT, "no place");
+    assert_eq!(add(json!({ "id": "c", "type": "folder", "name": "x", "parent": "no" })).0, EB_ERR_NOT_FOUND);
+
+    let (id, folder, book) = (c("b"), c("f"), c("Ps"));
+    let children = |of: *const c_char| ok(|out| unsafe { eb_bookmarks_children(b, of, out) }).as_array().unwrap().len();
+    assert_eq!((children(null()), children(folder.as_ptr())), (2, 1));
+    assert_eq!(ok(|out| unsafe { eb_bookmarks_path(b, folder.as_ptr(), out) })[0]["id"], "f");
+    assert_eq!(
+        ok(|out| unsafe { eb_bookmarks_marks(b, book.as_ptr(), 23, out) }),
+        json!([{ "verse": 1, "colour": "#FF0000" }, { "verse": 2, "colour": "#FF0000" }])
+    );
+    let changes = c(r#"{"name": "y", "parent": null}"#);
+    let edited = ok(|out| unsafe { eb_bookmarks_edit(b, id.as_ptr(), changes.as_ptr(), out) });
+    assert_eq!((&edited["item"]["name"], &edited["item"]["parent"]), (&json!("y"), &Value::Null));
+    ok(|out| unsafe { eb_bookmarks_opened(b, id.as_ptr(), out) });
+    ok(|out| unsafe { eb_bookmarks_move(b, null(), 2, 0, out) });
+    assert_eq!(ok(|out| unsafe { eb_bookmarks_children(b, null(), out) })[0]["id"], "b");
+    fails(EB_ERR_ARGUMENT, |out| unsafe { eb_bookmarks_move(b, null(), -1, 0, out) });
+    assert_eq!(ok(|out| unsafe { eb_bookmarks_remove(b, folder.as_ptr(), out) }), true);
+    assert_eq!(ok(|out| unsafe { eb_bookmarks_item(b, folder.as_ptr(), out) }), Value::Null);
+    fails(EB_ERR_NOT_FOUND, |out| unsafe { eb_bookmarks_remove(b, folder.as_ptr(), out) });
+    let marks_id = c("marks");
+    assert_eq!(ok(|out| unsafe { eb_bookmarks_remove(b, marks_id.as_ptr(), out) }), false);
+
+    // given back whole, they are the same
+    let (all, written) = (items(), fs::read(&path).unwrap());
+    let given = c(&all.to_string());
+    ok(|out| unsafe { eb_bookmarks_replace(b, given.as_ptr(), out) });
+    assert_eq!((items(), fs::read(&path).unwrap()), (all.clone(), written));
+    unsafe { eb_bookmarks_close(b) };
+    let b = open();
+    let mut again = all.clone();
+    again[0]["parent"] = json!("marks"); // the bookmark at the top goes into Marks when the file is opened
+    assert_eq!(ok(|out| unsafe { eb_bookmarks_items(b, out) }), again);
+    unsafe { eb_bookmarks_close(b) };
+
+    // a newer version's file
+    fs::write(&path, r#"{"version": 9, "items": []}"#).unwrap();
+    let b = open();
+    assert_eq!(ok(|out| unsafe { eb_bookmarks_read_only(b, out) }), true);
+    fails(EB_ERR_UNSUPPORTED, |out| unsafe { eb_bookmarks_replace(b, given.as_ptr(), out) });
+    unsafe { eb_bookmarks_close(b) };
+    unsafe { eb_bookmarks_close(null_mut()) };
+    fails(EB_ERR_ARGUMENT, |out| unsafe { eb_bookmarks_items(null(), out) });
+}
+
+/// A bookmark keeps a place by its book's OSIS id and shows it by name, so each must read back as the other: every book
+/// USFM names, those SWORD's versifications do not have among them.
+#[test]
+fn every_usfm_books_id_and_name_name_each_other() {
+    let read = |text: String| {
+        let text = c(&text);
+        ok(|out| unsafe { eb_reference(text.as_ptr(), null(), out) })
+    };
+    let mut wrong = Vec::new();
+    for book in ebversification::usfm_books::BOOKS {
+        let by_id = read(format!("{} 2:3", book.osis));
+        let shown = by_id["name"].as_str().unwrap_or_default().to_string();
+        let by_name = read(format!("{shown} 2:3-4"));
+        let place = (by_name["chapter"].as_i64(), by_name["verse"].as_i64(), by_name["lastVerse"].as_i64());
+        if by_id["book"] != book.osis || by_name["book"] != book.osis || place != (Some(2), Some(3), Some(4)) {
+            wrong.push(format!("{} {}: {by_id} {by_name}", book.code, book.osis));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}

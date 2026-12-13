@@ -1,0 +1,12 @@
+[package]
+name = "ebbookmarks"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license = "Apache-2.0"
+description = "eBiblia's bookmarks: a reader's folders and bookmarks, their rules, and the JSON file they are kept in"
+publish = false
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"

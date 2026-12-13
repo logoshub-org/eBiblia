@@ -5,7 +5,7 @@ ScriptureViewer as encoded text to draw.
 
 ## Status
 
-Version 0.6.0 (the `ebiblia` crate's `Cargo.toml` holds the number). It reads SWORD Bibles, commentaries, dictionaries and devotionals, and eBible.org's USFM Bibles; it lists, downloads and installs them; it parses and presents text for the reader; it has the study look-ups, reading plans, references, and a search index for each work. General books (RawGenBook) are refused at install. There is one set of versifications, SWORD's 18 systems, and no verse is converted between them. The API may still change where that makes it more logical. What is left to do is in `planning/PLAN.md`.
+Version 0.6.0 (the `ebiblia` crate's `Cargo.toml` holds the number). It reads SWORD Bibles, commentaries, dictionaries and devotionals, and eBible.org's USFM Bibles; it lists, downloads and installs them; it parses and presents text for the reader; it has the study look-ups, reading plans, references, a search index for each work, and the reader's bookmarks. General books (RawGenBook) are refused at install. There is one set of versifications, SWORD's 18 systems, and no verse is converted between them. The API may still change where that makes it more logical. What is left to do is in `planning/PLAN.md`.
 
 ## Read first
 
@@ -33,7 +33,7 @@ Version 0.6.0 (the `ebiblia` crate's `Cargo.toml` holds the number). It reads SW
 ## Names
 
 - **eBiblia** where people see it (the repository, the Swift package and module, prose); **`ebiblia`** where a tool wants lower case (Gradle modules, Maven artifacts, the Kotlin package `org.logoshub.ebiblia`, the header `ebiblia.h`, folders on disk such as `ebiblia-index`).
-- Crates are `eb` and what they hold: `ebsword`, `ebmodules`, `ebversification`, `ebfetch`, `ebtext`, `ebsearch`; `ebiblia`, the C interface the apps link, is named for the library. The native library keeps its crate's name
+- Crates are `eb` and what they hold: `ebsword`, `ebmodules`, `ebversification`, `ebfetch`, `ebtext`, `ebsearch`, `ebbookmarks`; `ebiblia`, the C interface the apps link, is named for the library. The native library keeps its crate's name
   (`libebiblia`); the XCFramework and its module are `CEbiblia`.
 - The API: `EbLibrary`, every other type `Eb…`; C functions `eb_*`, constants `EB_*`.
 - macOS ignores case and Linux doesn't: a path in the wrong case works on the Mac and fails in CI.
