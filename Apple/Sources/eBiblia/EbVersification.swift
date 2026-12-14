@@ -73,6 +73,15 @@ public struct EbWorkChapter: Equatable, Decodable {
 	public var text: String
 	/// In English, whatever the locale.
 	public var englishText: String
+
+	/// A chapter as the library gives it, made elsewhere (a reading day's chapters kept by the app, or a test's).
+	public init(book: String, chapter: Int, lastVerse: Int, text: String, englishText: String) {
+		self.book = book
+		self.chapter = chapter
+		self.lastVerse = lastVerse
+		self.text = text
+		self.englishText = englishText
+	}
 }
 
 /// A locale eBiblia has book names for.

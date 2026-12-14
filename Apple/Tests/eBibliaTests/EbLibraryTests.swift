@@ -156,6 +156,8 @@ final class EbLibraryTests: XCTestCase {
 	func testAReadingDay() throws {
 		XCTAssertNil(EbReadingDay(chapters: []), "a day needs a chapter")
 		var day = try XCTUnwrap(EbReadingDay(chapters: library.chapters(inModule: "KJVZip", reference: "Genesis 4-5; Ps 7")))
+		// a chapter can be made by hand, the same value as the library's
+		XCTAssertEqual(day.chapters.last, EbWorkChapter(book: "Ps", chapter: 7, lastVerse: 17, text: "Psalms 7", englishText: "Psalms 7"))
 		XCTAssertEqual(day.current.text, "Genesis 4")
 		XCTAssertFalse(day.canGoPrevious)
 		XCTAssertNil(day.moveToPrevious())

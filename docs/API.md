@@ -171,7 +171,8 @@ day is read: the chapter shown (`current`), the steps (`moveToNext`, `moveToPrev
 chapter is among them (`position`, `includes`: a link in the day's entry starts it there, and the reader going to any other
 chapter has left the day), and which have been read to their end (`currentChapterEndReached`). `canComplete` says the day can
 be ticked: its last chapter has been read to its end. It is a plain value, written in Swift and in Kotlin, not a call to the
-library; nothing of it is saved.
+library; nothing of it is saved. Its chapters (`EbWorkChapter`) can also be made by hand, in both languages, from their five
+fields (a day the app keeps, or a test's).
 
 ### Plain text (previews, copying, search results)
 
