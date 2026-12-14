@@ -4,8 +4,8 @@ eBiblia is a Rust library, with a C interface and Swift and Kotlin APIs, that re
 Bibles where they are installed, keeps the list of them, downloads and installs them through the app's own HTTP, knows
 the versifications and reads references, parses each chapter for the reader, and searches with a Tantivy index per
 work. It contains no SWORD code. Reading, confs, versification, downloads and search are checked against an oracle
-(SWORD 1.9 or SwordKit 0.2.0); the encoded text against ScriptureViewer's decoder; the parsed text, which has no
-outside oracle, against its own reviewed reading (§8).
+(SWORD 1.9 or SwordKit 0.2.0); the text's rules against ScriptureViewer 0.6.0's saved answers; the parsed text, which
+has no outside oracle, against its own reviewed reading (§8).
 
 This is the map: what the parts are, how they fit, the rules they keep and where to make a change. A crate's own
 `README.md` has its detail; `SWORD-FORMAT.md` is the format as read; `API.md` is the Swift and Kotlin API.
@@ -28,13 +28,12 @@ this document in the same commit.
  the crates (below)  ──reads/writes──►  module folders on the device
 
  Oracles, used only to check it, never linked in:
-   SWORD 1.9 (~/swordbuild), SwordKit 0.2.0 (frozen), ScriptureViewer's decoder (~/source/ScriptureViewer)
+   SWORD 1.9 (~/swordbuild), SwordKit 0.2.0 (frozen), ScriptureViewer 0.6.0's rules (saved in the corpus)
 ```
 
 Drawing is not eBiblia's job. It gives the app each chapter already parsed and presented, as an `EbScriptureText`: the
 encoded text (§5) read into Swift's or Kotlin's own values, keeping its bytes for the text's rules. ScriptureViewer has no
-parsers; its 0.6.0, which the apps use until it moves onto eBiblia's model, decodes the bytes itself (`encoded()`).
-Modules stay in SWORD's format.
+parsers and no model of its own: from 0.7.0 it draws `EbScriptureText`. Modules stay in SWORD's format.
 
 ## 2. The crates
 
@@ -207,8 +206,8 @@ removing or replacing the module removes it.
 The reader's texts cross from Rust to Swift and Kotlin as **encoded text**: a `ScriptureText` laid out as bytes and read
 in place. `ebtext::encoded` writes it; eBiblia's own readers (`Apple/Sources/eBiblia/EbEncodedText.swift`,
 `Android/.../EbEncodedText.kt`) read it into `EbScriptureText`, field for field, which keeps the bytes. It is also what
-the text's rules take (`eb_text_*`, §6), handed back with each call. ScriptureViewer 0.6.0's `ScriptureText(encoded:)`
-reads it too, until ScriptureViewer moves onto eBiblia's model. This is version 2.
+the text's rules take (`eb_text_*`, §6), handed back with each call. Nothing else reads it: it is eBiblia's own form,
+and may change between its releases (a text kept outside eBiblia is kept as its JSON). This is version 2.
 
 **Layout.** Little-endian. Every section starts at a multiple of 8 from the start.
 
@@ -251,15 +250,12 @@ reads it too, until ScriptureViewer moves onto eBiblia's model. This is version 
 
 **Changing it.** A reader skips a section it doesn't know, draws a span of a kind it doesn't know as plain text, and a
 role it doesn't know as an ordinary paragraph, so a new section, span kind or role keeps the version. Changing what is already there raises the version; a reader refuses a
-version it doesn't know. The encoder, eBiblia's two readers and ScriptureViewer's decoder change together, with the
-version in all.
+version it doesn't know. The encoder and eBiblia's two readers change together, with the version in all.
 
 **Checked by** `encoded`'s round trip on every fixture (`cargo test`); eBiblia's readers in Swift and on the JVM
 (`tools/test_bindings.sh`): every text of the fixture modules and the provider's example, read and written back as JSON,
-must be the library's JSON of the same bytes, and encoded again, the same bytes; ScriptureViewer's decoder on fixtures the library
-writes (`examples/encoded_fixtures.rs`), in Swift and in Kotlin; over the corpus, every chapter and entry's round trip,
-in `tests/corpus.rs`; and `parity_decoder.sh`: every chapter and entry of the corpus, for four sets of options,
-encoded here and decoded by ScriptureViewer, must dump the same as ebtext's own text.
+must be the library's JSON of the same bytes, and encoded again, the same bytes; and over the corpus, every chapter and
+entry's round trip, in `tests/corpus.rs`.
 
 ## 6. The C interface (`crates/ebiblia/include/ebiblia.h`)
 
@@ -335,7 +331,7 @@ crosswire.org and ebible.org the fetch comparisons use (`web/`), and each module
 | Downloads | SwordKit's install manager; the apps' eBible.org code | `tests/installer.rs`, `tests/usfm.rs` | `tools/parity_fetch.sh`, `tools/parity_usfm.sh` (on the corpus's `web/`); weekly `tests/network.rs` |
 | Parsed text (`ebtext`) | its accepted reading (below); SWORD's stripped text | `tests/fixtures.rs`; with the corpus, `tests/corpus.rs`: every corpus module and USFM Bible and its saved reading, and the encoded round trip | `parity_stripped.sh` |
 | The text's rules (`ebtext`) | ScriptureViewer 0.6.0's model, its answers saved (below) | `tests/rules.rs`: the Swift tests' cases, and every fixture held to the rules; with the corpus, `tests/corpus.rs`: every text the apps get and the Swift's saved answers | `tools/save_rules.sh --check` (the Swift's answers again) |
-| The encoded text | ScriptureViewer's decoder | `encoded`'s round trip; ScriptureViewer's decoder tests on the fixtures the library writes | `parity_decoder.sh` (the working copy, or `--tag` the release the apps pin); eBiblia's readers' round trips, `tools/test_bindings.sh` |
+| The encoded text | its own round trip (the encoder and the readers) | `encoded`'s round trip; with the corpus, `tests/corpus.rs`: every text's | eBiblia's readers' round trips, `tools/test_bindings.sh` |
 | Search | SWORD's search without an index | `tests/search.rs` | `parity_search.sh` |
 | The reader's records (`ebuserdata`) | the bookmarks' file PocketSword wrote before eBiblia kept it, and its earlier days-read file, the same on both platforms; the cases of its Swift tests | `tests/bookmarks.rs`, `tests/history.rs`, `tests/reading_progress.rs` | |
 | C interface | the crates | `tests/ffi.rs`, `tests/header.rs`; with the corpus, `tests/corpus.rs`: every dictionary's shown keys find their own entries, and every reading plan's days | |
@@ -395,10 +391,13 @@ fixture for it; run `cargo test`. Where the reading changes on purpose, save it 
 corpus, `EBTEXT_SAVE=1 cargo test --release -p ebtext --test corpus`), review the diff, and record the change and its
 reason in ebtext's README; any other change is a bug. If the indexed text changes, bump `ebsearch::FORMAT`.
 
-**Change the encoded text:** `ebtext::encoded`, §5, eBiblia's two readers (`EbEncodedText.swift`, `EbEncodedText.kt`)
-and ScriptureViewer's decoder together, raising the version for any change to what is there; run `tools/test_bindings.sh`; remake ScriptureViewer's fixtures (`examples/encoded_fixtures.rs`) and run its tests, then
-`parity_decoder.sh` against its working copy. The apps pin both exactly; before a release, run it with `--tag` for the
-ScriptureViewer release they pin.
+**Change the encoded text:** `ebtext::encoded`, §5 and eBiblia's two readers (`EbEncodedText.swift`, `EbEncodedText.kt`)
+together, raising the version for any change to what is there; run `tools/test_bindings.sh`. ScriptureViewer is not
+touched: its fixtures are the text's JSON.
+
+**Change the text's JSON:** `ebtext::json`, eBiblia's two readers' JSON and `docs/API.md` together; run
+`tools/test_bindings.sh`; remake ScriptureViewer's fixtures (`cargo run --release -p ebtext --example viewer_fixtures --
+~/source/ScriptureViewer`) and run its tests.
 
 **Change a record's file (the bookmarks, the history, the reading progress):** its module in `ebuserdata` and the crate's README,
 "The files". A field an older app can leave out keeps the version; anything else raises it, and older apps then leave the

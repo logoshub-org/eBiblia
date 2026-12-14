@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Logos Hub Ltd
 
-//! One module or USFM Bible through the library as the apps get it, for checking ScriptureViewer's decoder against
-//! ebtext (`tools/parity_decoder.sh`): every chapter (or dictionary entry) parsed, presented for four sets of the
+//! One module or USFM Bible through the library as the apps get it, for saving ScriptureViewer 0.6.0's answers to the
+//! text's rules (`tools/save_rules.sh`): every chapter (or dictionary entry) parsed, presented for four sets of the
 //! reader's options and encoded, as `eb_library_text` and `eb_library_entry_text` do (the same functions:
 //! `parse_chapter`, `entry_text`, `Presentation::for_options`, the identity), and for a Bible or commentary each
 //! chapter's first verse quoted, as `eb_library_verse_text` does (variants `quote-<name>`).
@@ -14,8 +14,7 @@
 //! Writes the encoded file: per chapter or entry and option set, a line "book TAB n TAB variant TAB length" and that
 //! many bytes and a line end (length "none" when there is no text). Prints, for each, "book TAB n TAB variant TAB hash",
 //! the hash (FNV-1a) of ebtext's dump of the text (`ebtext::dump::text`, its identity included), or "none";
-//! `tools/decoder_probe.swift` prints the same from ScriptureViewer's decoding of the encoded file. With
-//! `--full <book> <n> <variant>`, prints that one's dump instead.
+//! `tools/rules_probe.swift` reads the encoded file. With `--full <book> <n> <variant>`, prints that one's dump instead.
 //!
 //! usage: decoder_parity <module root> <conf> <encoded out> [--full <book> <n> <variant>]
 //!        decoder_parity --usfm <folder> <encoded out> [--full <book> <n> <variant>]

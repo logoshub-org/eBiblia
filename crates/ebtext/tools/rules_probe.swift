@@ -37,7 +37,7 @@
 // - json: `json()`, read back with Foundation's JSONSerialization and written canonically on one line: objects with their keys
 //   sorted, `{"k":v,…}`; arrays `[a,…]`; strings quoted and escaped as above (and `"` as `\"`); integers as integers; true,
 //   false, null. Then "roundtrip TAB same" when `ScriptureText(json:)` of it equals the text, else "roundtrip TAB " and the
-//   hash of its text dump (as `decoder_probe.swift`'s, the identity included).
+//   hash of its text dump (the identity included).
 // - blocks: `ScriptureStyleSheet.classic.resolveBlocks(in:)`, a line each: "block TAB start TAB length TAB role TAB
 //   sizeScale TAB bold TAB italic TAB alignment TAB firstLineIndent TAB wrapIndent TAB spaceBefore TAB spaceAfter (the role's
 //   style) TAB spaceBefore TAB spaceAfter (resolved)", numbers "%.4f", booleans 1 or 0, the role and alignment by raw value.
@@ -53,7 +53,7 @@
 import Foundation
 import ScriptureText
 
-// MARK: The text dump (as crates/ebtext/src/dump.rs and decoder_probe.swift)
+// MARK: The text dump (as crates/ebtext/src/dump.rs)
 
 func escaped(_ s: String) -> String {
     var out = ""

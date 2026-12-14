@@ -1,7 +1,7 @@
 # ebtext
 
 The parsers. A module's markup (OSIS, GBF, ThML, TEI, plain) and a USFM Bible's books are parsed once into a
-`ParsedText`, presented for the reader's options and encoded for ScriptureViewer (`docs/ARCHITECTURE.md` §5). The search
+`ParsedText`, presented for the reader's options and encoded for the Swift and Kotlin readers (`docs/ARCHITECTURE.md` §5). The search
 indexes the words of the same parse, so a search finds what the reader shows. It depends only on `ebversification`.
 
 A port of ScriptureViewer 0.3.3's parsers (Logos Hub's own, MPL-2.0; this port is Apache-2.0): the tokenizer, the
@@ -122,9 +122,6 @@ chapter's dump), and record a deliberate change above.
 
 Locally:
 
-- `tools/parity_decoder.sh`: every chapter and entry of the corpus, for four sets of options and each chapter's first
-  verse quoted, encoded here and decoded by ScriptureViewer (its working copy, or `--tag` a release), must dump the same
-  as ebtext's text. It leaves its work in `target/decoderparity`.
 - `tools/parity_stripped.sh`: every verse against SWORD's stripped text; the differences are sorted in
   `docs/SWORD-FORMAT.md` §10b. It leaves its work in `target/textparity`.
 
@@ -144,25 +141,23 @@ Locally:
 | `src/dump.rs` | The model written out |
 | `src/tap.rs`, `src/copying.rs`, `src/highlight.rs`, `src/validation.rs`, `src/json.rs`, `src/style.rs`, `src/detail.rs` | The text's rules |
 | `examples/text_parity.rs` | A module's raw entries and dumps, or its verses as the search reads them |
-| `examples/decoder_parity.rs`, `tools/decoder_probe.swift` | The two sides of `parity_decoder.sh`: encoded here, decoded by ScriptureViewer |
-| `examples/encoded_fixtures.rs` | ScriptureViewer's encoded fixtures |
+| `examples/viewer_fixtures.rs` | ScriptureViewer's fixtures, as the text's JSON |
 | `tests/fixtures.rs`, `tests/support`, `tests/fixtures` | The fixtures (`.raw`) and their accepted reading (`.dump`) |
 | `tests/rules.rs`, `tests/fixtures/provider_example.json`, `tests/fixtures/classic-sheet.json` | The rules' cases; a provider's JSON; the classic sheet as ScriptureViewer 0.6.0 wrote it |
 | `tests/corpus.rs`, `tests/support/rules.rs` | Every corpus module and USFM Bible against the accepted readings saved in the corpus (the parsed text, and the rules over every text the apps get); every reference its USFM Bibles make, read in their own books |
 | `examples/rules_parity.rs` | A module's rules' lines, or one text's every dump |
-| `tools/save_rules.sh`, `tools/rules_probe.swift` | ScriptureViewer 0.6.0's answers to the rules over the corpus, saved there |
-| `tools/parity_decoder.sh`, `tools/parity_stripped.sh`, `tools/sort_stripped.py`, `tools/make_fixtures.sh` | The comparisons and the fixtures |
+| `tools/save_rules.sh`, `examples/decoder_parity.rs`, `tools/rules_probe.swift` | ScriptureViewer 0.6.0's answers to the rules over the corpus, saved there: every text encoded here, the rules answered by the Swift |
+| `tools/parity_stripped.sh`, `tools/sort_stripped.py`, `tools/make_fixtures.sh` | The comparisons and the fixtures |
 
 ## Commands
 
 ```
 cargo test --release -p ebtext
 EBTEXT_SAVE=1 cargo test --release -p ebtext --test corpus   # save the corpus's reading as accepted (review the diff)
-crates/ebtext/tools/parity_decoder.sh     # the encoded text against ScriptureViewer's decoder (needs swiftc, ~/source/ScriptureViewer)
 crates/ebtext/tools/save_rules.sh --check   # ScriptureViewer 0.6.0's answers to the rules again, against those saved (needs swiftc)
 cargo run --release -p ebtext --example rules_parity -- <root> <conf> --full <book> <n> <variant>   # one text's rules in full
 crates/ebtext/tools/parity_stripped.sh    # against SWORD's stripped text (needs ~/source/SwordKit, ~/swordbuild)
 crates/ebtext/tools/make_fixtures.sh      # remake the fixtures and save their reading as accepted (review the diff)
-cargo run --release -p ebtext --example encoded_fixtures -- ~/source/ScriptureViewer   # remake ScriptureViewer's encoded fixtures
+cargo run --release -p ebtext --example viewer_fixtures -- ~/source/ScriptureViewer   # remake ScriptureViewer's fixtures (JSON)
 swift crates/ebtext/tools/gen_unicode.swift > crates/ebtext/src/unicode_tables.rs      # the Unicode tables
 ```

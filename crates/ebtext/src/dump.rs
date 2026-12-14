@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Logos Hub Ltd
 
 //! The model written out as text, a line per item, for the checks: the fixtures' and the corpus's saved readings are
-//! these dumps, or hashes of them (`tests/support`), and `tools/decoder_probe.swift` writes ScriptureViewer's decoded
-//! text in exactly this form. Fields are apart by tabs; text has `\`, line ends and tabs escaped.
+//! these dumps, or hashes of them (`tests/support`), and `tools/rules_probe.swift` writes ScriptureViewer 0.6.0's
+//! decoded text in exactly this form. Fields are apart by tabs; text has `\`, line ends and tabs escaped.
 
 use crate::model::{Attribute, Language, MorphologyCode, NoteKind, ParsedText, Scheme, ScriptureText, StrongsNumber};
 use std::fmt::Write;

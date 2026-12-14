@@ -71,13 +71,12 @@ crates/ebversification/tools/make_fixtures.sh # remake its fixtures
 tools/parity_swordkit.sh                      # ebmodules and ebversification against SwordKit's C layer (~/source/SwordKit); exits 1 on known differences
 tools/parity_fetch.sh                         # ebfetch against SwordKit's install manager (the corpus's copy of CrossWire)
 tools/parity_usfm.sh                          # ebfetch's eBible.org part against the apps' earlier code (from ~/source/pocketsword's history, swiftc; the corpus's copy of eBible.org)
-crates/ebtext/tools/parity_decoder.sh         # every corpus text, encoded, against ScriptureViewer's decoder (~/source/ScriptureViewer, swiftc); --tag <tag> for a release
 crates/ebtext/tools/save_rules.sh             # ScriptureViewer 0.6.0's answers to the text's rules over the corpus, saved there; --check, --full
 crates/ebtext/tools/parity_stripped.sh        # every local Bible's verses against SWORD's stripped text
 crates/ebtext/tools/make_fixtures.sh          # remake ebtext's fixtures and save their reading as accepted (review the diff)
 EBTEXT_SAVE=1 cargo test --release -p ebtext --test corpus   # save ebtext's reading of the corpus as accepted (review the diff)
 crates/ebsearch/tools/parity_search.sh        # every local Bible's search against SWORD's
-cargo run --release -p ebtext --example encoded_fixtures -- <ScriptureViewer>   # remake ScriptureViewer's encoded fixtures
+cargo run --release -p ebtext --example viewer_fixtures -- <ScriptureViewer>   # remake ScriptureViewer's fixtures (the text's JSON)
 cargo run --release -p ebtext --example rules_parity -- <root> <conf> --full <book> <n> <variant>   # one text's rules in full (ebtext's side of save_rules.sh --full)
 cargo run --release -p ebsearch --example search -- <root> <conf> <index folder> [query ...]
 ```
@@ -93,9 +92,10 @@ GitHub and writes it into `Package.swift`.
 ## Around it
 
 - `~/source/pocketsword`: the apps (Swift and SwiftUI, Kotlin and Compose), which use eBiblia and ScriptureViewer.
-- `~/source/ScriptureViewer`: the text model (`ScriptureText`) and the viewers. It has no parsers: it decodes the
-  encoded text eBiblia gives, and its decoder is the oracle for that text (`parity_decoder.sh`). A change to the encoded
-  text changes both.
+- `~/source/ScriptureViewer`: the two native viewers (UIKit, and Android's views), which draw eBiblia's
+  `EbScriptureText`. It has no parsers and no model of its own; its fixtures are the text's JSON
+  (`examples/viewer_fixtures.rs`), so a change to that JSON changes both. Its 0.6.0 (the tag) is the Swift model whose
+  answers to the text's rules `save_rules.sh` saved.
 - `~/source/SwordKit`: an oracle, frozen. Don't change it.
 - `~/swordbuild` (built from `~/source/sword-git`): SWORD 1.9.0 and its utilities (`mod2imp`, `imp2vs`, `imp2ld`,
   `mod2zmod`), the black-box oracle.
