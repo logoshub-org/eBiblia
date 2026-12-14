@@ -498,6 +498,30 @@ pub unsafe extern "C" fn eb_library_remove(library: *const EbLibrary, name: *con
     })
 }
 
+/// What a work of that name is, as a reader's module button and the lists name it: `{"name", "usfm", "title",
+/// "shortName"}`. A SWORD module comes first, as everywhere a work is found by name: `usfm` false, its title (the
+/// description, or the name) and its name as the short name. Else an installed USFM Bible: `usfm` true, its title and
+/// its short name ("KJV2006" for eBible.org's "eng-kjv2006"). Null when neither is installed.
+///
+/// # Safety
+/// `library` is a handle from `eb_library_open`; `name` is a C string; `out` is valid.
+#[no_mangle]
+pub unsafe extern "C" fn eb_library_work(library: *const EbLibrary, name: *const c_char, out: *mut EbBuffer) -> i32 {
+    answer(out, || {
+        let library = handle(library, "library")?;
+        let name = text(name, "name")?;
+        Ok(match library.work(name) {
+            Ok(Work::Sword(module)) => {
+                json!({ "name": module.name(), "usfm": false, "title": module.title(), "shortName": module.name() })
+            }
+            Ok(Work::Usfm(bible)) => {
+                json!({ "name": bible.name(), "usfm": true, "title": bible.title(), "shortName": bible.record.short_name() })
+            }
+            Err(_) => Value::Null,
+        })
+    })
+}
+
 /// The installed USFM Bibles, by title: an array of `{"name", "title", "shortName", "folder", "record"}`.
 ///
 /// # Safety

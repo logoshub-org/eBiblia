@@ -24,15 +24,17 @@ interface (`crates/ebiblia/include/ebiblia.h`).
 | Where from | Swift Package Manager | the release's `eBiblia-android-<version>-maven.zip` |
 | In code | `import eBiblia` | `import org.logoshub.ebiblia.*` |
 
-## The five parts
+## The parts
 
 | Part | What it does | In PocketSword |
 |---|---|---|
-| `EbLibrary` | The installed modules: listing, reading, looking up, searching | Library, reader, study pages, dictionary, devotional, search, About |
+| `EbLibrary` | The installed modules: listing, reading, looking up, what a tap leads to, searching | Library, reader, study pages, dictionary, devotional, search, About |
 | `EbScriptureText` | A text to show, and its rules: what a tap is on, what a copy gives, where highlights and paragraph styles go | Reader, study pane, dictionary |
 | `EbInstallManager` | Downloading from CrossWire and eBible.org | Downloads |
 | `EbVersification` | Book names, references, the books and chapters of a Bible | Book picker, bookmarks, history, typed references |
 | `EbBookmarks` | The reader's bookmarks and folders, kept in a file | Bookmarks, the verses marked in the reader |
+| `EbHistory` | The places the reader has read, kept in a file | History |
+| `EbReadingProgress` | The days of a devotional or reading plan read, kept in a file | Devotionals, reading plans |
 
 ## The library: `EbLibrary`
 
@@ -60,6 +62,7 @@ The library notices modules installed or removed by anyone and reads its folders
 | One module's facts (`EbModuleInfo`): title, kind, language, version, versification, right to left, locked, reading plan… | `info(forModule:)` | `info(name)` |
 | A feature (Strong's, morphology…) or a line of its conf | `hasFeature(_:module:)`<br>`configEntry(_:module:)` | `hasFeature(name, feature)`<br>`configEntry(name, key)` |
 | The USFM Bibles | `usfmBibles`<br>`usfmBible(named:)` | `usfmBibles()`<br>`usfmBible(name)` |
+| What a work is by name (`EbWork`): a USFM Bible or a SWORD module, its title and the short name for a module button ("KJV2006" for eBible.org's "eng-kjv2006") | `work(named:)` | `work(name)` |
 | The module's About page | `about(forModule:currentVersion:)` | `about(name, currentVersion)` |
 | Install from a zip or folder (bundled modules, manual install); remove | `installFromZip(_:)`<br>`installFromFolder(_:)`<br>`remove(module:)` | `installFromZip(zip)`<br>`installFromFolder(folder)`<br>`remove(name)` |
 | Unlock a module with its key | `info(forModule:)?.locked`<br>`setCipherKey(_:module:)`<br>`adoptCipherKeys(_:)` | `info(name)?.locked`<br>`setCipherKey(name, key)`<br>`adoptCipherKeys(keys)` |
@@ -113,6 +116,8 @@ When the reader taps a Strong's number, a note or a cross-reference, or opens a 
 | A dictionary entry, a Strong's definition or a devotional's day, ready to display | `entryText(forModule:key:options:)` | `entryText(name, key, options)` |
 | What a commentary says on one verse | `commentaryText(forModule:book:chapter:verse:options:)` | `commentaryText(name, book, chapter, verse, options)` |
 | One verse alone, to quote it | `verseText(forModule:reference:options:)` | `verseText(name, reference, options)` |
+| What a tap leads to, ready for the study pane (`EbStudyAnswer`), below | `study(_:settings:)` | `study(target, settings)` |
+| A commentary's verse, as the study pane shows it | `studyCommentary(forModule:book:chapter:verse:settings:)` | `studyCommentary(name, book, chapter, verse, settings)` |
 | The installed lexicon that explains a tapped Strong's number or morphology code (`EbLexiconEntry`) | `lexicon(for:preferring:)` | `lexicon(token, preferred)` |
 | A dictionary's list of words, for its index: all, or those holding what was typed | `dictionaryKeys(_:matching:)` | `dictionaryKeys(name, matching)` |
 | What to show beside a Strong's number or a code in that list | `keyMeaning(_:module:)` | `keyMeaning(name, key)` |
@@ -120,6 +125,29 @@ When the reader taps a Strong's number, a note or a cross-reference, or opens a 
 
 A Strong's number is found with or without its leading zeros ("26", "0026"), and a devotional's day by "MM.DD"
 ("12.25").
+
+**What a tap leads to.** `study(_:settings:)` (Kotlin `study(target, settings)`) takes a tap target, as
+`tapTarget(atUTF16Offset:)` gives it or made by hand (only its kind and key matter: `.strongs` "G3056", `.scripture`
+"John 3:16"), and answers with an `EbStudyAnswer`: a `title` and a `text` to show in the study pane, or a `link` to open.
+It does for the app what the calls below do one at a time:
+
+| Tapped | Answer |
+|---|---|
+| A Strong's number or a morphology code | the first lexicon that has it (the reader's choice, then the usual ones, then every other of the kind), a Strong's entry ending with a "Find all occurrences" link (`search://H7225`); or why none does |
+| A word with lexical data | each of its numbers, then each of its codes, in one text, each under its number or code |
+| A footnote | its words, and under them the verses its references name |
+| A cross-reference or a reference | its verses (at most 40), each line starting with its reference as a link (`bible:///John%203:16`), titled by the Bible's name or the reference; with `opensBible`, only the link |
+| A dictionary's link | its entry, or that the work is not installed or has no such entry |
+| A web, `search:` or `bible:` link | the link, to open |
+| A verse number, or anything else | nil (null) |
+
+`EbStudySettings` holds the Bible references are read in (`bible`), the locale they are named in, the reader's lexicons
+for each kind (`EbStudyLexicons`), whether to add the search link, `opensBible` (a reading plan's references open the
+Bible), and the app's own words for the messages (`EbStudyWords`, English for each left out; `notIn` is "{entry} is not
+in {lexicons}.", `notInstalled` "{module} is not installed."). A link in an answer's text is a tap of kind `link`, and is
+answered the same way. `studyCommentary(forModule:book:chapter:verse:settings:)` (Kotlin
+`studyCommentary(name, book, chapter, verse, settings)`) is a commentary's verse as an answer, titled "MHC John 3:16",
+saying `noCommentary` when the commentary is silent there.
 
 **A tapped word.** `lexicon` takes the number or code as the text's word carries it ("strong:H7225", "robinson:N-NSF") and
 looks in the modules the app prefers, in that order, then in every other installed one of the kind. Its answer tells three
@@ -137,7 +165,13 @@ list is read again each time it's asked for, in a fraction of a second. `keyMean
 stands for, or a code's meaning; it reads the entry, so ask only for the rows on screen.
 
 **A reading plan** is a devotional whose days are chapters (`info`'s `readingPlan`). `readingChapters` gives the day's
-chapters in the Bible the reader has open; the list is empty when the day names none.
+chapters in the Bible the reader has open; the list is empty when the day names none. `EbReadingDay` (Swift
+`EbReadingDay(chapters:)`, Kotlin `EbReadingDay.of(chapters)`, nil or null for none) keeps the reader's place in them while the
+day is read: the chapter shown (`current`), the steps (`moveToNext`, `moveToPrevious`, `move(to:)` / `moveTo`), where a
+chapter is among them (`position`, `includes`: a link in the day's entry starts it there, and the reader going to any other
+chapter has left the day), and which have been read to their end (`currentChapterEndReached`). `canComplete` says the day can
+be ticked: its last chapter has been read to its end. It is a plain value, written in Swift and in Kotlin, not a call to the
+library; nothing of it is saved.
 
 ### Plain text (previews, copying, search results)
 
@@ -258,6 +292,8 @@ Kotlin.
 | A versification's books, chapters and verse counts (the book picker), and their names and abbreviations (`EbVersificationBook`) | `systems`<br>`books(_:)` | `systems`<br>`books(system)` |
 | A typed reference ("Jn 3:16-18", "Johannes 3:16") read into its verses (`EbVerse`: its `text` in the chosen language, its `englishText`) | `verses(inReference:versification:)` | `verses(reference, versification)` |
 | What a reference written out in full names ("3 John 1:2", "John 3:16-18", "Jude"): its book, in the chosen language and in English, its chapter and verses (`EbReference`) | `reference(_:)` | `reference(text)` |
+| A reference as a tab's title shows it ("1 Corinthians 3:16" is "1 Cor 3:16", "1. Mose 3:1" is "1. Mos 3:1") | `titleReference(_:)` | `titleReference(text)` |
+| The line above copied verses ("John 3:16–18 KJV"; the reference alone with no module) | `copyReferenceLine(chapter:firstVerse:lastVerse:module:)` | `copyReferenceLine(chapter, firstVerse, lastVerse, module)` |
 
 References are read both in the chosen language and in English, by a book's full name or an abbreviation.
 
@@ -350,8 +386,8 @@ let bookmarks = try EbBookmarks(file: url, marksFolderName: "Marks")
 val bookmarks = EbBookmarks.open(path, marksFolderName = "Marks")
 ```
 
-An item (`EbBookmarkItem`) is a folder, with a highlight `colour` or none, or a bookmark, with its place (`reference`: a book's
-OSIS id, a chapter, the first and last verse). Its `parent` is its folder's id.
+An item (`EbBookmarkItem`) is a folder, with a highlight `colour` or none, or a bookmark, with its place (`reference`, an
+`EbPlace`: a book's OSIS id, a chapter, the first and last verse). Its `parent` is its folder's id.
 
 | What | Swift | Kotlin |
 |---|---|---|
@@ -371,17 +407,69 @@ OSIS id, a chapter, the first and last verse). Its `parent` is its folder's id.
   as `<name>-unreadable.json`, and the bookmarks start again. One that can't be read just now, as on a locked iPhone, makes the open
   throw: try again later.
 
+## History: `EbHistory`
+
+The places the reader has read, most recent first, at most 100 (`maxEntries`, `MAX_ENTRIES`), kept in one file the app names
+and keeps open, as the bookmarks are.
+
+```swift
+let history = try EbHistory(file: url)
+try history.add(EbPlace(book: "John", chapter: 3, firstVerse: 16), module: "KJV")
+```
+```kotlin
+val history = EbHistory.open(path)
+history.add(EbPlace("John", 3, 16), module = "KJV")
+```
+
+An entry (`EbHistoryEntry`) is a place (`reference`, an `EbPlace`), the work it was read in (`module`, or none) and when
+(`date`, or none).
+
+| What | Swift | Kotlin |
+|---|---|---|
+| The entries, most recent first | `entries` | `entries()` |
+| The reader is at a place: it goes to the top, dated now. The same place in the same work moves up, not repeated; an entry without a work is the place in any | `add(_:module:)` | `add(reference, module)` |
+| Removing one, or all | `remove(at:)`<br>`clear()` | `remove(index)`<br>`clear()` |
+
+Changes are saved before they count, and the file is kept as the bookmarks' is (`readOnly`, `<name>-unreadable.json`, an
+open that throws while it can't be read).
+
+## Reading progress: `EbReadingProgress`
+
+The days of a devotional or reading plan the reader has read, for each work by its name, kept in one file the app names
+(PocketSword's `EBReadingProgress.json`).
+
+```swift
+let readingProgress = try EbReadingProgress(file: url)
+try readingProgress.setRead(true, day: EbDay(Date()), module: "MCheyne")
+```
+```kotlin
+val readingProgress = EbReadingProgress.open(path)
+readingProgress.setRead(true, EbDay.of(System.currentTimeMillis()), "MCheyne")
+```
+
+A day (`EbDay`) is a date of the Gregorian calendar with its year, so each year is read afresh. `EbDay(date, in:)` and
+`EbDay.of(timeMillis, timeZone)` give the day a moment falls on in the reader's time zone, whatever calendar the reader uses;
+`key` is "2026-11-10", and `entryKey` "11.10", how a devotional keys its entry for the day.
+
+| What | Swift | Kotlin |
+|---|---|---|
+| Whether a day is read; the days read, in order; how many | `isRead(_:module:)`<br>`days(module:)`<br>`count(module:)` | `isRead(day, module)`<br>`days(module)`<br>`count(module)` |
+| Marking a day read or not: true when that changed it | `setRead(_:day:module:)` | `setRead(read, day, module)` |
+| Forgetting a work's days, to read it again from the start | `clear(module:)` | `clear(module)` |
+
+Changes are saved before they count, and the file is kept as the bookmarks' is.
+
 ## Threads and errors
 
 Any call may be made from any thread, several at once. Installing and building an index take time and run on the calling
 thread, so the app calls them off the main thread; reading carries on meanwhile. A failed call throws `EbError` (Swift)
 or `EbException` (Kotlin), with a status code (`EB_ERR_*`; Kotlin's `Eb.ERR_*`) and a message. A Kotlin `EbLibrary`,
-`EbInstallManager` or `EbBookmarks` is closed once the calls running on it have finished.
+`EbInstallManager`, `EbBookmarks`, `EbHistory` or `EbReadingProgress` is closed once the calls running on it have finished.
 
 ## Checked
 
-`tools/test_bindings.sh` runs the Swift tests (`EbLibraryTests`, `EbScriptureTextTests`, `EbBookmarksTests`, `CEbibliaTests`) and the
-Kotlin tests on the Mac's JVM (`EbLibraryTest`, `EbScriptureTextTest`, `EbBookmarksTest`, `EbNativeTest`, `OkHttpFetcherTest`) against
+`tools/test_bindings.sh` runs the Swift tests (`EbLibraryTests`, `EbScriptureTextTests`, `EbBookmarksTests`, `EbHistoryTests`, `CEbibliaTests`) and the
+Kotlin tests on the Mac's JVM (`EbLibraryTest`, `EbScriptureTextTest`, `EbBookmarksTest`, `EbHistoryTest`, `EbNativeTest`, `OkHttpFetcherTest`) against
 ebsword's fixture modules. `EbScriptureTextTests` reads every text of the fixture modules and checks it against the library's
 own reading of the same bytes, and calls each rule once; the rules themselves are tested in Rust, over the corpus. `tools/run_android_tests.sh`
 runs the Kotlin tests on a device or emulator.

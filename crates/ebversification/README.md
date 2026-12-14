@@ -20,6 +20,9 @@ into verses. Also the books USFM names, and the system a USFM Bible's books are 
 - **Chapters** (`chapters`): what a reference written out in full names (`reference`: "3 John 1:2", "John 3:16-18"), and
   the chapter before or after it in a work's books (`step`): across books, over chapters a USFM Bible lacks, the book
   named in any of SWORD's languages; and the chapters a reference names, each once (`chapters_in`).
+- **References as the readers show them** (`shown`): the short form in a tab's title (`title_reference`: "1 Corinthians
+  3:16" is "1 Cor 3:16", the book cut to three letters as a reader sees letters, a letter with its marks one, by
+  unicode-segmentation's grapheme clusters), and the line above copied verses (`copy_reference_line`: "John 3:16–18 KJV").
 - **USFM's books** (`UsfmBook`): the books by USFM's three-letter code, with the OSIS id, the English name and the
   testament of each, in the order eBible.org's files are numbered.
 - **The nearest system** (`nearest`): the one of the 18 whose chapters and verses differ least from a USFM Bible's own,
@@ -50,6 +53,7 @@ corpus's modules, about 42,000) against SWORD, and the workspace's `tools/parity
 | `src/names.rs` | `Locale`: book names and abbreviations; `display_name`, a name as it is shown |
 | `src/reference.rs` | `verses`, `verses_in` (a work's own books), `verses_as_sword`, `find_book`, `Verse` |
 | `src/chapters.rs` | `reference`, `step`, `chapters_in` |
+| `src/shown.rs` | `title_reference`, `copy_reference_line`: a reference as the readers show it |
 | `src/usfm_books.rs` | `UsfmBook`: the books USFM names |
 | `src/bin/books.rs`, `src/bin/refs.rs` | A system's books in a locale; references read, in the probe's format |
 | `tools/gen_canon.py`, `tools/gen_locales.py` | Generate the tables from SWORD's sources |

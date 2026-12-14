@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Logos Hub Ltd
 //
 // eBiblia's C interface (the `ebiblia` crate): the installed SWORD modules and USFM Bibles, reading them, the text's
-// rules, versifications and references, downloads through the app's own HTTP, the search, and the reader's bookmarks,
-// without SWORD or CLucene.
+// rules, versifications and references, downloads through the app's own HTTP, the search, and the reader's records
+// (bookmarks, history, reading progress), without SWORD or CLucene.
 // The Swift and Kotlin APIs are built on this; the apps call those.
 //
 // Conventions:
@@ -15,9 +15,9 @@
 //   whatever the status. A result is JSON (UTF-8, no zero byte at the end; keys camelCase; a missing value null), but
 //   for the bulky calls (eb_library_chapter, eb_library_keys, eb_library_verse_texts, eb_library_search,
 //   eb_library_search_marks) and eb_text_blocks, asked each time a text is shown, whose result is an eb_table: numbers and text laid out flat, read in place without parsing.
-// - Handles (eb_library, eb_installer, eb_bookmarks) may be used from any thread, by several at once. Long calls (installing,
-//   building an index, refreshing a source) run on the calling thread, so call them off the main thread; they do not
-//   hold the library up, so reading goes on meanwhile. A handle must not be closed while a call on it runs.
+// - Handles (eb_library, eb_installer, eb_bookmarks, eb_history, eb_reading_progress) may be used from any thread, by several at
+//   once. Long calls (installing, building an index, refreshing a source) run on the calling thread, so call them off the
+//   main thread; they do not hold the library up, so reading goes on meanwhile. A handle must not be closed while a call on it runs.
 // - Every call catches a panic inside the library and reports it as EB_ERR_PANIC; nothing unwinds into the caller.
 //
 // The JSON objects that recur:
@@ -168,6 +168,12 @@ int32_t eb_library_remove(const eb_library *library, const char *name, eb_buffer
 /// The installed USFM Bibles, by title: [bible].
 int32_t eb_library_usfm_bibles(const eb_library *library, eb_buffer *out);
 
+/// What a work of that name is, as a reader's module button and the lists name it: {"name", "usfm", "title",
+/// "shortName"}. A SWORD module comes first, as everywhere a work is found by name: "usfm" false, its title and its name
+/// as the short name. Else an installed USFM Bible: "usfm" true, its title and its short name ("KJV2006" for eBible.org's
+/// "eng-kjv2006"). Null when neither is installed.
+int32_t eb_library_work(const eb_library *library, const char *name, eb_buffer *out);
+
 /* ---- Reading ------------------------------------------------------------------------------------------------------ */
 
 /// A chapter of a Bible or commentary in the module's own markup, for ScriptureViewer: an eb_table of its entries from
@@ -206,6 +212,39 @@ int32_t eb_library_key_meaning(const eb_library *library, const char *name, cons
 /// "key" (the first that has it, and its key there; both null when none has)}. So an empty "modules" is no lexicon
 /// installed, and a null "module" beside others no such entry. null for a token that is neither.
 int32_t eb_library_lexicon(const eb_library *library, const char *token, const char *preferred, eb_buffer *out);
+
+/* The study resolver: what a tap leads to, found in the installed modules and USFM Bibles.
+ *
+ *   settings:  {"bible" (the Bible the reader has open: references are read in it), "locale" (references are named in it;
+ *              null: English), "lexicons": {"strongsGreek", "strongsHebrew", "morphologyGreek", "morphologyHebrew"} (the
+ *              reader's choices, best first, each an array of names: the usual ones follow, then every other that
+ *              explains the kind, by name), "searchLink" (a Strong's entry ends with a link, "findAllOccurrences", that searches for
+ *              the number: "search://H7225"; true when left out), "opensBible" (a reference is a link to open the Bible there, as a
+ *              reading plan's are, not its verses), "words" (the app's own for the messages, each in English when left
+ *              out: "findAllOccurrences", "noGreekStrongsLexicon", "noHebrewStrongsLexicon", "noGreekMorphologyLexicon",
+ *              "noHebrewMorphologyLexicon", "morphologyNotExplained", "notIn" ("{entry} is not in {lexicons}."),
+ *              "notInstalled" ("{module} is not installed."), "noCommentary")}, every key of it optional; or null.
+ *   answer:    {"title", "text" (to show, in the form eb_text_json gives, or null), "link" (to open: "bible:///John%203:16",
+ *              "search://G3056", a web address; or null)}.
+ *
+ * A Strong's number or a morphology code: the first lexicon that has it, or why none does. A word: each of its numbers,
+ * then each of its codes, in one text, each under its number or code in bold, titled by them joined with " · ". A note:
+ * its words, and under them the verses its references name, untitled. A cross-reference or a reference: its verses in the
+ * settings' Bible (a reference's own work when that is installed), at most 40, each on a line of its own, its reference a
+ * link to it ("bible:///" and the reference as shown, escaped); a cross-reference is titled by the Bible's name (a USFM
+ * Bible's short name), a reference by itself. With "opensBible", a reference is only that link, to its first verse. A
+ * reference that names no book is in the book and chapter it is written in. A dictionary's link: its entry, or why there
+ * is none. A link of the schemes http, https, search or bible: itself, to open. */
+
+/// What a tap on `target` (a tap target as eb_text_tap gives it, or one made by hand: only "kind" and "key" are needed)
+/// leads to: answer, or null when it leads nowhere (a verse number, a note with no words, a passage with no verses).
+int32_t eb_library_study(const eb_library *library, const char *target, const char *settings, eb_buffer *out);
+
+/// What a commentary says on one verse (`book` an OSIS id), as answer: titled "MHC John 3:16" (the reference in the
+/// settings' locale), the text eb_library_commentary_text gives, or the "noCommentary" words when it says nothing there.
+/// null when there is no such module or book.
+int32_t eb_library_study_commentary(const eb_library *library, const char *name, const char *book, int32_t chapter,
+		int32_t verse, const char *settings, eb_buffer *out);
 
 /// A chapter's verses as plain text, the words alone (no headings, notes or markers), as the search reads them, for
 /// its result rows: an eb_table, a psalm's canonical title its own row. From a SWORD Bible or commentary, or a USFM
@@ -490,6 +529,15 @@ int32_t eb_verses(const char *reference, const char *system, const char *locale,
 /// and verses. eb_verses reads what a reader types.
 int32_t eb_reference(const char *text, const char *locale, eb_buffer *out);
 
+/// A reference as a tab's title shows it, as a JSON string: the book cut to three letters (as a reader sees letters, a
+/// letter with its marks one), keeping a number before it ("1 Corinthians 3:16" is "1 Cor 3:16", "1. Mose 3:1" is
+/// "1. Mos 3:1"); a book of three letters or fewer whole; text with no space (the app's name) as it is.
+int32_t eb_reference_title(const char *text, eb_buffer *out);
+
+/// The line put above copied verses, as a JSON string: "John 3:16 KJV", "John 3:16–18 KJV" (an en dash), or the reference
+/// alone when module is null. chapter is the chapter's reference as shown ("3 John 1").
+int32_t eb_reference_copy_line(const char *chapter, int32_t first_verse, int32_t last_verse, const char *module, eb_buffer *out);
+
 /* ---- Downloads ----------------------------------------------------------------------------------------------------- */
 /* The HTTP is the app's (URLSession, Android's HTTP client): it gives an eb_fetcher when it opens the installer. For
  * each URL the installer calls `fetch` on the calling thread; it gives the body to eb_fetch_append (in one piece or
@@ -676,6 +724,74 @@ int32_t eb_bookmarks_move(const eb_bookmarks *bookmarks, const char *folder, int
 /// Takes these items, [item], in place of all there are, for a screen that keeps the bookmarks itself. One whose folder
 /// is not there goes to the top, and of two with one id the first stays. null.
 int32_t eb_bookmarks_replace(const eb_bookmarks *bookmarks, const char *items, eb_buffer *out);
+
+/* ---- History -------------------------------------------------------------------------------------------------------- */
+/* The places a reader has read, most recent first, at most 100, kept in one JSON file. Every change is written before it
+ * counts: one that cannot be (EB_ERR_IO) leaves the history and the file as they were. A place is as the bookmarks' are.
+ *
+ *   entry:     {"reference": {"book", "chapter", "firstVerse", "lastVerse"}, "module" (the work it was read in, or null),
+ *              "date" (seconds since 1970, or null)} */
+
+typedef struct eb_history eb_history;
+
+/// Opens the history in `file`; none there, it is empty. One that is not a history is kept beside its place
+/// (<name>-unreadable.json) and it starts again. One that is there but cannot be read now is a failure (EB_ERR_IO), and is
+/// left as it is. A newer version's file is neither read nor changed (eb_history_read_only). Fills `history`; null.
+int32_t eb_history_open(const char *file, eb_history **history, eb_buffer *out);
+
+/// Closes the history; the handle must not be used again.
+void eb_history_close(eb_history *history);
+
+/// Whether the file is a newer version's: there are no entries, and a change fails (EB_ERR_UNSUPPORTED). true or false.
+int32_t eb_history_read_only(const eb_history *history, eb_buffer *out);
+
+/// The entries, most recent first: [entry].
+int32_t eb_history_entries(const eb_history *history, eb_buffer *out);
+
+/// The reader is at `reference` ({"book", "chapter", "firstVerse", "lastVerse" (or null)}) in `module` (or null), now: it
+/// goes to the top. The same place in the same work moves up and is not repeated (an entry without a work is the place in
+/// any); past 100, the oldest goes. null.
+int32_t eb_history_add(const eb_history *history, const char *reference, const char *module, eb_buffer *out);
+
+/// Removes the entry at `index` (0 the most recent); EB_ERR_ARGUMENT when there is none. null.
+int32_t eb_history_remove(const eb_history *history, int32_t index, eb_buffer *out);
+
+/// Removes every entry. null.
+int32_t eb_history_clear(const eb_history *history, eb_buffer *out);
+
+
+/* ---- Reading progress ----------------------------------------------------------------------------------------------- */
+/* The days of a devotional or reading plan a reader has read, for each work (`module`, its name), kept in one JSON file.
+ * A day is "yyyy-MM-dd", of the Gregorian calendar, with its year: each year is read afresh. Every change is written before
+ * it counts: one that cannot be (EB_ERR_IO) leaves the days and the file as they were. */
+
+typedef struct eb_reading_progress eb_reading_progress;
+
+/// Opens the reading progress in `file`; none there, none are read. One that is not reading progress is kept beside its place
+/// (<name>-unreadable.json) and they start again. One that is there but cannot be read now is a failure (EB_ERR_IO), and is
+/// left as it is. A newer version's file is neither read nor changed (eb_reading_progress_read_only). Fills `reading_progress`; null.
+int32_t eb_reading_progress_open(const char *file, eb_reading_progress **reading_progress, eb_buffer *out);
+
+/// Closes the reading progress; the handle must not be used again.
+void eb_reading_progress_close(eb_reading_progress *reading_progress);
+
+/// Whether the file is a newer version's: no day is read, and a change fails (EB_ERR_UNSUPPORTED). true or false.
+int32_t eb_reading_progress_read_only(const eb_reading_progress *reading_progress, eb_buffer *out);
+
+/// Whether `day` of `module` is read: true or false. EB_ERR_ARGUMENT when `day` is not one.
+int32_t eb_reading_progress_is_read(const eb_reading_progress *reading_progress, const char *module, const char *day, eb_buffer *out);
+
+/// The days of `module` read, in order: ["yyyy-MM-dd"].
+int32_t eb_reading_progress_days(const eb_reading_progress *reading_progress, const char *module, eb_buffer *out);
+
+/// How many days of `module` are read: a number.
+int32_t eb_reading_progress_count(const eb_reading_progress *reading_progress, const char *module, eb_buffer *out);
+
+/// Marks `day` of `module` read (`read` not 0) or not: true when that changed it; a day already so is not written again.
+int32_t eb_reading_progress_set(const eb_reading_progress *reading_progress, const char *module, const char *day, int32_t read, eb_buffer *out);
+
+/// Forgets every day read of `module`, so that it can be read again from the start: true when there were any.
+int32_t eb_reading_progress_clear(const eb_reading_progress *reading_progress, const char *module, eb_buffer *out);
 
 #ifdef __cplusplus
 }

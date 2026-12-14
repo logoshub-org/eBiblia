@@ -110,6 +110,39 @@ final class EbLibraryTests: XCTestCase {
 		XCTAssertNil(library.lexicon(for: ""))
 	}
 
+	func testTheStudyResolver() throws {
+		let context = EbTapContext(offset: 0)
+		// a Strong's number: no lexicon of the kind, then the one the reader chose, with its search link
+		let number = EbTapTarget(kind: .strongs, key: "G26", context: context)
+		XCTAssertEqual(library.study(number), EbStudyAnswer(title: "G26", text: EbScriptureText(text: "No Greek Strong's lexicon is installed."), link: nil))
+		let german = EbStudySettings(words: EbStudyWords(noGreekStrongsLexicon: "Kein griechisches Lexikon"))
+		XCTAssertEqual(library.study(number, settings: german)?.text?.text, "Kein griechisches Lexikon")
+		let chosen = try XCTUnwrap(library.study(number, settings: EbStudySettings(lexicons: EbStudyLexicons(strongsGreek: ["DictZip"]))))
+		let entry = try XCTUnwrap(chosen.text)
+		XCTAssertTrue(entry.text.hasSuffix("\n\nFind all occurrences"))
+		XCTAssertEqual(entry.spans.last?.attribute, .link(target: "search://G26"))
+
+		// a tap in the reader's text, as it came
+		let strongs = try XCTUnwrap(library.text(forModule: "KJVZip", book: "John", chapter: 3, options: [.strongs]))
+		let marker = try XCTUnwrap(strongs.spans.first { if case .strongs = $0.attribute { return true } else { return false } })
+		let tapped = try XCTUnwrap(strongs.tapTarget(atUTF16Offset: marker.start))
+		XCTAssertEqual(tapped.kind, .strongs)
+		XCTAssertEqual(library.study(tapped)?.title, tapped.key)
+
+		// a reference: its verses, each a link to it; or, for a reading plan, the link alone
+		let reference = EbTapTarget(kind: .scripture, key: "John 3:16", context: context)
+		let kjv = EbStudySettings(bible: "KJVZip")
+		let verses = try XCTUnwrap(library.study(reference, settings: kjv)?.text)
+		XCTAssertTrue(verses.text.hasPrefix("John 3:16: For God so loved the world"))
+		XCTAssertEqual(verses.spans.first?.attribute, .link(target: "bible:///John%203:16"))
+		XCTAssertNil(library.study(reference), "no Bible to read it in")
+		XCTAssertEqual(library.study(reference, settings: EbStudySettings(bible: "KJVZip", opensBible: true)),
+		               EbStudyAnswer(title: "", text: nil, link: "bible:///John%203:16"))
+		XCTAssertEqual(library.study(EbTapTarget(kind: .link, key: "https://example.org", context: context))?.link, "https://example.org")
+		XCTAssertNil(library.study(EbTapTarget(kind: .verse, key: "16", context: context)))
+		XCTAssertNil(library.studyCommentary(forModule: "Nope", book: "John", chapter: 3, verse: 16))
+	}
+
 	func testChaptersAReferenceNames() throws {
 		EbVersification.locale = "de"
 		XCTAssertEqual(library.chapters(inModule: "KJVZip", reference: "Genesis 49-50; 2. Mose 1:3").map(\.text),
@@ -117,6 +150,47 @@ final class EbLibraryTests: XCTestCase {
 		XCTAssertEqual(library.chapters(inModule: "DictZip", reference: "Genesis 1"), [])
 		XCTAssertEqual(library.readingChapters(forPlan: "DictZip", key: "Love", bible: "KJVZip"), [], "an entry that names none")
 		XCTAssertNil(library.readingChapters(forPlan: "Nope", key: "01.01", bible: "KJVZip"))
+	}
+
+	/// A reading plan's day, stepped through as the Bible tab reads it (PocketSword's EBReadingPlanTests).
+	func testAReadingDay() throws {
+		XCTAssertNil(EbReadingDay(chapters: []), "a day needs a chapter")
+		var day = try XCTUnwrap(EbReadingDay(chapters: library.chapters(inModule: "KJVZip", reference: "Genesis 4-5; Ps 7")))
+		XCTAssertEqual(day.current.text, "Genesis 4")
+		XCTAssertFalse(day.canGoPrevious)
+		XCTAssertNil(day.moveToPrevious())
+		XCTAssertEqual(day.moveToNext()?.text, "Genesis 5")
+		XCTAssertEqual(day.moveToNext()?.text, "Psalms 7")
+		XCTAssertFalse(day.canGoNext)
+		XCTAssertNil(day.moveToNext())
+		XCTAssertEqual(day.moveToPrevious()?.text, "Genesis 5")
+		XCTAssertEqual(day.move(to: 0)?.text, "Genesis 4")
+		XCTAssertNil(day.move(to: 3))
+		XCTAssertNil(day.move(to: -1))
+
+		// a link in the day starts it at its chapter; asking does not move the day
+		XCTAssertEqual(day.position(ofBook: "Ps", chapter: 7), 2)
+		XCTAssertNil(day.position(ofBook: "Gen", chapter: 6), "not one of the day's chapters")
+		XCTAssertTrue(day.includes(book: "Gen", chapter: 5))
+		XCTAssertFalse(day.includes(book: "Ps", chapter: 8))
+		XCTAssertEqual(day.index, 0)
+
+		// it can be ticked only once the last chapter is read to its end
+		XCTAssertTrue(day.currentChapterEndReached())
+		XCTAssertFalse(day.currentChapterEndReached(), "only the first time counts")
+		XCTAssertTrue(day.hasReachedEnd(ofChapterAt: 0))
+		XCTAssertFalse(day.canComplete)
+		_ = day.move(to: 2)
+		XCTAssertTrue(day.currentChapterEndReached())
+		XCTAssertTrue(day.canComplete)
+	}
+
+	func testWhatAWorkIs() throws {
+		let kjv = try XCTUnwrap(library.work(named: "KJVZip"))
+		XCTAssertFalse(kjv.isUsfm)
+		XCTAssertEqual(kjv.shortName, "KJVZip")
+		XCTAssertEqual(kjv.title, library.info(forModule: "KJVZip")?.title)
+		XCTAssertNil(library.work(named: "Nope"))
 	}
 
 	func testLanguages() {
@@ -174,6 +248,14 @@ final class EbLibraryTests: XCTestCase {
 		EbVersification.locale = nil
 		XCTAssertEqual(EbVersification.reference("III John"), EbReference(book: "3John", name: "3 John", englishName: "3 John"))
 		XCTAssertNil(EbVersification.reference("Nothing 1"))
+
+		// as the readers show a reference (PocketSword's EBReaderTests)
+		XCTAssertEqual(EbVersification.titleReference("1 Corinthians 3:16"), "1 Cor 3:16")
+		XCTAssertEqual(EbVersification.titleReference("1. Mose 3:1"), "1. Mos 3:1")
+		XCTAssertEqual(EbVersification.titleReference("Song of Solomon 2:3"), "Son 2:3")
+		XCTAssertEqual(EbVersification.titleReference("PocketSword"), "PocketSword")
+		XCTAssertEqual(EbVersification.copyReferenceLine(chapter: "3 John 1", firstVerse: 2, lastVerse: 4, module: "KJV"), "3 John 1:2\u{2013}4 KJV")
+		XCTAssertEqual(EbVersification.copyReferenceLine(chapter: "John 3", firstVerse: 1, lastVerse: 1, module: nil), "John 3:1")
 
 		// a book's name in full, in the locale
 		EbVersification.locale = "fr"

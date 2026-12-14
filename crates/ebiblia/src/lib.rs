@@ -3,7 +3,7 @@
 
 //! eBiblia's one C interface: the library of installed modules and
 //! USFM Bibles, reading, the text's rules, versifications and references, downloads through the platform's HTTP, the search, and the reader's
-//! bookmarks, for the apps' Swift and Kotlin APIs. The header is `include/ebiblia.h`; its comments are the contract.
+//! records (bookmarks, history, reading progress), for the apps' Swift and Kotlin APIs. The header is `include/ebiblia.h`; its comments are the contract.
 //!
 //! Every call that gives something back fills an `EbBuffer` and returns a status: `EB_OK` with the result, or a negative
 //! code with `{"error": …, "message": …}` (JSON). A result is JSON (UTF-8), except the four bulky ones (a chapter, a
@@ -14,11 +14,14 @@
 //! so reading goes on meanwhile.
 
 mod bookmarks;
+mod history;
 mod installer;
 #[cfg(feature = "jni")]
 mod jni;
 mod library;
 mod read;
+mod reading_progress;
+mod resolver;
 mod rules;
 mod search;
 mod study;
@@ -32,9 +35,12 @@ use std::sync::{Mutex, MutexGuard};
 
 // everything C sees, for Rust callers and the tests
 pub use bookmarks::*;
+pub use history::*;
 pub use installer::*;
 pub use library::*;
 pub use read::*;
+pub use reading_progress::*;
+pub use resolver::*;
 pub use rules::*;
 pub use search::*;
 pub use study::*;

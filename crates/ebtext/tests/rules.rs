@@ -1202,6 +1202,8 @@ fn a_tap_finds_what_a_full_read_would() {
             let found = finder.at(offset);
             assert_eq!(found, alone.tap_target(offset), "{name}: offset {offset}");
             if let Some(found) = found {
+                let written = ebtext::json::tap_target(&found);
+                assert_eq!(ebtext::json::read_tap_target(&written).as_ref(), Ok(&found), "{name}: offset {offset}");
                 let holds = |start: usize, length: usize| start <= offset && offset < start + length;
                 let verse = model.verses.iter().find(|v| holds(v.start, v.length)).map(|v| v.verse);
                 let word = model.words.iter().find(|w| holds(w.start, w.length)).map(|w| w.index);
@@ -1211,6 +1213,31 @@ fn a_tap_finds_what_a_full_read_would() {
         }
     }
     assert!(checked > 10_000, "only {checked}");
+}
+
+/// A tap target a host makes by hand needs only its kind and key; the rest may be missing or null.
+#[test]
+fn a_tap_target_made_by_hand_reads_with_only_its_kind_and_key() {
+    let read = |text: &str| ebtext::json::read_tap_target(&serde_json::from_str::<Value>(text).unwrap());
+    let target = read(r#"{"kind": "strongs", "key": "H7225"}"#).unwrap();
+    assert_eq!((target.kind.as_str(), target.key.as_str(), target.context.offset), ("strongs", "H7225", 0));
+    assert!(target.attributes.is_empty() && target.strongs.is_none() && target.context.passage.is_none());
+    let target = read(
+        r#"{"kind": "entry", "key": "Grace", "attributes": {"work": "Easton", "gone": null},
+            "context": {"offset": 4, "verse": null, "passage": {"work": "KJV", "versification": "KJV", "book": "Gen"}},
+            "strongs": {"language": "hebrew", "number": 7225}, "lexicalData": {}}"#,
+    )
+    .unwrap();
+    assert_eq!(target.attributes.get("work").map(String::as_str), Some("Easton"));
+    assert_eq!(target.attributes.len(), 1);
+    assert_eq!((target.context.offset, target.context.passage.as_ref().map(|p| p.chapter)), (4, Some(None)));
+    assert_eq!(target.strongs.map(|n| n.number), Some(7225));
+    assert_eq!(target.lexical_data, Some(LexicalData::default()));
+    for wrong in
+        [r#"{"kind": "strongs"}"#, r#"{"key": "x"}"#, r#"{"kind": "x", "key": "y", "attributes": {"a": 1}}"#, "[]"]
+    {
+        assert!(read(wrong).is_err(), "{wrong}");
+    }
 }
 
 /// A verse is found, painted and copied alone; a range is painted as given, one outside the text not at all.

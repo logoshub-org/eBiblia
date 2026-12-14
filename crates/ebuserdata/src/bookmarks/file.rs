@@ -11,12 +11,11 @@
 //! ```
 
 use std::collections::{HashMap, HashSet};
-use std::io;
 
 use serde::{Deserialize, Serialize};
-use serde_json::ser::{Formatter, PrettyFormatter};
 
 use crate::date;
+use crate::saving::{self, ReadError};
 use crate::Reference;
 
 /// The version of the file this library reads and writes.
@@ -104,15 +103,6 @@ pub enum Refusal {
     Invalid,
 }
 
-/// Why a file was not read.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ReadError {
-    /// Written by a newer app: not read, so that saving cannot lose what this version does not know.
-    Newer(i64),
-    /// Not a bookmarks file.
-    Unreadable(String),
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct File {
     items: Vec<Item>,
@@ -122,48 +112,6 @@ pub struct File {
 impl Default for File {
     fn default() -> File {
         File { items: Vec::new(), version: CURRENT_VERSION }
-    }
-}
-
-/// The JSON as the apps have always written it: indented by two, a space on each side of a colon, an empty list over
-/// three lines.
-#[derive(Default)]
-struct Spaced(PrettyFormatter<'static>, bool);
-
-impl Formatter for Spaced {
-    fn begin_array<W: ?Sized + io::Write>(&mut self, w: &mut W) -> io::Result<()> {
-        self.1 = true;
-        self.0.begin_array(w)
-    }
-    fn end_array<W: ?Sized + io::Write>(&mut self, w: &mut W) -> io::Result<()> {
-        if self.1 {
-            // only `items` can be empty: its closing bracket is one level in
-            w.write_all(b"\n\n  ")?;
-            self.1 = false;
-        }
-        self.0.end_array(w)
-    }
-    fn begin_array_value<W: ?Sized + io::Write>(&mut self, w: &mut W, first: bool) -> io::Result<()> {
-        self.1 = false;
-        self.0.begin_array_value(w, first)
-    }
-    fn end_array_value<W: ?Sized + io::Write>(&mut self, w: &mut W) -> io::Result<()> {
-        self.0.end_array_value(w)
-    }
-    fn begin_object<W: ?Sized + io::Write>(&mut self, w: &mut W) -> io::Result<()> {
-        self.0.begin_object(w)
-    }
-    fn end_object<W: ?Sized + io::Write>(&mut self, w: &mut W) -> io::Result<()> {
-        self.0.end_object(w)
-    }
-    fn begin_object_key<W: ?Sized + io::Write>(&mut self, w: &mut W, first: bool) -> io::Result<()> {
-        self.0.begin_object_key(w, first)
-    }
-    fn begin_object_value<W: ?Sized + io::Write>(&mut self, w: &mut W) -> io::Result<()> {
-        w.write_all(b" : ")
-    }
-    fn end_object_value<W: ?Sized + io::Write>(&mut self, w: &mut W) -> io::Result<()> {
-        self.0.end_object_value(w)
     }
 }
 
@@ -177,26 +125,13 @@ impl File {
 
     /// Reads a file and mends it.
     pub fn read(bytes: &[u8]) -> Result<File, ReadError> {
-        /// The version alone, read first so that a newer file is not taken apart.
-        #[derive(Deserialize)]
-        struct Version {
-            version: i64,
-        }
-        let unreadable = |e: serde_json::Error| ReadError::Unreadable(e.to_string());
-        let Version { version } = serde_json::from_slice(bytes).map_err(unreadable)?;
-        if version > CURRENT_VERSION {
-            return Err(ReadError::Newer(version));
-        }
-        let mut file: File = serde_json::from_slice(bytes).map_err(unreadable)?;
+        let mut file: File = saving::read(bytes, CURRENT_VERSION)?;
         file.mend();
         Ok(file)
     }
 
     pub fn write(&self) -> Vec<u8> {
-        let mut out = Vec::new();
-        let mut to = serde_json::Serializer::with_formatter(&mut out, Spaced::default());
-        self.serialize(&mut to).expect("strings and numbers, written to memory");
-        out
+        saving::write(self)
     }
 
     /// Puts right what would lose or hide an item: one whose folder is missing, is not a folder or would put a folder inside

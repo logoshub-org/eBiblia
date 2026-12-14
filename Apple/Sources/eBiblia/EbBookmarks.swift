@@ -5,9 +5,10 @@
 
 import Foundation
 
-/// A place a bookmark marks: a verse, or a run of verses in one chapter.
-public struct EbBookmarkReference: Codable, Equatable, Hashable {
-	/// The OSIS id ("1Sam").
+/// A place in a Bible, as the reader's records keep it (a bookmark's, a history entry's): a verse, or a run of verses in one
+/// chapter.
+public struct EbPlace: Codable, Equatable, Hashable {
+	/// The OSIS id ("1Sam"), or the book's name where it has none.
 	public var book: String
 	public var chapter: Int
 	public var firstVerse: Int
@@ -30,7 +31,7 @@ public struct EbBookmarkItem: Equatable, Identifiable {
 	/// A folder's highlight colour ("#RRGGBB"), or nil.
 	public var colour: String?
 	/// The place a bookmark marks; nil for a folder.
-	public var reference: EbBookmarkReference?
+	public var reference: EbPlace?
 	/// When it was made, and when a bookmark was last opened, to the second.
 	public var added: Date
 	public var accessed: Date
@@ -38,7 +39,7 @@ public struct EbBookmarkItem: Equatable, Identifiable {
 	public var isFolder: Bool { reference == nil }
 
 	public init(id: String = UUID().uuidString, name: String, parent: String? = nil, colour: String? = nil,
-	            reference: EbBookmarkReference? = nil, added: Date = Date(), accessed: Date? = nil) {
+	            reference: EbPlace? = nil, added: Date = Date(), accessed: Date? = nil) {
 		self.id = id
 		self.name = name
 		self.parent = parent
@@ -60,7 +61,7 @@ extension EbBookmarkItem: Codable {
 		name = try values.decode(String.self, forKey: .name)
 		parent = try values.decodeIfPresent(String.self, forKey: .parent)
 		colour = try values.decodeIfPresent(String.self, forKey: .colour)
-		reference = try values.decodeIfPresent(EbBookmarkReference.self, forKey: .reference)
+		reference = try values.decodeIfPresent(EbPlace.self, forKey: .reference)
 		added = try date(.added)
 		accessed = try date(.accessed)
 	}
@@ -171,7 +172,7 @@ public final class EbBookmarks: @unchecked Sendable {
 
 	/// A new bookmark at the end of `folder` (the top, for nil). Throws `EbBookmarkRefusal` when the folder has that name.
 	@discardableResult
-	public func addBookmark(_ reference: EbBookmarkReference, name: String, in folder: String?) throws -> EbBookmarkItem {
+	public func addBookmark(_ reference: EbPlace, name: String, in folder: String?) throws -> EbBookmarkItem {
 		try add(EbBookmarkItem(name: name, parent: folder, reference: reference))
 	}
 

@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** The bookmarks' API over the library. The file's own rules are tested in `crates/ebbookmarks`. */
+/** The bookmarks' API over the library. The file's own rules are tested in `crates/ebuserdata`. */
 class EbBookmarksTest {
     private lateinit var folder: File
     private val file get() = File(folder, "EBBookmarks.json")
@@ -41,7 +41,7 @@ class EbBookmarksTest {
         assertEquals(listOf(EbBookmarks.MARKS_FOLDER), bookmarks.items().map { it.id })
         val psalms = bookmarks.addFolder("Psalms 詩篇 😀", "#00FF00", null)
         assertTrue(psalms.isFolder)
-        val place = EbBookmarkReference("Ps", 23, 1, 3)
+        val place = EbPlace("Ps", 23, 1, 3)
         val shepherd = bookmarks.addBookmark(place, "Shepherd", psalms.id)
         assertFalse(shepherd.isFolder)
         assertEquals(place, shepherd.reference)

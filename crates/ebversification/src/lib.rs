@@ -13,10 +13,12 @@ pub mod chapters;
 pub mod locales;
 pub mod names;
 pub mod reference;
+pub mod shown;
 pub mod system;
 pub mod usfm_books;
 
 pub use names::{display_name, locales, Locale, ENGLISH};
 pub use reference::{verses, verses_in, Verse};
+pub use shown::{copy_reference_line, title_reference};
 pub use system::{nearest, system, Book, System, Testament, WorkBook};
 pub use usfm_books::UsfmBook;

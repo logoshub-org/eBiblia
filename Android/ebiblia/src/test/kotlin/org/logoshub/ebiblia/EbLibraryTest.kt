@@ -126,6 +126,40 @@ class EbLibraryTest {
     }
 
     @Test
+    fun theStudyResolver() {
+        val context = EbTapContext(0)
+        // a Strong's number: no lexicon of the kind, then the one the reader chose, with its search link
+        val number = EbTapTarget(EbTapKind.STRONGS, "G26", context = context)
+        val none = library.study(number)!!
+        assertEquals("G26", none.title)
+        assertEquals("No Greek Strong's lexicon is installed.", none.text!!.text)
+        val german = EbStudySettings(words = EbStudyWords(noGreekStrongsLexicon = "Kein griechisches Lexikon"))
+        assertEquals("Kein griechisches Lexikon", library.study(number, german)!!.text!!.text)
+        val entry = library.study(number, EbStudySettings(lexicons = EbStudyLexicons(strongsGreek = listOf("DictZip"))))!!.text!!
+        assertTrue(entry.text.endsWith("\n\nFind all occurrences"))
+        assertEquals(EbScriptureText.Attribute.Link("search://G26"), entry.spans.last().attribute)
+
+        // a tap in the reader's text, as it came
+        val strongs = library.text("KJVZip", "John", 3, EbTextOptions.STRONGS)!!
+        val marker = strongs.spans.first { it.attribute is EbScriptureText.Attribute.Strongs }
+        val tapped = strongs.tapTarget(marker.start)!!
+        assertEquals(EbTapKind.STRONGS, tapped.kind)
+        assertEquals(tapped.key, library.study(tapped)!!.title)
+
+        // a reference: its verses, each a link to it; or, for a reading plan, the link alone
+        val reference = EbTapTarget(EbTapKind.SCRIPTURE, "John 3:16", context = context)
+        val verses = library.study(reference, EbStudySettings(bible = "KJVZip"))!!.text!!
+        assertTrue(verses.text.startsWith("John 3:16: For God so loved the world"))
+        assertEquals(EbScriptureText.Attribute.Link("bible:///John%203:16"), verses.spans.first().attribute)
+        assertNull("no Bible to read it in", library.study(reference))
+        assertEquals(EbStudyAnswer("", null, "bible:///John%203:16"),
+            library.study(reference, EbStudySettings(bible = "KJVZip", opensBible = true)))
+        assertEquals("https://example.org", library.study(EbTapTarget(EbTapKind.LINK, "https://example.org", context = context))!!.link)
+        assertNull(library.study(EbTapTarget(EbTapKind.VERSE, "16", context = context)))
+        assertNull(library.studyCommentary("Nope", "John", 3, 16))
+    }
+
+    @Test
     fun chaptersAReferenceNames() {
         EbVersification.locale = "de"
         assertEquals(listOf("1. Mose 49", "1. Mose 50", "2. Mose 1"),
@@ -133,6 +167,47 @@ class EbLibraryTest {
         assertTrue(library.chapters("DictZip", "Genesis 1").isEmpty())
         assertEquals("an entry that names none", emptyList<EbWorkChapter>(), library.readingChapters("DictZip", "Love", "KJVZip"))
         assertNull(library.readingChapters("Nope", "01.01", "KJVZip"))
+    }
+
+    /** A reading plan's day, stepped through as the Bible tab reads it (PocketSword's EBReadingPlanTests). */
+    @Test
+    fun aReadingDay() {
+        assertNull("a day needs a chapter", EbReadingDay.of(emptyList()))
+        val day = EbReadingDay.of(library.chapters("KJVZip", "Genesis 4-5; Ps 7"))!!
+        assertEquals("Genesis 4", day.current.text)
+        assertFalse(day.canGoPrevious)
+        assertNull(day.moveToPrevious())
+        assertEquals("Genesis 5", day.moveToNext()?.text)
+        assertEquals("Psalms 7", day.moveToNext()?.text)
+        assertFalse(day.canGoNext)
+        assertNull(day.moveToNext())
+        assertEquals("Genesis 5", day.moveToPrevious()?.text)
+        assertEquals("Genesis 4", day.moveTo(0)?.text)
+        assertNull(day.moveTo(3))
+        assertNull(day.moveTo(-1))
+
+        // a link in the day starts it at its chapter; asking does not move the day
+        assertEquals(2, day.position("Ps", 7))
+        assertNull("not one of the day's chapters", day.position("Gen", 6))
+        assertTrue(day.includes("Gen", 5))
+        assertFalse(day.includes("Ps", 8))
+        assertEquals(0, day.index)
+
+        // it can be ticked only once the last chapter is read to its end
+        assertTrue(day.currentChapterEndReached())
+        assertFalse("only the first time counts", day.currentChapterEndReached())
+        assertTrue(day.hasReachedEnd(0))
+        assertFalse(day.canComplete)
+        day.moveTo(2)
+        assertTrue(day.currentChapterEndReached())
+        assertTrue(day.canComplete)
+    }
+
+    @Test
+    fun whatAWorkIs() {
+        val kjv = library.work("KJVZip")!!
+        assertEquals(EbWork("KJVZip", false, library.info("KJVZip")!!.title, "KJVZip"), kjv)
+        assertNull(library.work("Nope"))
     }
 
     @Test
@@ -257,6 +332,14 @@ class EbLibraryTest {
         EbVersification.locale = null
         assertEquals(EbReference("3John", "3 John", "3 John", null, null, null), EbVersification.reference("III John"))
         assertNull(EbVersification.reference("Nothing 1"))
+
+        // as the readers show a reference (PocketSword's EBReaderTests)
+        assertEquals("1 Cor 3:16", EbVersification.titleReference("1 Corinthians 3:16"))
+        assertEquals("1. Mos 3:1", EbVersification.titleReference("1. Mose 3:1"))
+        assertEquals("Son 2:3", EbVersification.titleReference("Song of Solomon 2:3"))
+        assertEquals("PocketSword", EbVersification.titleReference("PocketSword"))
+        assertEquals("3 John 1:2\u2013" + "4 KJV", EbVersification.copyReferenceLine("3 John 1", 2, 4, "KJV"))
+        assertEquals("John 3:1", EbVersification.copyReferenceLine("John 3", 1, 1, null))
 
         // a book's name in full, in the locale
         EbVersification.locale = "fr"

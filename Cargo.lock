@@ -255,14 +255,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "117240f60069e65410b3ae1bb213295bd828f707b5bec6596a1afc8793ce0cbc"
 
 [[package]]
-name = "ebbookmarks"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "ebfetch"
 version = "0.3.0"
 dependencies = [
@@ -276,14 +268,14 @@ dependencies = [
 
 [[package]]
 name = "ebiblia"
-version = "0.7.1"
+version = "0.8.0"
 dependencies = [
- "ebbookmarks",
  "ebfetch",
  "ebmodules",
  "ebsearch",
  "ebsword",
  "ebtext",
+ "ebuserdata",
  "ebversification",
  "flate2",
  "jni-sys",
@@ -335,8 +327,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ebuserdata"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ebversification"
 version = "0.3.0"
+dependencies = [
+ "unicode-segmentation",
+]
 
 [[package]]
 name = "either"
@@ -1295,6 +1298,12 @@ checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
 dependencies = [
  "tinyvec",
 ]
+
+[[package]]
+name = "unicode-segmentation"
+version = "1.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8d309bcbf7a8c8c9b320728bfe9b8c49c0f177e26fd5bff47528db4cb7df8ddc"
 
 [[package]]
 name = "unwrap-infallible"

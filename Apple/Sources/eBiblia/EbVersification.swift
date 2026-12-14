@@ -162,4 +162,20 @@ public enum EbVersification {
 	public static func reference(_ text: String) -> EbReference? {
 		(try? EbCall.decode(EbReference?.self) { eb_reference(text, locale, $0) }) ?? nil
 	}
+
+	/// A reference as a tab's title shows it: the book cut to three letters (as a reader sees letters: one with its marks is one),
+	/// keeping a number before it ("1 Corinthians 3:16" is "1 Cor 3:16", "1. Mose 3:1" is "1. Mos 3:1"); a book of three letters
+	/// or fewer whole; text with no space (the app's name) as it is.
+	public static func titleReference(_ text: String) -> String {
+		(try? EbCall.decode(String.self) { eb_reference_title(text, $0) }) ?? text
+	}
+
+	/// The line put above copied verses: "John 3:16 KJV", "John 3:16–18 KJV" (an en dash), or the reference alone with no
+	/// module. `chapter` is the chapter's reference as shown ("3 John 1").
+	public static func copyReferenceLine(chapter: String, firstVerse: Int, lastVerse: Int, module: String?) -> String {
+		let line = try? EbCall.decode(String.self) {
+			eb_reference_copy_line(chapter, Int32(clamping: firstVerse), Int32(clamping: lastVerse), module, $0)
+		}
+		return line ?? "\(chapter):\(firstVerse)"
+	}
 }

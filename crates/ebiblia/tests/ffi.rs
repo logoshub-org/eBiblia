@@ -911,6 +911,18 @@ fn usfm_bibles_uploaded_read_searched_and_removed() {
     let bibles = ok(|out| unsafe { eb_library_usfm_bibles(lib.handle, out) });
     assert_eq!(bibles.as_array().unwrap().len(), 1);
     assert_eq!(bibles[0]["name"], name.as_str());
+    // what a work is, by name: the Bible as eBible.org's, a SWORD module as itself, nothing for neither
+    let work = |name: &str| ok(|out| unsafe { eb_library_work(lib.handle, c(name).as_ptr(), out) });
+    assert_eq!(
+        work(&name),
+        json!({ "name": name, "usfm": true, "title": bibles[0]["title"], "shortName": bibles[0]["shortName"] })
+    );
+    let kjv = ok(|out| unsafe { eb_library_module(lib.handle, c("KJVZip").as_ptr(), out) });
+    assert_eq!(
+        work("KJVZip"),
+        json!({ "name": "KJVZip", "usfm": false, "title": kjv["title"], "shortName": "KJVZip" })
+    );
+    assert_eq!(work("Nope"), Value::Null);
 
     let verses = verse_items(&table(|out| unsafe {
         eb_library_verse_texts(lib.handle, c(&name).as_ptr(), c("Gen").as_ptr(), 1, out)
@@ -1070,6 +1082,19 @@ fn stepping_and_what_a_reference_names() {
     );
     assert_eq!(names("Jude", "en")["chapter"], Value::Null);
     assert_eq!(names("Nothing 1", "en"), Value::Null);
+
+    // as the readers show a reference: a tab's title, and the line above copied verses
+    let title = |text: &str| ok(|out| unsafe { eb_reference_title(c(text).as_ptr(), out) });
+    assert_eq!(title("1 Corinthians 3:16"), "1 Cor 3:16");
+    assert_eq!(title("1. Mose 3:1"), "1. Mos 3:1");
+    assert_eq!(title("PocketSword"), "PocketSword");
+    let line = |chapter: &str, first: i32, last: i32, module: Option<&str>| {
+        let module = module.map(c);
+        let module = module.as_ref().map_or(null(), |m| m.as_ptr());
+        ok(|out| unsafe { eb_reference_copy_line(c(chapter).as_ptr(), first, last, module, out) })
+    };
+    assert_eq!(line("3 John 1", 2, 4, Some("KJV")), "3 John 1:2\u{2013}4 KJV");
+    assert_eq!(line("John 3", 16, 16, None), "John 3:16");
 }
 
 /// Writes a dictionary (RawLD: an index of starts and lengths, and the entries) into a library.
@@ -1142,6 +1167,157 @@ fn lexicons_and_what_their_keys_stand_for() {
     fails(EB_ERR_NOT_FOUND, |out| unsafe {
         eb_library_key_meaning(lib.handle, c("Greek").as_ptr(), c("09999").as_ptr(), out)
     });
+}
+
+/// What a tap leads to: the cases of PocketSword's tests of its resolvers (iOS `EBStudyResolverTests`, Android's), over
+/// the fixture Bible and lexicons made here.
+#[test]
+fn a_tap_leads_to_what_explains_it() {
+    let lib = library("study");
+    let modules = PathBuf::from(&lib.root).join("library");
+    dictionary(&modules, "Greek", "Feature=GreekDef", &[("03056", "3056 logos"), ("00026", "26 agape")]);
+    dictionary(&modules, "Theirs", "Feature=GreekDef", &[("03056", "the chosen one")]);
+    dictionary(&modules, "Lettered", "Feature=HebrewDef", &[("H7225", "7225 re'shiyth")]);
+    dictionary(&modules, "Codes", "Feature=GreekParse", &[("N-NSM", "Noun Nominative Singular Masculine")]);
+    dictionary(&modules, "Easton", "Lang=en", &[("GRACE", "Favour")]);
+    let see = r#"3588 the definite article; see <a href="sword://Linked/00846">846</a>"#;
+    dictionary(&modules, "Linked", "Feature=GreekDef\nSourceType=ThML", &[("03588", see)]);
+    ok(|out| unsafe { eb_library_reload(lib.handle, out) });
+    let study = |target: Value, settings: Value| {
+        let (target, settings) = (c(&target.to_string()), c(&settings.to_string()));
+        ok(|out| unsafe { eb_library_study(lib.handle, target.as_ptr(), settings.as_ptr(), out) })
+    };
+    let plain = |target: Value| study(target, json!({}));
+    let text = |answer: &Value| answer["text"]["text"].as_str().unwrap_or_default().to_string();
+    let links = |answer: &Value| -> Vec<(u64, String)> {
+        let spans = answer["text"]["spans"].as_array().cloned().unwrap_or_default();
+        let links = spans.iter().filter(|s| s["kind"] == "link");
+        links.map(|s| (s["start"].as_u64().unwrap(), s["target"].as_str().unwrap().to_string())).collect()
+    };
+
+    // a Strong's number: the first lexicon that has it, and a link that searches for it
+    let greek = plain(json!({ "kind": "strongs", "key": "G3056", "strongs": { "language": "greek", "number": 3056 } }));
+    assert_eq!((&greek["title"], &greek["link"]), (&json!("G3056"), &Value::Null));
+    assert_eq!(text(&greek), "3056 logos\n\nFind all occurrences");
+    assert_eq!(links(&greek), [(12, "search://G3056".to_string())]);
+    let unsearched = study(json!({ "kind": "strongs", "key": "G3056" }), json!({ "searchLink": false }));
+    assert_eq!(text(&unsearched), "3056 logos", "a number in its key alone, and no search");
+    let chosen =
+        study(json!({ "kind": "strongs", "key": "G3056" }), json!({ "lexicons": { "strongsGreek": ["Theirs"] } }));
+    assert!(text(&chosen).starts_with("the chosen one"), "the reader's lexicon first");
+    // made by hand: the language in its attributes, the number padded
+    let hebrew = plain(json!({ "kind": "strongs", "key": "07225", "attributes": { "language": "Hebrew" } }));
+    assert_eq!((hebrew["title"].as_str(), text(&hebrew).starts_with("7225 re'shiyth")), (Some("H7225"), true));
+    // a number no lexicon has, in the app's words
+    let german = json!({ "words": { "notIn": "{entry} fehlt in {lexicons}." } });
+    assert_eq!(
+        text(&study(json!({ "kind": "strongs", "key": "G9999" }), german)),
+        "G9999 fehlt in Greek, Linked, Theirs."
+    );
+    // an entry's own links stay where they are, the search link after them
+    let linked = plain(json!({ "kind": "strongs", "key": "G3588" }));
+    let own = "3588 the definite article; see 846";
+    assert_eq!(text(&linked), format!("{own}\n\nFind all occurrences"));
+    let (at, after) = ((own.len() - 3) as u64, (own.len() + 2) as u64);
+    assert_eq!(links(&linked), [(at, "sword://Linked/00846".to_string()), (after, "search://G3588".to_string())]);
+
+    // a morphology code: its code, not its scheme; no search
+    let code = plain(json!({ "kind": "morph", "key": "robinson:N-NSM" }));
+    assert_eq!((code["title"].as_str(), text(&code)), (Some("N-NSM"), "Noun Nominative Singular Masculine".into()));
+    let typed = plain(json!({ "kind": "morph", "key": "x", "morphology": { "scheme": "robinson", "code": "N-NSM" } }));
+    assert_eq!(text(&typed), text(&code));
+    let tense = plain(json!({ "kind": "morph", "key": "strongMorph:TH8799" }));
+    assert_eq!(text(&tense), "No installed lexicon explains this code.");
+    let words = json!({ "words": { "noHebrewMorphologyLexicon": "Kein Lexikon" } });
+    assert_eq!(text(&study(json!({ "kind": "morph", "key": "oshm:HC" }), words)), "Kein Lexikon");
+
+    // a word: its number, then its code, each titled
+    let word = plain(json!({ "kind": "word", "key": "", "lexicalData": {
+        "strongs": [{ "language": "greek", "number": 3056 }], "morphology": [{ "scheme": "robinson", "code": "N-NSM" }] } }));
+    assert_eq!(word["title"], "G3056 · N-NSM");
+    assert_eq!(text(&word), "G3056\n3056 logos\n\nFind all occurrences\n\nN-NSM\nNoun Nominative Singular Masculine");
+    let from_attributes = plain(json!({ "kind": "word", "key": "", "attributes": { "lemma": "strong:G3056" } }));
+    assert_eq!(from_attributes["title"], "G3056");
+    assert_eq!(plain(json!({ "kind": "word", "key": "" })), Value::Null);
+
+    // a note's words, and under them the verses its references name, where the note is written
+    let kjv = json!({ "bible": "KJVZip" });
+    let in_john = json!({ "offset": 0, "verse": 16, "passage": { "work": "KJVZip", "versification": "KJV", "book": "John", "chapter": 3 } });
+    let note = study(
+        json!({ "kind": "footnote", "key": "n1", "attributes": { "text": "See 17", "references": "17" }, "context": in_john }),
+        kjv.clone(),
+    );
+    assert!(text(&note).starts_with("See 17\n\nJohn 3:17: For God sent"), "{}", text(&note));
+    assert_eq!(links(&note), [(8, "bible:///John%203:17".to_string())]);
+    assert_eq!(study(json!({ "kind": "footnote", "key": "n1" }), kjv.clone()), Value::Null, "a note without words");
+
+    // a cross-reference: each verse on its line, named in the locale, a link to it; titled by the Bible
+    let refs = json!({ "kind": "crossReference", "key": "x", "attributes": { "references": "John.3.16 John.3.17" } });
+    let cross = study(refs.clone(), json!({ "bible": "KJVZip", "locale": "de" }));
+    assert_eq!(cross["title"], "KJVZip");
+    let lines: Vec<String> = text(&cross).lines().map(|l| l.split(':').take(2).collect::<Vec<_>>().join(":")).collect();
+    assert_eq!(lines, ["Johannes 3:16", "Johannes 3:17"]);
+    assert_eq!(links(&cross)[0], (0, "bible:///Johannes%203:16".to_string()));
+    assert_eq!(plain(refs), Value::Null, "no Bible to read it in");
+
+    // a reference: its verses, a work name that is no module passed over; a reading plan's opens the Bible
+    let scripture = json!({ "kind": "scripture", "key": "John.3.16", "attributes": { "work": "Bible" } });
+    let shown = study(scripture.clone(), kjv.clone());
+    assert_eq!(shown["title"], "John.3.16");
+    assert!(text(&shown).starts_with("John 3:16: For God so loved"));
+    let opens = json!({ "bible": "KJVZip", "opensBible": true });
+    assert_eq!(study(scripture, opens.clone()), json!({ "title": "", "text": null, "link": "bible:///John%203:16" }));
+    assert_eq!(study(json!({ "kind": "scripture", "key": "Nothing.1" }), opens)["link"], "bible:///Nothing.1");
+
+    // a dictionary's link
+    let entry = |work: &str, key: &str| plain(json!({ "kind": "entry", "key": key, "attributes": { "work": work } }));
+    assert_eq!(
+        (entry("Easton", "Grace")["title"].as_str(), text(&entry("Easton", "Grace"))),
+        (Some("Grace"), "Favour".into())
+    );
+    assert_eq!(text(&entry("Webster", "Love")), "Webster is not installed.");
+    assert_eq!(text(&entry("Easton", "Nope")), "Nope is not in Easton.");
+
+    // links: only the schemes the apps open; a verse number leads nowhere
+    for (key, opened) in [
+        ("search://H0430", true),
+        ("https://example.org", true),
+        ("bible:///John%203:16", true),
+        ("javascript:alert(1)", false),
+        ("plain", false),
+    ] {
+        let answer = plain(json!({ "kind": "link", "key": key }));
+        assert_eq!(answer["link"].as_str(), opened.then_some(key), "{key}");
+    }
+    assert_eq!(plain(json!({ "kind": "verse", "key": "3" })), Value::Null);
+
+    // a commentary on one verse, titled; a verse it is silent on says so; a module not installed is nothing
+    let commentary = |name: &str, verse: i32| {
+        ok(|out| unsafe {
+            eb_library_study_commentary(lib.handle, c(name).as_ptr(), c("John").as_ptr(), 3, verse, null(), out)
+        })
+    };
+    let on = commentary("KJVZip", 16);
+    assert_eq!(on["title"], "KJVZip John 3:16");
+    assert!(text(&on).contains("God so loved"));
+    assert_eq!(text(&commentary("KJVZip", 99)), "No commentary on this verse.");
+    assert_eq!(commentary("Missing", 16), Value::Null);
+
+    // what does not read
+    let wrong = |target: &str, settings: Option<&str>| {
+        let (target, settings) = (c(target), settings.map(c));
+        let settings = settings.as_ref().map_or(null(), |s| s.as_ptr());
+        call(|out| unsafe { eb_library_study(lib.handle, target.as_ptr(), settings, out) }).0
+    };
+    assert_eq!(wrong(r#"{"key": "G1"}"#, None), EB_ERR_ARGUMENT);
+    assert_eq!(wrong(r#"{"kind": "strongs", "key": "G1"}"#, Some(r#"{"unknown": 1}"#)), EB_ERR_ARGUMENT);
+    assert_eq!(wrong(r#"{"kind": "strongs", "key": "G26"}"#, None), EB_OK, "settings may be null");
+
+    // a Hebrew parsing code (OSHM), once a lexicon of them is installed, is looked up as a Greek code is
+    dictionary(&modules, "OSHM", "Feature=HebrewParse", &[("HC", "Hebrew: Conjunction")]);
+    ok(|out| unsafe { eb_library_reload(lib.handle, out) });
+    let hebrew_code = plain(json!({ "kind": "morph", "key": "oshm:HC" }));
+    assert_eq!((hebrew_code["title"].as_str(), text(&hebrew_code)), (Some("HC"), "Hebrew: Conjunction".into()));
 }
 
 #[test]
@@ -1588,6 +1764,110 @@ fn bookmarks_are_kept_in_their_file() {
     unsafe { eb_bookmarks_close(b) };
     unsafe { eb_bookmarks_close(null_mut()) };
     fails(EB_ERR_ARGUMENT, |out| unsafe { eb_bookmarks_items(null(), out) });
+}
+
+#[test]
+fn the_history_is_kept_in_its_file() {
+    let path = temp("history").join("EBHistory.json");
+    let file = c(path.to_str().unwrap());
+    let open = || {
+        let mut history = null_mut();
+        assert_eq!(ok(|out| unsafe { eb_history_open(file.as_ptr(), &mut history, out) }), Value::Null);
+        history
+    };
+    let h = open();
+    let entries = || ok(|out| unsafe { eb_history_entries(h, out) });
+    let add = |place: Value, module: Option<&str>| {
+        let (place, module) = (c(&place.to_string()), module.map(c));
+        call(|out| unsafe { eb_history_add(h, place.as_ptr(), module.as_ref().map_or(null(), |m| m.as_ptr()), out) }).0
+    };
+    assert_eq!(ok(|out| unsafe { eb_history_read_only(h, out) }), false);
+    assert_eq!(entries(), json!([]));
+
+    let john = json!({ "book": "John", "chapter": 3, "firstVerse": 16, "lastVerse": 16 });
+    assert_eq!(add(json!({ "book": "John", "chapter": 3, "firstVerse": 16 }), Some("KJV")), EB_OK);
+    assert_eq!(add(json!({ "book": "Gen", "chapter": 1, "firstVerse": 1 }), None), EB_OK);
+    assert_eq!(add(john.clone(), Some("KJV")), EB_OK);
+    let now = entries();
+    assert_eq!(now.as_array().unwrap().len(), 2, "the same place moves up");
+    assert_eq!((&now[0]["reference"], &now[0]["module"]), (&john, &json!("KJV")));
+    assert!(now[0]["date"].as_i64().unwrap() > 1_700_000_000);
+    assert_eq!(now[1]["module"], Value::Null);
+    assert_eq!(add(json!({ "book": "John", "chapter": 0, "firstVerse": 1 }), None), EB_ERR_ARGUMENT);
+    assert_eq!(add(json!("John 3:16"), None), EB_ERR_ARGUMENT);
+
+    ok(|out| unsafe { eb_history_remove(h, 1, out) });
+    fails(EB_ERR_ARGUMENT, |out| unsafe { eb_history_remove(h, 1, out) });
+    fails(EB_ERR_ARGUMENT, |out| unsafe { eb_history_remove(h, -1, out) });
+    let kept = entries();
+    assert_eq!(kept.as_array().unwrap().len(), 1);
+    assert_eq!(kept[0]["reference"], john);
+    unsafe { eb_history_close(h) };
+    let h = open();
+    assert_eq!(ok(|out| unsafe { eb_history_entries(h, out) }), kept, "kept");
+    ok(|out| unsafe { eb_history_clear(h, out) });
+    assert_eq!(ok(|out| unsafe { eb_history_entries(h, out) }), json!([]));
+    unsafe { eb_history_close(h) };
+
+    // a newer version's file
+    fs::write(&path, r#"{"version": 9, "entries": []}"#).unwrap();
+    let h = open();
+    assert_eq!(ok(|out| unsafe { eb_history_read_only(h, out) }), true);
+    fails(EB_ERR_UNSUPPORTED, |out| unsafe { eb_history_clear(h, out) });
+    unsafe { eb_history_close(h) };
+    unsafe { eb_history_close(null_mut()) };
+    fails(EB_ERR_ARGUMENT, |out| unsafe { eb_history_entries(null(), out) });
+}
+
+#[test]
+fn the_reading_progress_are_kept_in_their_file() {
+    let path = temp("days").join("EBReadingProgress.json");
+    let file = c(path.to_str().unwrap());
+    let open = || {
+        let mut days = null_mut();
+        assert_eq!(ok(|out| unsafe { eb_reading_progress_open(file.as_ptr(), &mut days, out) }), Value::Null);
+        days
+    };
+    let d = open();
+    let (module, other) = (c("MCheyne"), c("Daily"));
+    let (day, next, wrong) = (c("2026-11-10"), c("2026-11-11"), c("2026-02-30"));
+    let set = |m: &CString, day: &CString, read: bool| {
+        ok(|out| unsafe { eb_reading_progress_set(d, m.as_ptr(), day.as_ptr(), i32::from(read), out) })
+    };
+    assert_eq!(ok(|out| unsafe { eb_reading_progress_read_only(d, out) }), false);
+    assert_eq!(set(&module, &next, true), true);
+    assert_eq!(set(&module, &day, true), true);
+    assert_eq!(set(&module, &day, true), false, "already read");
+    assert_eq!(set(&other, &day, true), true);
+    assert_eq!(ok(|out| unsafe { eb_reading_progress_is_read(d, module.as_ptr(), day.as_ptr(), out) }), true);
+    assert_eq!(
+        ok(|out| unsafe { eb_reading_progress_days(d, module.as_ptr(), out) }),
+        json!(["2026-11-10", "2026-11-11"])
+    );
+    assert_eq!(ok(|out| unsafe { eb_reading_progress_count(d, module.as_ptr(), out) }), 2);
+    fails(EB_ERR_ARGUMENT, |out| unsafe { eb_reading_progress_is_read(d, module.as_ptr(), wrong.as_ptr(), out) });
+    fails(EB_ERR_ARGUMENT, |out| unsafe { eb_reading_progress_set(d, module.as_ptr(), wrong.as_ptr(), 1, out) });
+    assert_eq!(set(&module, &next, false), true);
+    unsafe { eb_reading_progress_close(d) };
+    let d = open();
+    assert_eq!(ok(|out| unsafe { eb_reading_progress_days(d, module.as_ptr(), out) }), json!(["2026-11-10"]), "kept");
+    assert_eq!(ok(|out| unsafe { eb_reading_progress_clear(d, module.as_ptr(), out) }), true);
+    assert_eq!(ok(|out| unsafe { eb_reading_progress_clear(d, module.as_ptr(), out) }), false);
+    assert_eq!(
+        ok(|out| unsafe { eb_reading_progress_count(d, other.as_ptr(), out) }),
+        1,
+        "another work keeps its days"
+    );
+    unsafe { eb_reading_progress_close(d) };
+
+    // a newer version's file
+    fs::write(&path, r#"{"version": 9, "modules": {}}"#).unwrap();
+    let d = open();
+    assert_eq!(ok(|out| unsafe { eb_reading_progress_read_only(d, out) }), true);
+    fails(EB_ERR_UNSUPPORTED, |out| unsafe { eb_reading_progress_set(d, module.as_ptr(), day.as_ptr(), 1, out) });
+    unsafe { eb_reading_progress_close(d) };
+    unsafe { eb_reading_progress_close(null_mut()) };
+    fails(EB_ERR_ARGUMENT, |out| unsafe { eb_reading_progress_count(null(), module.as_ptr(), out) });
 }
 
 /// A bookmark keeps a place by its book's OSIS id and shows it by name, so each must read back as the other: every book

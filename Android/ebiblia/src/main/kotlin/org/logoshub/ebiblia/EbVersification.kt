@@ -148,4 +148,14 @@ object EbVersification {
         return EbReference(found.getString("book"), found.getString("name"), found.getString("englishName"), number("chapter"),
             number("verse"), number("lastVerse"))
     }
+
+    /** A reference as a tab's title shows it: the book cut to three letters (as a reader sees letters: one with its marks is one),
+     *  keeping a number before it ("1 Corinthians 3:16" is "1 Cor 3:16", "1. Mose 3:1" is "1. Mos 3:1"); a book of three letters or
+     *  fewer whole; text with no space (the app's name) as it is. */
+    fun titleReference(text: String): String = EbNative.referenceTitle(text).json() as? String ?: text
+
+    /** The line put above copied verses: "John 3:16 KJV", "John 3:16–18 KJV" (an en dash), or the reference alone with no
+     *  [module]. [chapter] is the chapter's reference as shown ("3 John 1"). */
+    fun copyReferenceLine(chapter: String, firstVerse: Int, lastVerse: Int, module: String?): String =
+        EbNative.referenceCopyLine(chapter, firstVerse, lastVerse, module).json() as? String ?: "$chapter:$firstVerse"
 }

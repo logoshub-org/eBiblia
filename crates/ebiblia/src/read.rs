@@ -9,7 +9,7 @@ use ebmodules::{Conf, Module, ModuleType};
 use ebsearch::analysis::fold;
 use ebsword::{Chapter, LexModule, VerseModule};
 use ebtext::{parse_chapter, verse_texts, ModuleFacts, ParsedText, Presentation, SourceType, VerseText};
-use ebversification::{verses_in, Verse};
+use ebversification::{verses_in, Locale, Verse};
 use serde_json::{json, Value};
 use std::ffi::c_char;
 use std::path::Path;
@@ -303,51 +303,63 @@ pub unsafe extern "C" fn eb_library_passage(
         let from = optional_text(from, "place")?;
         let locale = locale(optional_text(locale_name, "locale")?);
         let limit = if limit == 0 { usize::MAX } else { limit as usize };
-        with_books(library, name, |books| {
-            let from = from.and_then(|from| verses_in(from, books, None, locale).into_iter().next());
-            let mut found: Vec<Value> = Vec::new();
-            // the chapter read last, and the bridge given last
-            let mut read: Option<((usize, u16), Vec<VerseText>)> = None;
-            let mut bridge = None;
-            for named in verses_in(reference, books, from, locale) {
-                if found.len() >= limit {
-                    break;
-                }
-                let chapter = (named.book, named.chapter);
-                if read.as_ref().is_none_or(|(at, _)| *at != chapter) {
-                    let rows = chapter_verses(library, name, books[named.book].osis, named.chapter as usize);
-                    match rows {
-                        Ok(rows) => read = Some((chapter, rows)),
-                        Err(e) if e.code == EB_ERR_NOT_FOUND => read = Some((chapter, Vec::new())),
-                        Err(e) => return Err(e),
-                    }
-                }
-                let rows = read.as_ref().map_or(&[][..], |(_, rows)| rows);
-                let number = u32::from(named.verse);
-                // a verse's words may be in parts (a heading or a psalm's title between them)
-                let parts: Vec<&VerseText> = rows
-                    .iter()
-                    .filter(|row| match number {
-                        0 => row.title,
-                        _ => !row.title && (row.verse..=row.last_verse.unwrap_or(row.verse)).contains(&number),
-                    })
-                    .filter(|row| !row.text.is_empty())
-                    .collect();
-                let Some(first) = parts.first() else { continue };
-                let last = first.last_verse.filter(|_| number > 0);
-                let whole = last.map(|_| (chapter, first.verse));
-                if whole.is_some() && whole == bridge {
-                    continue;
-                }
-                bridge = whole;
-                let verse = Verse { verse: if last.is_some() { first.verse as u16 } else { named.verse }, ..named };
-                found.push(json!({
-                    "verse": verse_json(&books[named.book], &verse, last, locale),
-                    "lastVerse": last,
-                    "text": parts.iter().map(|p| p.text.as_str()).collect::<Vec<_>>().join(" "),
-                }));
+        Ok(Value::Array(passage(library, name, reference, from, limit, locale)?))
+    })
+}
+
+/// The verses a reference names, as `eb_library_passage` gives them, at most `limit`.
+pub(crate) fn passage(
+    library: &EbLibrary,
+    name: &str,
+    reference: &str,
+    from: Option<&str>,
+    limit: usize,
+    locale: &Locale,
+) -> Result<Vec<Value>, Failure> {
+    with_books(library, name, |books| {
+        let from = from.and_then(|from| verses_in(from, books, None, locale).into_iter().next());
+        let mut found: Vec<Value> = Vec::new();
+        // the chapter read last, and the bridge given last
+        let mut read: Option<((usize, u16), Vec<VerseText>)> = None;
+        let mut bridge = None;
+        for named in verses_in(reference, books, from, locale) {
+            if found.len() >= limit {
+                break;
             }
-            Ok(Value::Array(found))
-        })
+            let chapter = (named.book, named.chapter);
+            if read.as_ref().is_none_or(|(at, _)| *at != chapter) {
+                let rows = chapter_verses(library, name, books[named.book].osis, named.chapter as usize);
+                match rows {
+                    Ok(rows) => read = Some((chapter, rows)),
+                    Err(e) if e.code == EB_ERR_NOT_FOUND => read = Some((chapter, Vec::new())),
+                    Err(e) => return Err(e),
+                }
+            }
+            let rows = read.as_ref().map_or(&[][..], |(_, rows)| rows);
+            let number = u32::from(named.verse);
+            // a verse's words may be in parts (a heading or a psalm's title between them)
+            let parts: Vec<&VerseText> = rows
+                .iter()
+                .filter(|row| match number {
+                    0 => row.title,
+                    _ => !row.title && (row.verse..=row.last_verse.unwrap_or(row.verse)).contains(&number),
+                })
+                .filter(|row| !row.text.is_empty())
+                .collect();
+            let Some(first) = parts.first() else { continue };
+            let last = first.last_verse.filter(|_| number > 0);
+            let whole = last.map(|_| (chapter, first.verse));
+            if whole.is_some() && whole == bridge {
+                continue;
+            }
+            bridge = whole;
+            let verse = Verse { verse: if last.is_some() { first.verse as u16 } else { named.verse }, ..named };
+            found.push(json!({
+                "verse": verse_json(&books[named.book], &verse, last, locale),
+                "lastVerse": last,
+                "text": parts.iter().map(|p| p.text.as_str()).collect::<Vec<_>>().join(" "),
+            }));
+        }
+        Ok(found)
     })
 }

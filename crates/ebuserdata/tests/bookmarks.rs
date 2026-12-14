@@ -2,16 +2,17 @@
 // Copyright (C) 2026 Logos Hub Ltd
 
 //! The file and its rules, and the store over a real folder. The cases are those of PocketSword's own tests of its earlier
-//! Swift code (D108), which iOS ran as Swift and Android through Skip; `written-by-0.5.json` was written by both, byte for
+//! Swift code (D108), which iOS ran as Swift and Android through Skip; `bookmarks-written-by-0.5.json` was written by both, byte for
 //! byte the same.
 
-use ebbookmarks::*;
+use ebuserdata::bookmarks::*;
+use ebuserdata::{Error, ReadError, Reference};
 use std::fs;
 use std::path::PathBuf;
 
 const NOW: i64 = 1_800_000_000;
-const WRITTEN: &[u8] = include_bytes!("fixtures/written-by-0.5.json");
-const EMPTY: &[u8] = include_bytes!("fixtures/empty.json");
+const WRITTEN: &[u8] = include_bytes!("fixtures/bookmarks-written-by-0.5.json");
+const EMPTY: &[u8] = include_bytes!("fixtures/bookmarks-empty.json");
 
 fn folder(id: &str, parent: Option<&str>, colour: Option<&str>) -> Item {
     Item::folder(id, parent, id, colour, NOW)
@@ -31,7 +32,7 @@ fn ids<'a>(items: impl IntoIterator<Item = &'a Item>) -> Vec<&'a str> {
 
 /// A folder of its own for a test, emptied.
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("ebbookmarks-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("ebuserdata-bookmarks-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir.join("EBBookmarks.json")
@@ -152,7 +153,7 @@ fn an_edit_keeps_its_place_unless_it_changes_folder() {
 #[test]
 fn bookmarks_and_folders_are_added_edited_and_saved() {
     let path = scratch("edits");
-    let mut store = Store::open(&path, "Marks", NOW).unwrap();
+    let mut store = Bookmarks::open(&path, "Marks", NOW).unwrap();
     let saved = || File::read(&fs::read(&path).unwrap()).unwrap();
     assert_eq!(ids(saved().items()), ["marks"], "made at once, and saved");
     assert_eq!(saved().items()[0].colour.as_deref(), Some(MARKS_COLOUR));
@@ -197,7 +198,7 @@ fn bookmarks_and_folders_are_added_edited_and_saved() {
 #[test]
 fn what_cannot_be_is_refused_and_changes_nothing() {
     let path = scratch("refused");
-    let mut store = Store::open(&path, "Marks", NOW).unwrap();
+    let mut store = Bookmarks::open(&path, "Marks", NOW).unwrap();
     store.add(Item::bookmark("b", Some("marks"), "b", &place("Gen.1.1"), NOW)).unwrap();
     let before = fs::read(&path).unwrap();
     let gen = place("Gen.1.2");
@@ -230,7 +231,7 @@ fn the_marks_folder_takes_the_bookmarks_at_the_top_when_the_file_is_opened() {
         mark("b3", None, "John.3.16"),
     ]);
     fs::write(&path, file.write()).unwrap();
-    let store = Store::open(&path, "Notes", NOW).unwrap();
+    let store = Bookmarks::open(&path, "Notes", NOW).unwrap();
     assert_eq!(ids(store.file().children(None)), ["marks", "f"]);
     assert_eq!(ids(store.file().children(Some("marks"))), ["b1", "b3"]);
     assert_eq!(store.file().item("marks").unwrap().name, "Notes");
@@ -241,7 +242,7 @@ fn the_marks_folder_takes_the_bookmarks_at_the_top_when_the_file_is_opened() {
 fn a_file_the_apps_wrote_is_left_as_it_is_until_it_changes() {
     let path = scratch("as-it-is");
     fs::write(&path, WRITTEN).unwrap();
-    let mut store = Store::open(&path, "Marks", NOW).unwrap();
+    let mut store = Bookmarks::open(&path, "Marks", NOW).unwrap();
     assert_eq!(fs::read(&path).unwrap(), WRITTEN);
     let items = store.file().items().to_vec();
     store.replace(items).unwrap();
@@ -253,7 +254,7 @@ fn a_newer_apps_file_is_never_written_over() {
     let path = scratch("newer");
     let newer = br#"{"version": 9, "items": []}"#;
     fs::write(&path, newer).unwrap();
-    let mut store = Store::open(&path, "Marks", NOW).unwrap();
+    let mut store = Bookmarks::open(&path, "Marks", NOW).unwrap();
     assert!(store.read_only());
     assert!(matches!(store.add(Item::bookmark("x", None, "x", &place("Gen.1.1"), NOW)), Err(Error::ReadOnly)));
     assert!(matches!(store.replace(Vec::new()), Err(Error::ReadOnly)));
@@ -266,7 +267,7 @@ fn an_unreadable_file_is_set_aside() {
     let path = scratch("unreadable");
     fs::write(path.with_file_name("EBBookmarks-unreadable.json"), "an earlier one").unwrap();
     fs::write(&path, "not json").unwrap();
-    let store = Store::open(&path, "Marks", NOW).unwrap();
+    let store = Bookmarks::open(&path, "Marks", NOW).unwrap();
     assert!(!store.read_only());
     assert_eq!(ids(store.file().items()), ["marks"]);
     assert_eq!(fs::read(path.with_file_name("EBBookmarks-unreadable.json")).unwrap(), b"not json");
@@ -277,18 +278,18 @@ fn a_file_that_cannot_be_read_now_is_an_error_and_stays() {
     // a folder in its place is there, and cannot be read
     let path = scratch("there");
     fs::create_dir(&path).unwrap();
-    assert!(matches!(Store::open(&path, "Marks", NOW), Err(Error::Io(_))));
+    assert!(matches!(Bookmarks::open(&path, "Marks", NOW), Err(Error::Io(_))));
     assert!(path.is_dir());
 }
 
 #[test]
 fn a_change_that_cannot_be_saved_is_not_made() {
     let path = scratch("full");
-    let mut store = Store::open(&path, "Marks", NOW).unwrap();
+    let mut store = Bookmarks::open(&path, "Marks", NOW).unwrap();
     let before = store.file().clone();
     fs::remove_dir_all(path.parent().unwrap()).unwrap();
     assert!(matches!(store.add(Item::folder("f", None, "f", None, NOW)), Err(Error::Io(_))));
     assert_eq!(store.file(), &before);
-    let store = Store::open(&path, "Marks", NOW).expect("nowhere to write: still readable");
+    let store = Bookmarks::open(&path, "Marks", NOW).expect("nowhere to write: still readable");
     assert_eq!(ids(store.file().items()), ["marks"]);
 }

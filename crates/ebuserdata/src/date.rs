@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Logos Hub Ltd
 
-//! The file's dates: ISO 8601 in UTC to the second (`2027-01-15T08:00:00Z`), held as seconds since 1970.
+//! The files' dates and times: ISO 8601 in UTC to the second (`2027-01-15T08:00:00Z`), held as seconds since 1970.
 
 use serde::{Deserialize, Deserializer, Serializer};
 
 /// Days since 1970-01-01 of a date of the Gregorian calendar (years counted from March, in eras of 400).
-fn days(year: i64, month: i64, day: i64) -> i64 {
+pub(crate) fn days(year: i64, month: i64, day: i64) -> i64 {
     let year = if month <= 2 { year - 1 } else { year };
     let era = year.div_euclid(400);
     let year_of_era = year.rem_euclid(400);
@@ -15,7 +15,7 @@ fn days(year: i64, month: i64, day: i64) -> i64 {
 }
 
 /// The date `days` after 1970-01-01.
-fn civil(days: i64) -> (i64, i64, i64) {
+pub(crate) fn civil(days: i64) -> (i64, i64, i64) {
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
     let day_of_era = z.rem_euclid(146_097);

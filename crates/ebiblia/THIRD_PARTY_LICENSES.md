@@ -2,7 +2,7 @@
 
 ebiblia is Logos Hub's (Apache-2.0): eBiblia's C interface, which the apps' native libraries are built from (the
 iOS XCFramework, the Android `.so` per ABI). It links eBiblia's own crates, all Logos Hub's: ebsword (Apache-2.0),
-ebmodules, ebversification, ebfetch, ebtext, ebsearch and ebbookmarks (Apache-2.0), and through
+ebmodules, ebversification, ebfetch, ebtext, ebsearch and ebuserdata (Apache-2.0), and through
 them the Rust crates below and Rust's standard library. Where a crate is offered under several licences, eBiblia takes
 the one named here; all are compatible with Apache-2.0. Versions are those in the workspace's
 `Cargo.lock`; the list is what `cargo tree -p ebiblia -e normal` links for `aarch64-apple-ios` and
@@ -131,6 +131,7 @@ This file, with eBiblia's `LICENSE` and the notices below, goes with every nativ
 | typetag | 0.2.23 | MIT | David Tolnay |
 | unicode-ident | 1.0.27 | MIT AND Unicode-3.0 | David Tolnay |
 | unicode-normalization | 0.1.26 | MIT AND Unicode-3.0 | kwantam, Manish Goregaokar |
+| unicode-segmentation | 1.14.0 | MIT AND Unicode-3.0 | kwantam, Manish Goregaokar |
 | unwrap-infallible | 1.0.0 | MIT | Mikhail Zabaluev |
 | utf8-ranges | 1.0.5 | MIT | Andrew Gallant |
 | uuid | 1.29.3 | MIT | (the uuid authors) |
@@ -144,7 +145,7 @@ This file, with eBiblia's `LICENSE` and the notices below, goes with every nativ
 
 ## MIT License
 
-Applies to every component above whose licence taken is MIT (and to unicode-ident and unicode-normalization
+Applies to every component above whose licence taken is MIT (and to unicode-ident, unicode-normalization and unicode-segmentation
 under MIT, with their Unicode data under Unicode-3.0), with each one's copyright or authors above, among them
 usfm3's marker grouping (James Cuénod).
 
@@ -263,7 +264,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Unicode License v3
 
-Applies to the Unicode data in Rust's standard library, unicode-ident and unicode-normalization, and to ebtext's
+Applies to the Unicode data in Rust's standard library, unicode-ident, unicode-normalization and unicode-segmentation, and to ebtext's
 tables of general categories and the Ideographic property (`src/unicode_tables.rs`, Copyright © 1991-2025 Unicode, Inc.).
 
 ```

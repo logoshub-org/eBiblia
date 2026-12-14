@@ -210,6 +210,21 @@ data class EbUsfmBible(
     }
 }
 
+/** What a work is, by name ([EbLibrary.work]): a SWORD module or a USFM Bible, as a reader's module button and the lists name it. */
+data class EbWork(
+    val name: String,
+    /** A USFM Bible (eBible.org's, or one uploaded), not a SWORD module. */
+    val isUsfm: Boolean,
+    /** A SWORD module's description (or its name); a USFM Bible's title. */
+    val title: String,
+    /** The name on a module button: a SWORD module's name; a USFM Bible's short name ("KJV2006" for "eng-kjv2006"). */
+    val shortName: String,
+) {
+    internal companion object {
+        fun of(o: JSONObject) = EbWork(o.getString("name"), o.getBoolean("usfm"), o.getString("title"), o.getString("shortName"))
+    }
+}
+
 /** Where a Strong's number or a morphology code is explained ([EbLibrary.lexicon]). */
 data class EbLexiconEntry(
     /** The number or code as it is shown: "H7225", "N-NSF". Bare digits are a Greek number. */
@@ -294,6 +309,10 @@ class EbLibrary(val path: String, val usfmFolder: String? = null, val indexFolde
 
     /** The installed USFM Bibles, by title. */
     fun usfmBibles(): List<EbUsfmBible> = (call { EbNative.libraryUsfmBibles(it).json() } as? JSONArray).objects().map(EbUsfmBible::of)
+
+    /** What the work of that name is: a SWORD module first, as everywhere a work is found by name, else a USFM Bible. Null when
+     *  neither is installed. */
+    fun work(name: String): EbWork? = (call { EbNative.libraryWork(it, name).json() } as? JSONObject)?.let(EbWork::of)
 
     // ---- Installing and removing
 
@@ -408,6 +427,20 @@ class EbLibrary(val path: String, val usfmFolder: String? = null, val indexFolde
         return EbLexiconEntry(found.getString("title"), found.text("feature"), found.optJSONArray("modules").strings(), found.text("module"),
             found.text("key"))
     }
+
+    /** What a tap leads to (a target [EbScriptureText.tapTarget] gave, or one made by hand: only its kind and key are needed): a
+     *  Strong's number or a morphology code, the first lexicon that has it, or why none does; a word, each of its numbers and
+     *  codes in one text; a note, its words and the verses its references name; a cross-reference or a reference, its verses (at
+     *  most 40) each a link to it; a dictionary's link, its entry; a web, search or bible link, itself to open. Null when it
+     *  leads nowhere (a verse number, a passage with no verses). */
+    fun study(target: EbTapTarget, settings: EbStudySettings = EbStudySettings()): EbStudyAnswer? =
+        (call { EbNative.libraryStudy(it, target.json().toString(), settings.json()).json() } as? JSONObject)?.let(EbStudyAnswer::of)
+
+    /** What a commentary says on one verse ([book] an OSIS id), titled by the module and the verse ("MHC John 3:16"), or the
+     *  settings' noCommentary words when it says nothing there. Null when there is no such module or book. */
+    fun studyCommentary(name: String, book: String, chapter: Int, verse: Int, settings: EbStudySettings = EbStudySettings()): EbStudyAnswer? =
+        (call { EbNative.libraryStudyCommentary(it, name, book, chapter, verse, settings.json()).json() } as? JSONObject)
+            ?.let(EbStudyAnswer::of)
 
     /** Where a reference points in the module's versification: its first verse. */
     private fun place(name: String, reference: String): EbVerse? =

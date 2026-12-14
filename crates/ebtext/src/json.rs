@@ -26,6 +26,7 @@ use crate::model::{
     Attribute, Language, LexicalData, MorphologyCode, Note, NoteKind, ParagraphRole, PassageIdentity, Scheme,
     ScriptureText, Span, StrongsNumber, VerseRange, WordAnchor,
 };
+use crate::tap::{TapContext, TapTarget};
 use serde_json::{json, Map, Value};
 
 /// JSON that is not a text, with what is wrong.
@@ -89,15 +90,7 @@ impl ScriptureText {
             })
             .collect::<Result<_, JsonError>>()?;
         let mut text = ScriptureText::new(o.string("text")?, spans, verses, notes, words);
-        if let Some(i) = o.optional("identity") {
-            let i = Object::of(i, "the identity")?;
-            text.identity = Some(PassageIdentity {
-                work: i.string("work")?,
-                versification: i.string("versification")?,
-                book: i.string("book")?,
-                chapter: i.optional_number("chapter")?,
-            });
-        }
+        text.identity = o.optional("identity").map(read_identity).transpose()?;
         Ok(text)
     }
 }
@@ -135,6 +128,70 @@ pub fn identity(i: &PassageIdentity) -> Value {
         o.insert("chapter".into(), json!(chapter));
     }
     Value::Object(o)
+}
+
+fn read_identity(value: &Value) -> Result<PassageIdentity, JsonError> {
+    let i = Object::of(value, "the identity")?;
+    Ok(PassageIdentity {
+        work: i.string("work")?,
+        versification: i.string("versification")?,
+        book: i.string("book")?,
+        chapter: i.optional_number("chapter")?,
+    })
+}
+
+/// What a tap landed on, in this form: `{"kind", "key", "attributes": {…}, "context": {"offset", "verse", "wordIndex",
+/// "passage": identity}, "strongs": number, "morphology": code, "lexicalData": lexical}`, a missing value null.
+pub fn tap_target(target: &TapTarget) -> Value {
+    let c = &target.context;
+    let context = json!({
+        "offset": c.offset,
+        "verse": c.verse,
+        "wordIndex": c.word_index,
+        "passage": c.passage.as_ref().map(identity),
+    });
+    json!({
+        "kind": target.kind,
+        "key": target.key,
+        "attributes": target.attributes,
+        "context": context,
+        "strongs": target.strongs.as_ref().map(strongs),
+        "morphology": target.morphology.as_ref().map(morph),
+        "lexicalData": target.lexical_data.as_ref().map(lexical),
+    })
+}
+
+/// A tap target from this form, as `tap_target` writes it or a host makes one by hand: only `kind` and `key` are
+/// required; `attributes` (strings), `context` (its `offset` 0 when missing) and the rest may be left out or null.
+pub fn read_tap_target(value: &Value) -> Result<TapTarget, JsonError> {
+    let o = Object::of(value, "a tap target")?;
+    let mut attributes = std::collections::BTreeMap::new();
+    for (key, value) in o.object("attributes").into_iter().flatten() {
+        if !value.is_null() {
+            attributes.insert(key.clone(), as_string(value, key)?);
+        }
+    }
+    let context = match o.optional("context") {
+        None => TapContext::default(),
+        Some(c) => {
+            let c = Object::of(c, "a tap's context")?;
+            TapContext {
+                offset: c.optional_number("offset")?.unwrap_or(0),
+                verse: c.optional_number("verse")?,
+                word_index: c.optional_number("wordIndex")?,
+                passage: c.optional("passage").map(read_identity).transpose()?,
+            }
+        }
+    };
+    Ok(TapTarget {
+        kind: o.string("kind")?,
+        key: o.string("key")?,
+        attributes,
+        context,
+        strongs: o.optional("strongs").map(read_strongs).transpose()?,
+        morphology: o.optional("morphology").map(read_morph).transpose()?,
+        lexical_data: o.optional("lexicalData").map(read_lexical).transpose()?,
+    })
 }
 
 /// A Strong's number in this form: `{"language": "hebrew", "number": 7225, "suffix": "a"}`.

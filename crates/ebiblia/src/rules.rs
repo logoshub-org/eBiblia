@@ -41,25 +41,6 @@ fn copied_json(copied: &ebtext::CopiedText) -> Value {
     json!({"text": copied.text, "verses": verses, "takesInVerseNumber": copied.takes_in_verse_number})
 }
 
-fn tap_json(target: &ebtext::TapTarget) -> Value {
-    let c = &target.context;
-    let context = json!({
-        "offset": c.offset,
-        "verse": c.verse,
-        "wordIndex": c.word_index,
-        "passage": c.passage.as_ref().map(ebtext::json::identity),
-    });
-    json!({
-        "kind": target.kind,
-        "key": target.key,
-        "attributes": target.attributes,
-        "context": context,
-        "strongs": target.strongs.as_ref().map(ebtext::json::strongs),
-        "morphology": target.morphology.as_ref().map(ebtext::json::morph),
-        "lexicalData": target.lexical_data.as_ref().map(ebtext::json::lexical),
-    })
-}
-
 /// A highlight as the caller gives it: a verse, or a range, and its style.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -94,7 +75,9 @@ impl HighlightArg {
 /// `bytes` points to `len` bytes; `out` is valid.
 #[no_mangle]
 pub unsafe extern "C" fn eb_text_tap(bytes: *const u8, len: usize, offset: u32, out: *mut EbBuffer) -> i32 {
-    answer(out, || Ok(read(bytes, len)?.tap_target(offset as usize).as_ref().map_or(Value::Null, tap_json)))
+    answer(out, || {
+        Ok(read(bytes, len)?.tap_target(offset as usize).as_ref().map_or(Value::Null, ebtext::json::tap_target))
+    })
 }
 
 /// A UTF-16 range of the text as copied: `{"text", "verses": {"first", "last"} or null, "takesInVerseNumber"}`.

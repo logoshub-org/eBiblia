@@ -40,6 +40,9 @@ data class EbTapContext(val offset: Int, val verse: Int? = null, val wordIndex: 
     val wordReference: EbWordReference?
         get() = if (passage != null && verse != null && wordIndex != null) EbWordReference(passage, verse, wordIndex) else null
 
+    internal fun json(): JSONObject = JSONObject().put("offset", offset).putOpt("verse", verse).putOpt("wordIndex", wordIndex)
+        .putOpt("passage", passage?.json())
+
     internal companion object {
         fun of(o: JSONObject) = EbTapContext(o.getInt("offset"), o.number("verse"), o.number("wordIndex"),
             o.optJSONObject("passage")?.let(EbPassageIdentity::of))
@@ -58,6 +61,11 @@ data class EbTapTarget(
     val morphology: EbMorphologyCode? = null,
     val lexicalData: EbLexicalData? = null,
 ) {
+    /** The target as JSON, the form [of] and the library read. */
+    internal fun json(): JSONObject = JSONObject().put("kind", kind.rawValue).put("key", key).put("attributes", JSONObject(attributes))
+        .put("context", context.json()).putOpt("strongs", strongs?.json()).putOpt("morphology", morphology?.json())
+        .putOpt("lexicalData", lexicalData?.json())
+
     internal companion object {
         fun of(o: JSONObject): EbTapTarget {
             val attributes = o.optJSONObject("attributes")

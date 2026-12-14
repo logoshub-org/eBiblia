@@ -525,6 +525,60 @@ pub unsafe extern "system" fn Java_org_logoshub_ebiblia_EbNative_bookmarksClose(
     eb_bookmarks_close(bookmarks as *mut EbBookmarks);
 }
 
+/// Opens the history in a file: its handle; throws on failure.
+#[no_mangle]
+pub unsafe extern "system" fn Java_org_logoshub_ebiblia_EbNative_historyOpen(
+    env: Env,
+    _class: jclass,
+    file: jstring,
+) -> jlong {
+    guarded(env, 0, || {
+        let file = required(env, file, "file")?;
+        let mut history = null_mut();
+        let result = give(env, |out| eb_history_open(file.as_ptr(), &mut history, out));
+        if !result.is_null() {
+            (jni(env).DeleteLocalRef)(env, result);
+        }
+        Ok(history as jlong)
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "system" fn Java_org_logoshub_ebiblia_EbNative_historyClose(
+    _env: Env,
+    _class: jclass,
+    history: jlong,
+) {
+    eb_history_close(history as *mut EbHistory);
+}
+
+/// Opens the days read in a file: their handle; throws on failure.
+#[no_mangle]
+pub unsafe extern "system" fn Java_org_logoshub_ebiblia_EbNative_readingProgressOpen(
+    env: Env,
+    _class: jclass,
+    file: jstring,
+) -> jlong {
+    guarded(env, 0, || {
+        let file = required(env, file, "file")?;
+        let mut days = null_mut();
+        let result = give(env, |out| eb_reading_progress_open(file.as_ptr(), &mut days, out));
+        if !result.is_null() {
+            (jni(env).DeleteLocalRef)(env, result);
+        }
+        Ok(days as jlong)
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "system" fn Java_org_logoshub_ebiblia_EbNative_readingProgressClose(
+    _env: Env,
+    _class: jclass,
+    days: jlong,
+) {
+    eb_reading_progress_close(days as *mut EbReadingProgress);
+}
+
 json_method!(Java_org_logoshub_ebiblia_EbNative_libraryReload(library: handle) => |out| eb_library_reload(library as _, out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_libraryModules(library: handle) => |out| eb_library_modules(library as _, out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_libraryModule(library: handle, name: string)
@@ -546,6 +600,8 @@ json_method!(Java_org_logoshub_ebiblia_EbNative_libraryInstallUpload(library: ha
 json_method!(Java_org_logoshub_ebiblia_EbNative_libraryRemove(library: handle, name: string)
     => |out| eb_library_remove(library as _, name.as_ptr(), out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_libraryUsfmBibles(library: handle) => |out| eb_library_usfm_bibles(library as _, out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_libraryWork(library: handle, name: string)
+    => |out| eb_library_work(library as _, name.as_ptr(), out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_libraryChapter(library: handle, name: string, book: string, chapter: int)
     => |out| eb_library_chapter(library as _, name.as_ptr(), book.as_ptr(), chapter, out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_libraryEntry(library: handle, name: string, key: string)
@@ -554,6 +610,10 @@ json_method!(Java_org_logoshub_ebiblia_EbNative_libraryKeys(library: handle, nam
     => |out| eb_library_keys(library as _, name.as_ptr(), ptr(&matching), out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_libraryKeyMeaning(library: handle, name: string, key: string)
     => |out| eb_library_key_meaning(library as _, name.as_ptr(), key.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_libraryStudy(library: handle, target: string, settings: optional)
+    => |out| eb_library_study(library as _, target.as_ptr(), ptr(&settings), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_libraryStudyCommentary(library: handle, name: string, book: string, chapter: int, verse: int,
+    settings: optional) => |out| eb_library_study_commentary(library as _, name.as_ptr(), book.as_ptr(), chapter, verse, ptr(&settings), out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_libraryLexicon(library: handle, token: string, preferred: optional)
     => |out| eb_library_lexicon(library as _, token.as_ptr(), ptr(&preferred), out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_libraryVerseTexts(library: handle, name: string, book: string, chapter: int)
@@ -613,6 +673,9 @@ json_method!(Java_org_logoshub_ebiblia_EbNative_verses(reference: string, system
     => |out| eb_verses(reference.as_ptr(), ptr(&system), ptr(&locale), out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_reference(text: string, locale: optional)
     => |out| eb_reference(text.as_ptr(), ptr(&locale), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_referenceTitle(text: string) => |out| eb_reference_title(text.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_referenceCopyLine(chapter: string, first_verse: int, last_verse: int, module: optional)
+    => |out| eb_reference_copy_line(chapter.as_ptr(), first_verse, last_verse, ptr(&module), out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_language(code: string) => |out| eb_language(code.as_ptr(), out));
 
 json_method!(Java_org_logoshub_ebiblia_EbNative_installerSources(installer: handle) => |out| eb_installer_sources(installer as _, out));
@@ -660,6 +723,20 @@ json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksRemove(bookmarks: handl
 json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksMove(bookmarks: handle, folder: optional, from: int, to: int)
     => |out| eb_bookmarks_move(bookmarks as _, ptr(&folder), from, to, out));
 json_method!(Java_org_logoshub_ebiblia_EbNative_bookmarksReplace(bookmarks: handle, items: string) => |out| eb_bookmarks_replace(bookmarks as _, items.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_historyReadOnly(history: handle) => |out| eb_history_read_only(history as _, out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_historyEntries(history: handle) => |out| eb_history_entries(history as _, out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_historyAdd(history: handle, reference: string, module: optional)
+    => |out| eb_history_add(history as _, reference.as_ptr(), ptr(&module), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_historyRemove(history: handle, index: int) => |out| eb_history_remove(history as _, index, out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_historyClear(history: handle) => |out| eb_history_clear(history as _, out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_readingProgressReadOnly(days: handle) => |out| eb_reading_progress_read_only(days as _, out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_readingProgressIsRead(days: handle, module: string, day: string)
+    => |out| eb_reading_progress_is_read(days as _, module.as_ptr(), day.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_readingProgressDays(days: handle, module: string) => |out| eb_reading_progress_days(days as _, module.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_readingProgressCount(days: handle, module: string) => |out| eb_reading_progress_count(days as _, module.as_ptr(), out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_readingProgressSet(days: handle, module: string, day: string, read: int)
+    => |out| eb_reading_progress_set(days as _, module.as_ptr(), day.as_ptr(), read, out));
+json_method!(Java_org_logoshub_ebiblia_EbNative_readingProgressClear(days: handle, module: string) => |out| eb_reading_progress_clear(days as _, module.as_ptr(), out));
 
 json_method!(Java_org_logoshub_ebiblia_EbNative_textTap(encoded: bytes, offset: int)
     => |out| eb_text_tap(encoded.as_ptr(), encoded.len(), u32::try_from(offset).unwrap_or(u32::MAX), out));

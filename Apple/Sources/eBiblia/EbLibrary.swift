@@ -168,6 +168,22 @@ public struct EbUsfmBible: Equatable, Decodable {
 	public var record: EbUsfmRecord
 }
 
+/// What a work is, by name (`EbLibrary.work(named:)`): a SWORD module or a USFM Bible, as a reader's module button and the lists
+/// name it.
+public struct EbWork: Equatable, Decodable {
+	public var name: String
+	/// A USFM Bible (eBible.org's, or one uploaded), not a SWORD module.
+	public var isUsfm: Bool
+	/// A SWORD module's description (or its name); a USFM Bible's title.
+	public var title: String
+	/// The name on a module button: a SWORD module's name; a USFM Bible's short name ("KJV2006" for "eng-kjv2006").
+	public var shortName: String
+
+	enum CodingKeys: String, CodingKey {
+		case name, isUsfm = "usfm", title, shortName
+	}
+}
+
 /// Where a Strong's number or a morphology code is explained (`EbLibrary.lexicon(for:preferring:)`).
 public struct EbLexiconEntry: Equatable, Decodable {
 	/// The number or code as it is shown: "H7225", "N-NSF". Bare digits are a Greek number.
@@ -263,6 +279,12 @@ public final class EbLibrary {
 	/// The installed USFM Bibles, by title.
 	public var usfmBibles: [EbUsfmBible] {
 		(try? EbCall.decode([EbUsfmBible].self) { eb_library_usfm_bibles(handle, $0) }) ?? []
+	}
+
+	/// What the work of that name is: a SWORD module first, as everywhere a work is found by name, else a USFM Bible. Nil when
+	/// neither is installed.
+	public func work(named name: String) -> EbWork? {
+		(try? EbCall.decode(EbWork?.self) { eb_library_work(handle, name, $0) }) ?? nil
 	}
 
 	// MARK: Installing and removing

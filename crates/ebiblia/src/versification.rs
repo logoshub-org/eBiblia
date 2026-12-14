@@ -184,6 +184,37 @@ pub unsafe extern "C" fn eb_reference(text: *const c_char, locale_name: *const c
     })
 }
 
+/// A reference as a tab's title shows it, as a JSON string: the book cut to three letters, keeping a number before it
+/// ("1 Corinthians 3:16" is "1 Cor 3:16", "1. Mose 3:1" is "1. Mos 3:1"); a book of three letters or fewer whole; text
+/// with no space (the app's name) as it is.
+///
+/// # Safety
+/// `text` is a C string; `out` is valid.
+#[no_mangle]
+pub unsafe extern "C" fn eb_reference_title(text: *const c_char, out: *mut EbBuffer) -> i32 {
+    answer(out, || Ok(json!(ebversification::title_reference(crate::text(text, "text")?))))
+}
+
+/// The line put above copied verses, as a JSON string: "John 3:16 KJV", "John 3:16–18 KJV" (an en dash), or the
+/// reference alone when `module` is null. `chapter` is the chapter's reference as shown ("3 John 1").
+///
+/// # Safety
+/// `chapter` is a C string, `module` null or a C string; `out` is valid.
+#[no_mangle]
+pub unsafe extern "C" fn eb_reference_copy_line(
+    chapter: *const c_char,
+    first_verse: i32,
+    last_verse: i32,
+    module: *const c_char,
+    out: *mut EbBuffer,
+) -> i32 {
+    answer(out, || {
+        let chapter = crate::text(chapter, "chapter")?;
+        let module = optional_text(module, "module")?;
+        Ok(json!(ebversification::copy_reference_line(chapter, first_verse, last_verse, module)))
+    })
+}
+
 /// The chapter `by` chapters on from a reference's ("John 3", "John 3:16"; -1 the one before, 0 the chapter itself) in
 /// a Bible or commentary's books, over the books' boundaries: a SWORD module's are its versification's, a USFM Bible's
 /// its own, over the chapters it lacks. The reference's book is named in the locale (null: English), in English, by its

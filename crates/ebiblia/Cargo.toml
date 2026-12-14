@@ -1,6 +1,6 @@
 [package]
 name = "ebiblia"
-version = "0.7.1"
+version = "0.8.0"
 edition.workspace = true
 rust-version.workspace = true
 license = "Apache-2.0"
@@ -19,7 +19,7 @@ ebversification = { path = "../ebversification" }
 ebfetch = { path = "../ebfetch" }
 ebtext = { path = "../ebtext" }
 ebsearch = { path = "../ebsearch" }
-ebbookmarks = { path = "../ebbookmarks" }
+ebuserdata = { path = "../ebuserdata" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 jni-sys = { version = "0.4.1", optional = true }   # the JNI glue (`jni` feature): JNI's C interface as it is

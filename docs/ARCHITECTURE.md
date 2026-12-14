@@ -40,13 +40,13 @@ Modules stay in SWORD's format.
 
 | Crate | Depends on | Owns |
 |---|---|---|
-| `ebversification` | nothing | Versification tables, book names per locale, reading references, the chapters a reference names, stepping from chapter to chapter; USFM's books, and the system a USFM Bible is nearest to |
+| `ebversification` | nothing | Versification tables, book names per locale, reading references, the chapters a reference names, stepping from chapter to chapter, a reference as the readers show it (a tab's title, the line above copied verses); USFM's books, and the system a USFM Bible is nearest to |
 | `ebmodules` | nothing | The conf parser, the module list and facts, language codes and names, the About page, install and remove, USFM Bibles on disk, cipher keys in confs |
 | `ebsword` | ebmodules, ebversification | Reading module data: decompressing, deciphering, preparing entries, dictionary lookup |
 | `ebfetch` | ebmodules | The sources of SWORD modules and USFM Bibles (a JSON configuration, `sources.json`), finding more in its lists, refreshing, comparing versions, installing; USFM catalogues and downloads; the download lists by kind and language; the `Fetch` trait |
 | `ebtext` | ebversification | The parsers (OSIS, GBF, ThML, TEI, plain, USFM) → `ParsedText`; presenting it (`present`); encoding it (§5); the search's words and Strong's numbers; a USFM Bible's files kept compact (books gzipped, a summary); the text's rules, ported from ScriptureViewer 0.6.0's model: taps, copying, highlights, validation, the JSON form, the style sheet and its resolution of a chapter's paragraphs, a detail pane's text (each a C call over a text's encoded bytes, `eb_text_*`, which `EbScriptureText` makes in Swift and Kotlin) |
 | `ebsearch` | ebtext | Word analysis, the Tantivy schema, building, reading what was typed, searching, marking, suggestions |
-| `ebbookmarks` | nothing | The reader's bookmarks and folders: the JSON file, its rules, saving it |
+| `ebuserdata` | nothing | The reader's own records, each a JSON file the app names: bookmarks and folders (`bookmarks`), the places read (`history`), the days of a devotional or reading plan read (`reading_progress`); their rules, and saving them (`saving`) |
 | `ebiblia` | all of them | The C ABI, handles, threads, results, the index layout and stamps, the bridge to the app's HTTP, the JNI glue |
 
 Where they meet:
@@ -58,17 +58,19 @@ Where they meet:
 - **One spelling of a language.** `ebmodules::languages` gives a SWORD conf's code and eBible.org's the same one ("de" for
   "deu"), so both fall in one group in a list. Its table is IANA's language subtag registry. Names for the reader are the
   phone's; eBiblia's, in English, are for the languages the phone does not know.
-- **ebbookmarks knows nothing of Bibles.** A place is a book's OSIS id, a chapter and verses. The app reads and names places
-  with the versification calls.
+- **ebuserdata knows nothing of Bibles.** A place is a book's OSIS id, a chapter and verses; a work is its name; a day
+  is a Gregorian date. The app reads and names places with the versification calls, and turns its calendar's dates into
+  days. The records are the reader's, not the library's: they need no library handle, and the text and the modules know
+  nothing of them.
 - **ebfetch installs through ebmodules**, so a module from a repository, a zip or an upload lands on disk the same way.
 
 Above the crates:
 
 - **`Apple/`** (the Swift package `eBiblia`, from the root `Package.swift`): `EbCall` makes a C call and decodes it,
   `EbTable` reads a table in place, `URLSessionFetcher` is the app's HTTP; `EbLibrary`, `EbInstallManager`,
-  `EbVersification`, `EbSearch`, `EbLanguage`, `EbBookmarks` and `EbText.swift` are the API.
+  `EbVersification`, `EbSearch`, `EbLanguage`, `EbBookmarks`, `EbHistory`, `EbReadingProgress` and `EbText.swift` are the API.
 - **`Android/ebiblia`**: `EbNative` has an `external fun` per C call (its JNI glue is `crates/ebiblia/src/jni.rs`, the
-  `jni` feature); `EbTable`, `EbLibrary`, `EbInstallManager`, `EbVersification`, `EbSearch`, `EbLanguage`, `EbBookmarks` and `EbText.kt` mirror the Swift side.
+  `jni` feature); `EbTable`, `EbLibrary`, `EbInstallManager`, `EbVersification`, `EbSearch`, `EbLanguage`, `EbBookmarks`, `EbHistory`, `EbReadingProgress` and `EbText.kt` mirror the Swift side.
   **`Android/ebiblia-okhttp`**: `OkHttpFetcher`.
 
 ## 3. How the main operations flow
@@ -116,6 +118,20 @@ reference is written may be given, for one that names no book first.
   finds an entry by that form. `eb_library_key_meaning` reads one entry for the text beside its key.
 - `eb_library_chapters` gives the chapters a reference names in a work's books; `eb_library_reading` those that a reading
   plan's day links to, in the Bible given.
+
+The reader's place within a day (`EbReadingDay`: the chapter shown, which were read to their end) is a plain value written in
+Swift and in Kotlin over those chapters, with nothing saved; it holds no rule of the text, so it does not cross the C interface.
+
+### What a tap leads to
+
+`crates/ebiblia/src/resolver.rs`: `eb_library_study(lib, target, settings)` takes a tap target in its JSON form
+(`ebtext::json::read_tap_target`: only the kind and the key are needed) and the app's settings (the Bible references are
+read in, the locale, the reader's lexicons, whether references open the Bible, the app's words), and answers
+`{"title", "text", "link"}`: a text in the form `eb_text_json` gives, or a link to open. It is made from the calls above
+and the reader's: a number or code from `find_lexicon` and `shown_entry_text`, a word's parts made one text by
+`DetailContent::combined`, a reference's verses from `read::passage` with each reference a `bible:///` link,
+`eb_library_study_commentary` from `commentary_verse_text`. The words it shows are the app's, English when it gives none,
+so that each platform's study pane shows the same thing for the same tap.
 
 ### The module list
 
@@ -176,7 +192,9 @@ stored, to keep it small on a phone.
 | The sources | `<installer dir>/sources.json` (an older version's `InstallMgr.conf` is read once, when it is not there) | ebfetch |
 | A source's offered confs | `<installer dir>/<source id>/mods.d/` | ebfetch |
 | A USFM source's catalogue | `<installer dir>/catalogue-<source id>.csv` | ebfetch |
-| The bookmarks | the file the app names (PocketSword's `EBBookmarks.json`); one that cannot be read is kept as `<name>-unreadable.json` | ebbookmarks |
+| The bookmarks | the file the app names (PocketSword's `EBBookmarks.json`); one that cannot be read is kept as `<name>-unreadable.json` | ebuserdata |
+| The history | the file the app names (`EBHistory.json` in PocketSword, which kept it in its settings before); as the bookmarks | ebuserdata |
+| The reading progress | the file the app names (PocketSword's `EBReadingProgress.json`); as the bookmarks | ebuserdata |
 
 A cipher key is kept in the module's conf (`CipherKey=`), as SWORD keeps it. Deciphered text is never written.
 
@@ -248,7 +266,7 @@ encoded here and decoded by ScriptureViewer, must dump the same as ebtext's own 
 The header is the contract; each function's comment there is authoritative. In outline:
 
 - **Handles.** `eb_library_*` take a library handle; `eb_installer_*` an installer handle holding the app's
-  `eb_fetcher` (`fetch`, `size`, `release`); `eb_bookmarks_*` the open bookmarks. Versification calls need no handle. The locale is passed in each call:
+  `eb_fetcher` (`fetch`, `size`, `release`); `eb_bookmarks_*`, `eb_history_*` and `eb_reading_progress_*` the open record. Versification calls need no handle. The locale is passed in each call:
   there is no process-wide state. A book's name crosses in one form, the one shown ("3 John"), in the locale and in
   English; SWORD's spelling ("III John") is understood and never given.
 - **Results.** A status (`EB_OK` or a negative `EB_ERR_*`) and an `eb_buffer` the library owns, freed with
@@ -294,8 +312,9 @@ Don't break these without the owner's agreement.
 8. **No module text that isn't freely redistributable is committed.**
 9. **Clean-room.** New code is written from `SWORD-FORMAT.md`, published descriptions and SWORD's observed output, never
    from SWORD's or rsword's source. Data (versification tables, locales) is generated, with a note of where it came from.
-10. **A reader's bookmarks are never lost.** A change is written whole beside the file, then moved over it; a newer version's
-   file is not written over; one that is not bookmarks is kept; one that cannot be read now fails the open.
+10. **A reader's records are never lost.** A change to the bookmarks, the history or the reading progress is written whole beside
+   its file, then moved over it; a newer version's file is not written over; one that is not of its kind is kept; one
+   that cannot be read now fails the open.
 
 ## 8. How it is checked
 
@@ -318,7 +337,7 @@ crosswire.org and ebible.org the fetch comparisons use (`web/`), and each module
 | The text's rules (`ebtext`) | ScriptureViewer 0.6.0's model, its answers saved (below) | `tests/rules.rs`: the Swift tests' cases, and every fixture held to the rules; with the corpus, `tests/corpus.rs`: every text the apps get and the Swift's saved answers | `tools/save_rules.sh --check` (the Swift's answers again) |
 | The encoded text | ScriptureViewer's decoder | `encoded`'s round trip; ScriptureViewer's decoder tests on the fixtures the library writes | `parity_decoder.sh` (the working copy, or `--tag` the release the apps pin); eBiblia's readers' round trips, `tools/test_bindings.sh` |
 | Search | SWORD's search without an index | `tests/search.rs` | `parity_search.sh` |
-| Bookmarks (`ebbookmarks`) | the file PocketSword wrote before eBiblia kept it, the same on both platforms | `tests/bookmarks.rs` | |
+| The reader's records (`ebuserdata`) | the bookmarks' file PocketSword wrote before eBiblia kept it, and its earlier days-read file, the same on both platforms; the cases of its Swift tests | `tests/bookmarks.rs`, `tests/history.rs`, `tests/reading_progress.rs` | |
 | C interface | the crates | `tests/ffi.rs`, `tests/header.rs`; with the corpus, `tests/corpus.rs`: every dictionary's shown keys find their own entries, and every reading plan's days | |
 | Swift, Kotlin | the C interface | | `tools/test_bindings.sh`, `tools/run_android_tests.sh` |
 
@@ -365,7 +384,7 @@ then a C call (below).
 1. The function in the right `crates/ebiblia/src/*.rs`, inside `src/lib.rs`'s panic catch and error handling.
 2. Its declaration and contract comment in `include/ebiblia.h`.
 3. The Kotlin `external fun` in `EbNative.kt` and the JNI export in `src/jni.rs`.
-4. The Swift and Kotlin wrappers (`EbLibrary`, `EbInstallManager`, `EbVersification`, `EbBookmarks`, or for a rule of
+4. The Swift and Kotlin wrappers (`EbLibrary`, `EbInstallManager`, `EbVersification`, `EbBookmarks`, `EbHistory`, `EbReadingProgress`, or for a rule of
    the text `EbScriptureText`), and `API.md`.
 5. Tests in `tests/ffi.rs`, `EbLibraryTests` (Swift) and `EbLibraryTest` (Kotlin), or `EbScriptureTextTests` and
    `EbScriptureTextTest`. `tests/header.rs` fails until 2
@@ -381,8 +400,9 @@ and ScriptureViewer's decoder together, raising the version for any change to wh
 `parity_decoder.sh` against its working copy. The apps pin both exactly; before a release, run it with `--tag` for the
 ScriptureViewer release they pin.
 
-**Change the bookmarks' file:** `ebbookmarks` and its README, "The file". A field an older app can leave out keeps the version;
-anything else raises it, and older apps then leave the file alone.
+**Change a record's file (the bookmarks, the history, the reading progress):** its module in `ebuserdata` and the crate's README,
+"The files". A field an older app can leave out keeps the version; anything else raises it, and older apps then leave the
+file alone.
 
 **Change the search:** `ebsearch` (`src/analysis.rs`, `src/index.rs`, `src/query.rs`, `src/marks.rs`); bump `FORMAT` if the stored
 index changes; run `tests/search.rs`, `tests/corpus.rs` and `parity_search.sh`. How a word is matched is in two places that

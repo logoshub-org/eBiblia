@@ -99,35 +99,53 @@ pub unsafe extern "C" fn eb_library_lexicon(
 ) -> i32 {
     answer(out, || {
         let library = handle(library, "library")?;
-        let wanted = Wanted::read(text(token, "token")?);
+        let token = text(token, "token")?;
         let preferred: Vec<String> = if preferred.is_null() { Vec::new() } else { json_arg(preferred, "modules")? };
-        let Some(wanted) = wanted else { return Ok(Value::Null) };
-        let modules = wanted.feature.map_or(Vec::new(), |feature| lexicons(library, &preferred, feature));
-        let mut looked_in: Vec<&str> = Vec::new();
-        let mut found = None;
-        for module in &modules {
-            // the first key the module has; one that cannot be read (locked, damaged) is passed over
-            let Ok(key) = with_dictionary(library, module, |reader| {
-                for key in &wanted.keys {
-                    if let Some(entry) = reader.entry(key)? {
-                        return Ok(Some(entry.key));
-                    }
-                }
-                Ok(None)
-            }) else {
-                continue;
-            };
-            looked_in.push(module);
-            if let Some(key) = key {
-                found = Some((module, key));
-                break;
-            }
-        }
-        let (module, key) = found.unzip();
-        Ok(json!({
-            "title": wanted.title, "feature": wanted.feature, "modules": looked_in, "module": module, "key": key,
+        Ok(find_lexicon(library, token, &preferred).map_or(Value::Null, |found| {
+            json!({
+                "title": found.title, "feature": found.feature, "modules": found.modules, "module": found.module,
+                "key": found.key,
+            })
         }))
     })
+}
+
+/// What `eb_library_lexicon` finds.
+pub(crate) struct FoundLexicon {
+    pub(crate) title: String,
+    pub(crate) feature: Option<&'static str>,
+    pub(crate) modules: Vec<String>,
+    pub(crate) module: Option<String>,
+    pub(crate) key: Option<String>,
+}
+
+/// The installed lexicon that explains a token, as `eb_library_lexicon` gives it; None for a token that is neither a
+/// Strong's number nor a morphology code.
+pub(crate) fn find_lexicon(library: &EbLibrary, token: &str, preferred: &[String]) -> Option<FoundLexicon> {
+    let wanted = Wanted::read(token)?;
+    let modules = wanted.feature.map_or(Vec::new(), |feature| lexicons(library, preferred, feature));
+    let mut looked_in: Vec<String> = Vec::new();
+    let mut found = None;
+    for module in modules {
+        // the first key the module has; one that cannot be read (locked, damaged) is passed over
+        let Ok(key) = with_dictionary(library, &module, |reader| {
+            for key in &wanted.keys {
+                if let Some(entry) = reader.entry(key)? {
+                    return Ok(Some(entry.key));
+                }
+            }
+            Ok(None)
+        }) else {
+            continue;
+        };
+        looked_in.push(module.clone());
+        if let Some(key) = key {
+            found = Some((module, key));
+            break;
+        }
+    }
+    let (module, key) = found.unzip();
+    Some(FoundLexicon { title: wanted.title, feature: wanted.feature, modules: looked_in, module, key })
 }
 
 /// The installed dictionaries to look in for what modules of a feature explain: the preferred, then the rest by name.

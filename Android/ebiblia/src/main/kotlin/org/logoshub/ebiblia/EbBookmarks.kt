@@ -11,14 +11,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
 
-/** A place a bookmark marks: a verse, or a run of verses in one chapter. [book] is the OSIS id ("1Sam"). */
-data class EbBookmarkReference(val book: String, val chapter: Int, val firstVerse: Int, val lastVerse: Int = firstVerse) {
+/** A place in a Bible, as the reader's records keep it (a bookmark's, a history entry's): a verse, or a run of verses in one
+ *  chapter. [book] is the OSIS id ("1Sam"), or the book's name where it has none. */
+data class EbPlace(val book: String, val chapter: Int, val firstVerse: Int, val lastVerse: Int = firstVerse) {
     internal fun json(): JSONObject = JSONObject().put("book", book).put("chapter", chapter).put("firstVerse", firstVerse)
         .put("lastVerse", lastVerse)
 
     internal companion object {
         fun of(o: JSONObject) =
-            EbBookmarkReference(o.getString("book"), o.getInt("chapter"), o.getInt("firstVerse"), o.getInt("lastVerse"))
+            EbPlace(o.getString("book"), o.getInt("chapter"), o.getInt("firstVerse"), o.getInt("lastVerse"))
     }
 }
 
@@ -31,7 +32,7 @@ data class EbBookmarkItem(
     /** A folder's highlight colour ("#RRGGBB"), or null. */
     val colour: String?,
     /** The place a bookmark marks; null for a folder. */
-    val reference: EbBookmarkReference?,
+    val reference: EbPlace?,
     /** When it was made, and when a bookmark was last opened: seconds since 1970. */
     val added: Long,
     val accessed: Long,
@@ -43,7 +44,7 @@ data class EbBookmarkItem(
 
     internal companion object {
         fun of(o: JSONObject) = EbBookmarkItem(o.getString("id"), o.getString("name"), o.text("parent"), o.text("colour"),
-            o.optJSONObject("reference")?.let { EbBookmarkReference.of(it) }, o.getLong("added"), o.getLong("accessed"))
+            o.optJSONObject("reference")?.let { EbPlace.of(it) }, o.getLong("added"), o.getLong("accessed"))
     }
 }
 
@@ -128,7 +129,7 @@ class EbBookmarks private constructor(private var handle: Long) : AutoCloseable 
     }
 
     /** A new bookmark at the end of [folder] (the top, for null). Throws [EbBookmarkRefused] when the folder has that name. */
-    fun addBookmark(reference: EbBookmarkReference, name: String, folder: String?): EbBookmarkItem =
+    fun addBookmark(reference: EbPlace, name: String, folder: String?): EbBookmarkItem =
         add("bookmark", name, folder) { put("reference", reference.json()) }
 
     /** A new folder at the end of [parent] (the top, for null). Throws [EbBookmarkRefused] when the name may not be used. */

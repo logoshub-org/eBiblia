@@ -40,6 +40,7 @@ object EbNative {
     @JvmStatic external fun libraryInstallUpload(library: Long, zip: String, file: String?, catalogue: String?): ByteArray
     @JvmStatic external fun libraryRemove(library: Long, name: String): ByteArray
     @JvmStatic external fun libraryUsfmBibles(library: Long): ByteArray
+    @JvmStatic external fun libraryWork(library: Long, name: String): ByteArray
 
     // ---- Reading
 
@@ -59,6 +60,8 @@ object EbNative {
     @JvmStatic external fun libraryKeyMeaning(library: Long, name: String, key: String): ByteArray
     /** [preferred] is a JSON array of module names, or null. */
     @JvmStatic external fun libraryLexicon(library: Long, token: String, preferred: String?): ByteArray
+    @JvmStatic external fun libraryStudy(library: Long, target: String, settings: String?): ByteArray
+    @JvmStatic external fun libraryStudyCommentary(library: Long, name: String, book: String, chapter: Int, verse: Int, settings: String?): ByteArray
     @JvmStatic external fun libraryVerseTexts(library: Long, name: String, book: String, chapter: Int): ByteArray
     @JvmStatic external fun libraryPassage(library: Long, name: String, reference: String, from: String?, limit: Int,
         locale: String?): ByteArray
@@ -106,6 +109,8 @@ object EbNative {
     @JvmStatic external fun localeChoose(preferred: String): ByteArray
     @JvmStatic external fun verses(reference: String, system: String?, locale: String?): ByteArray
     @JvmStatic external fun reference(text: String, locale: String?): ByteArray
+    @JvmStatic external fun referenceTitle(text: String): ByteArray
+    @JvmStatic external fun referenceCopyLine(chapter: String, firstVerse: Int, lastVerse: Int, module: String?): ByteArray
     @JvmStatic external fun language(code: String): ByteArray
 
     // ---- Downloads
@@ -145,6 +150,25 @@ object EbNative {
     @JvmStatic external fun bookmarksRemove(bookmarks: Long, id: String): ByteArray
     @JvmStatic external fun bookmarksMove(bookmarks: Long, folder: String?, from: Int, to: Int): ByteArray
     @JvmStatic external fun bookmarksReplace(bookmarks: Long, items: String): ByteArray
+
+    /** Opens the history in [file]. */
+    @JvmStatic external fun historyOpen(file: String): Long
+    @JvmStatic external fun historyClose(history: Long)
+    @JvmStatic external fun historyReadOnly(history: Long): ByteArray
+    @JvmStatic external fun historyEntries(history: Long): ByteArray
+    @JvmStatic external fun historyAdd(history: Long, reference: String, module: String?): ByteArray
+    @JvmStatic external fun historyRemove(history: Long, index: Int): ByteArray
+    @JvmStatic external fun historyClear(history: Long): ByteArray
+
+    /** Opens the days read in [file]. */
+    @JvmStatic external fun readingProgressOpen(file: String): Long
+    @JvmStatic external fun readingProgressClose(days: Long)
+    @JvmStatic external fun readingProgressReadOnly(days: Long): ByteArray
+    @JvmStatic external fun readingProgressIsRead(days: Long, module: String, day: String): ByteArray
+    @JvmStatic external fun readingProgressDays(days: Long, module: String): ByteArray
+    @JvmStatic external fun readingProgressCount(days: Long, module: String): ByteArray
+    @JvmStatic external fun readingProgressSet(days: Long, module: String, day: String, read: Int): ByteArray
+    @JvmStatic external fun readingProgressClear(days: Long, module: String): ByteArray
 }
 
 /** The header's constants. */

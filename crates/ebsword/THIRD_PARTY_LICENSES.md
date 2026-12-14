@@ -18,6 +18,7 @@ takes the one named here; all are compatible with Apache-2.0. Versions are those
 | constant_time_eq | 0.6.2 | MIT-0 | Cesar Eduardo Barros |
 | indexmap | 2.14.2 | MIT | Copyright (c) 2016--2017 (the indexmap authors) |
 | equivalent | 1.0.3 | MIT | Copyright (c) 2016--2023 (the equivalent authors) |
+| unicode-segmentation | 1.14.0 | MIT (its Unicode data Unicode-3.0) | Copyright (c) 2015 The Rust Project Developers |
 | hashbrown | 0.17.2 | MIT | Copyright (c) 2016 Amanieu d'Antras |
 | serde | 1.0.229 | MIT | Erick Tryzelaar and David Tolnay (the crate's authors; its licence file names none) |
 | serde_core | 1.0.229 | MIT | Erick Tryzelaar and David Tolnay (as serde) |
@@ -44,7 +45,7 @@ cfg_aliases (a build script).
 
 ## MIT License
 
-Applies to ebmodules, ebversification, zip, typed-path, getrandom, nix, libc, bitflags, zeroize, indexmap,
+Applies to ebmodules, ebversification, unicode-segmentation, zip, typed-path, getrandom, nix, libc, bitflags, zeroize, indexmap,
 equivalent, hashbrown, memchr, flate2, miniz_oxide, crc32fast, cfg-if, simd-adler32, bzip2, lzma-rs, crc, crc-catalog,
 byteorder and Rust's standard library, with each one's copyright line above.
 

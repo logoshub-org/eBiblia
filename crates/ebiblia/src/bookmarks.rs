@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Logos Hub Ltd
 
-//! A reader's bookmarks (`ebbookmarks`): one file, opened and changed under a lock. An item's id is the app's (a UUID);
+//! A reader's bookmarks (`ebuserdata::bookmarks`): one file, opened and changed under a lock. An item's id is the app's (a UUID);
 //! its dates are the library's clock. A name that may not be used is an answer ("refused"), not a failure.
 
-use ebbookmarks::{Edit, Error, Item, Kind, Reference, Refusal, Store};
+use ebuserdata::bookmarks::{Bookmarks, Edit, Item, Kind, Refusal};
+use ebuserdata::{Error, Reference};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::ffi::c_char;
@@ -16,14 +17,14 @@ use crate::{answer, handle, json_arg, lock, optional_text, text, EbBuffer, Failu
 
 /// The opaque handle C holds.
 pub struct EbBookmarks {
-    store: Mutex<Store>,
+    store: Mutex<Bookmarks>,
 }
 
-fn now() -> i64 {
+pub(crate) fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
-fn failure(e: Error) -> Failure {
+pub(crate) fn failure(e: Error) -> Failure {
     let message = e.to_string();
     match e {
         Error::NoSuchItem(_) => Failure::not_found(message),
@@ -36,7 +37,7 @@ fn failure(e: Error) -> Failure {
 /// A place as the apps give and get it.
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Place {
+pub(crate) struct Place {
     book: String,
     chapter: u32,
     first_verse: u32,
@@ -44,10 +45,15 @@ struct Place {
 }
 
 impl Place {
-    fn reference(&self) -> Result<Reference, Failure> {
+    pub(crate) fn reference(&self) -> Result<Reference, Failure> {
         Reference::new(&self.book, self.chapter, self.first_verse, self.last_verse.unwrap_or(self.first_verse))
             .ok_or_else(|| Failure::argument(format!("not a place: {} {}", self.book, self.chapter)))
     }
+}
+
+/// A place as the apps get it.
+pub(crate) fn place_json(r: &Reference) -> Value {
+    json!({ "book": r.book, "chapter": r.chapter, "firstVerse": r.first_verse, "lastVerse": r.last_verse })
 }
 
 /// An item as the apps give it.
@@ -104,9 +110,7 @@ fn item_json(item: &Item) -> Value {
         "name": item.name,
         "parent": item.parent,
         "colour": item.colour,
-        "reference": item.reference().map(|r| json!({
-            "book": r.book, "chapter": r.chapter, "firstVerse": r.first_verse, "lastVerse": r.last_verse,
-        })),
+        "reference": item.reference().as_ref().map(place_json),
         "added": item.added,
         "accessed": item.accessed,
     })
@@ -128,7 +132,7 @@ fn outcome(result: Result<Item, Error>) -> Result<Value, Failure> {
     }
 }
 
-unsafe fn store<'a>(bookmarks: *const EbBookmarks) -> Result<std::sync::MutexGuard<'a, Store>, Failure> {
+unsafe fn store<'a>(bookmarks: *const EbBookmarks) -> Result<std::sync::MutexGuard<'a, Bookmarks>, Failure> {
     Ok(lock(&handle(bookmarks, "bookmarks")?.store))
 }
 
@@ -145,7 +149,7 @@ pub unsafe extern "C" fn eb_bookmarks_open(
         let place = bookmarks.as_mut().ok_or_else(|| Failure::argument("no place for the handle"))?;
         *place = std::ptr::null_mut();
         let name = text(marks_folder_name, "name")?;
-        let store = Store::open(Path::new(text(file, "file")?), name, now()).map_err(failure)?;
+        let store = Bookmarks::open(Path::new(text(file, "file")?), name, now()).map_err(failure)?;
         *place = Box::into_raw(Box::new(EbBookmarks { store: Mutex::new(store) }));
         Ok(Value::Null)
     })

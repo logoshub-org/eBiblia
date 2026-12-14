@@ -230,17 +230,27 @@ pub unsafe extern "C" fn eb_library_entry_text(
     answer(out, || {
         let library = handle(library, "library")?;
         let (name, key) = (text(name, "module name")?, text(key, "key")?);
-        let module = library.module(name)?;
-        let opened = library.reader(name)?;
-        let mut opened = lock(&opened);
-        let Reader::Lex(reader) = &mut opened.reader else {
-            return Err(Failure::new(EB_ERR_UNSUPPORTED, format!("{name} is not a dictionary")));
-        };
-        let entry =
-            reader.entry(key).map_err(reader_failure)?.ok_or_else(|| Failure::not_found(format!("no entry {key}")))?;
-        let shown = presentation(options, declares(&module));
-        Ok(encode(&entry_text(&entry.text, module.name(), facts(&module), Profile::Dictionary, &shown)))
+        Ok(encode(&shown_entry_text(library, name, key, options)?))
     })
+}
+
+/// A dictionary's entry as `eb_library_entry_text` gives it.
+pub(crate) fn shown_entry_text(
+    library: &EbLibrary,
+    name: &str,
+    key: &str,
+    options: u32,
+) -> Result<ScriptureText, Failure> {
+    let module = library.module(name)?;
+    let opened = library.reader(name)?;
+    let mut opened = lock(&opened);
+    let Reader::Lex(reader) = &mut opened.reader else {
+        return Err(Failure::new(EB_ERR_UNSUPPORTED, format!("{name} is not a dictionary")));
+    };
+    let entry =
+        reader.entry(key).map_err(reader_failure)?.ok_or_else(|| Failure::not_found(format!("no entry {key}")))?;
+    let shown = presentation(options, declares(&module));
+    Ok(entry_text(&entry.text, module.name(), facts(&module), Profile::Dictionary, &shown))
 }
 
 /// What a commentary says on one verse, for the study pages: the chapter's entries of that verse (every one, a linked
@@ -262,15 +272,27 @@ pub unsafe extern "C" fn eb_library_commentary_text(
     answer(out, || {
         let library = handle(library, "library")?;
         let (name, book) = (text(name, "module name")?, text(book, "book")?);
-        let (module, raw) = verse_entries(library, name, book, chapter, verse)?;
-        let raw: Vec<&str> = raw.iter().map(|(_, t)| t.as_str()).collect();
-        let raw = raw.join("\n");
-        if raw.chars().all(|c| ebtext::unicode::is_white_space_or_newline(c as u32)) {
-            return Err(Failure::not_found("nothing on this verse"));
-        }
-        let shown = presentation(options, declares(&module));
-        Ok(encode(&entry_text(&raw, module.name(), facts(&module), Profile::Commentary, &shown)))
+        Ok(encode(&commentary_verse_text(library, name, book, chapter, verse, options)?))
     })
+}
+
+/// What a commentary says on one verse, as `eb_library_commentary_text` gives it.
+pub(crate) fn commentary_verse_text(
+    library: &EbLibrary,
+    name: &str,
+    book: &str,
+    chapter: i32,
+    verse: i32,
+    options: u32,
+) -> Result<ScriptureText, Failure> {
+    let (module, raw) = verse_entries(library, name, book, chapter, verse)?;
+    let raw: Vec<&str> = raw.iter().map(|(_, t)| t.as_str()).collect();
+    let raw = raw.join("\n");
+    if raw.chars().all(|c| ebtext::unicode::is_white_space_or_newline(c as u32)) {
+        return Err(Failure::not_found("nothing on this verse"));
+    }
+    let shown = presentation(options, declares(&module));
+    Ok(entry_text(&raw, module.name(), facts(&module), Profile::Commentary, &shown))
 }
 
 /// One verse with no number or heading around it, for a place that quotes a verse (the apps' unlock screen): the

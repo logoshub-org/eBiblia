@@ -1,53 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Logos Hub Ltd
 
-use std::fmt;
-use std::fs;
-use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-use crate::{File, Item, ReadError, Refusal, MARKS_FOLDER};
+use super::{File, Item, MARKS_FOLDER};
+use crate::saving::{self, Error, Found};
 
 /// A reader's bookmarks, kept in a file. Every change is written before it counts: one that cannot be written leaves the
 /// bookmarks, and the file, as they were.
-pub struct Store {
+pub struct Bookmarks {
     path: PathBuf,
     file: File,
     read_only: bool,
-}
-
-/// Why a change was not made.
-#[derive(Debug)]
-pub enum Error {
-    /// The name may not be used.
-    Refused(Refusal),
-    NoSuchItem(String),
-    /// The file came from a newer app, so nothing is written over it.
-    ReadOnly,
-    /// Not something that can be changed this way (a place that is not one, an id that is taken).
-    Argument(String),
-    Io(io::Error),
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        match self {
-            Error::Refused(Refusal::Duplicate) => write!(f, "another item in the folder has that name"),
-            Error::Refused(Refusal::Invalid) => write!(f, "a folder may not have that name"),
-            Error::NoSuchItem(id) => write!(f, "no item {id}"),
-            Error::ReadOnly => write!(f, "the bookmarks came from a newer version, and are not changed"),
-            Error::Argument(what) => write!(f, "{what}"),
-            Error::Io(e) => write!(f, "the bookmarks could not be saved: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-impl From<io::Error> for Error {
-    fn from(e: io::Error) -> Error {
-        Error::Io(e)
-    }
 }
 
 /// What an item is changed to.
@@ -59,36 +23,26 @@ pub enum Edit {
     Folder { name: String, colour: Option<String> },
 }
 
-impl Store {
+impl Bookmarks {
     /// Opens the bookmarks in `path`, and makes the Marks folder, named `marks_name`, when it is not there
     /// (`File::ensure_marks_folder`). No file: the bookmarks start with that folder alone. A file that is not bookmarks is kept
     /// beside its place (`<name>-unreadable.json`) and they start again; a newer app's file is left as it is (`read_only`).
     /// A file that is there but cannot be read just now (a device still locked) is an error, so that nothing is written over it.
-    pub fn open(path: &Path, marks_name: &str, now: i64) -> Result<Store, Error> {
-        let mut store = Store { path: path.into(), file: File::default(), read_only: false };
-        match fs::read(path) {
-            Ok(bytes) => match File::read(&bytes) {
-                Ok(file) => store.file = file,
-                Err(ReadError::Newer(_)) => {
-                    store.read_only = true;
-                    return Ok(store);
-                }
-                Err(ReadError::Unreadable(_)) => fs::rename(path, store.set_aside())?,
-            },
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e.into()),
+    pub fn open(path: &Path, marks_name: &str, now: i64) -> Result<Bookmarks, Error> {
+        let mut store = Bookmarks { path: path.into(), file: File::default(), read_only: false };
+        match saving::open(path, File::read)? {
+            Found::Read(file) => store.file = file,
+            Found::Nothing => {}
+            Found::Newer => {
+                store.read_only = true;
+                return Ok(store);
+            }
         }
         let mut file = store.file.clone();
         if file.ensure_marks_folder(marks_name, now) && store.save(file.clone()).is_err() {
             store.file = file; // no room to write: the bookmarks can still be read
         }
         Ok(store)
-    }
-
-    /// Where a file that cannot be read is kept.
-    fn set_aside(&self) -> PathBuf {
-        let name = self.path.file_stem().unwrap_or_default().to_string_lossy();
-        self.path.with_file_name(format!("{name}-unreadable.json"))
     }
 
     /// Whether the file came from a newer app: it is not read, and nothing is saved over it.
@@ -106,15 +60,7 @@ impl Store {
         if self.read_only {
             return Err(Error::ReadOnly);
         }
-        let name = self.path.file_name().unwrap_or_default().to_string_lossy();
-        let next = self.path.with_file_name(format!("{name}.new"));
-        let written = fs::File::create(&next)
-            .and_then(|mut to| to.write_all(&file.write()).and_then(|()| to.sync_all()))
-            .and_then(|()| fs::rename(&next, &self.path));
-        if let Err(e) = written {
-            let _ = fs::remove_file(&next);
-            return Err(e.into());
-        }
+        saving::save(&self.path, &file.write())?;
         self.file = file;
         Ok(())
     }

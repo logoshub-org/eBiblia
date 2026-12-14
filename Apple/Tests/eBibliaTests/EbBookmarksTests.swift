@@ -5,7 +5,7 @@ import Foundation
 import XCTest
 import eBiblia
 
-/// The bookmarks' API over the library. The file's own rules are tested in `crates/ebbookmarks`.
+/// The bookmarks' API over the library. The file's own rules are tested in `crates/ebuserdata`.
 final class EbBookmarksTests: XCTestCase {
 	private var folder: URL!
 	private var file: URL { folder.appendingPathComponent("EBBookmarks.json") }
@@ -37,7 +37,7 @@ final class EbBookmarksTests: XCTestCase {
 			let psalms = try bookmarks.addFolder(name: "Psalms 詩篇 😀", colour: "#00FF00", in: nil)
 			psalmsID = psalms.id
 			XCTAssertTrue(psalms.isFolder)
-			let place = EbBookmarkReference(book: "Ps", chapter: 23, firstVerse: 1, lastVerse: 3)
+			let place = EbPlace(book: "Ps", chapter: 23, firstVerse: 1, lastVerse: 3)
 			let shepherd = try bookmarks.addBookmark(place, name: "Shepherd", in: psalms.id)
 			XCTAssertFalse(shepherd.isFolder)
 			XCTAssertEqual(shepherd.reference, place)

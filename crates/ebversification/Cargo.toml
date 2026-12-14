@@ -8,3 +8,4 @@ description = "eBiblia's versifications, book names in SWORD's languages, and re
 publish = false
 
 [dependencies]
+unicode-segmentation = "1.12"   # a reference's letters as a reader sees them (grapheme clusters), to cut a book's name
