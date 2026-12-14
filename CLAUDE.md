@@ -5,7 +5,7 @@ text's rules, as `EbScriptureText` for ScriptureViewer to draw.
 
 ## Status
 
-Version 0.8.0 (the `ebiblia` crate's `Cargo.toml` holds the number). It reads SWORD Bibles, commentaries, dictionaries and devotionals, and eBible.org's USFM Bibles; it lists, downloads and installs them; it parses and presents text for the reader; it has the study look-ups, reading plans, references, a search index for each work, what a tap leads to, and the reader's bookmarks, history and reading progress. General books (RawGenBook) are refused at install. There is one set of versifications, SWORD's 18 systems, and no verse is converted between them. The API may still change where that makes it more logical. What is left to do is in `planning/PLAN.md`.
+Version 0.8.1 (the `ebiblia` crate's `Cargo.toml` holds the number). It reads SWORD Bibles, commentaries, dictionaries and devotionals, and eBible.org's USFM Bibles; it lists, downloads and installs them; it parses and presents text for the reader; it has the study look-ups, reading plans, references, a search index for each work, what a tap leads to, and the reader's bookmarks, history and reading progress. General books (RawGenBook) are refused at install. There is one set of versifications, SWORD's 18 systems, and no verse is converted between them. The API may still change where that makes it more logical. What is left to do is in `planning/PLAN.md`.
 
 ## Read first
 
