@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! A module's conf (`docs/SWORD-FORMAT.md` §2): `[Name]`, then `Key=Value` lines. Read as SWORD 1.9 reads it, as observed
 //! through its API on 2,103 published confs and on confs made to test each edge (`tools/library_probe.cpp`):

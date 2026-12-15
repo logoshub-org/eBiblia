@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // The sources of SWORD modules and USFM Bibles (from the app's configuration, its lists, and the reader), what a source
 // offers compared with what is installed, installing and removing. The HTTP is the app's: URLSession through

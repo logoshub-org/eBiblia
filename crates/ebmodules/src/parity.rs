@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! A library as ebmodules reads it, in the format `tools/library_probe.cpp` prints SWORD's reading in, so the two can
 //! be compared (`tools/parity_library.sh`, `tests/sword.rs`). Every module by name (the listed ones, then the utility

@@ -3,7 +3,7 @@ name = "ebsearch"
 version = "0.3.0"
 edition.workspace = true
 rust-version.workspace = true
-license = "Apache-2.0"
+license = "MPL-2.0"
 description = "eBiblia's search: an index per Bible or commentary on Tantivy, of the verses' words and Strong's numbers, searched for what the reader typed"
 publish = false
 

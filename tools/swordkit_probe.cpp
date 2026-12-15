@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // What SwordKit 0.2.0 itself gives the apps, through its own C layer (SwordKit's Core/sword_flat_ext.cpp at cfc0f32, linked
 // unchanged, over a Mac build of SWORD), for comparing with ebmodules and ebversification. Black box: this calls SwordKit's functions as the apps did; it is not derived from SWORD's code.

@@ -1,5 +1,9 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 Logos Hub Ltd
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
 # Weekly (Mondays), on Linux, with the network: ebfetch against CrossWire's and eBible.org's live servers, through the
 # system's curl (crates/ebfetch/tests/network.rs). A failure here may be the servers' (down, or changed): look before

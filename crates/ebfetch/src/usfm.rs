@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Sources of USFM Bibles (`Offers::Usfm`): a source's catalogue (laid out as eBible.org's `translations.csv`) and its
 //! downloads (a zip for each Bible), installed into the library's USFM folder (`ebmodules::usfm`). Moved from the apps' code (Logos Hub's: the shared `EBUSFMTranslation`

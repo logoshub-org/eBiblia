@@ -1,11 +1,11 @@
 # Third-party licences of ebsearch
 
-ebsearch is Logos Hub's (Apache-2.0), and links ebtext (Logos Hub's, Apache-2.0; its own notices in
+ebsearch is Logos Hub's (MPL-2.0), and links ebtext (Logos Hub's, MPL-2.0; its own notices in
 `crates/ebtext/THIRD_PARTY_LICENSES.md`). Wherever it is built in (eBiblia's native libraries for iOS and Android), it
 statically links the Rust crates below and Rust's standard library: Tantivy 0.27 without its default features (no zstd,
 which is C; no stemmer or stop words), with memory-mapped files and LZ4 (`lz4_flex`, pure Rust), and what Tantivy needs.
 Where a crate is offered under several licences, eBiblia takes the one named here; all are compatible with
-Apache-2.0. Versions are those in the workspace's `Cargo.lock`; the list is `cargo tree -p ebsearch -e
+MPL-2.0. Versions are those in the workspace's `Cargo.lock`; the list is `cargo tree -p ebsearch -e
 normal` without the build-time procedural macros, which are not linked. `ebsword` is a dev-dependency of the example
 and tests only. datasketches (Apache-2.0) has a NOTICE, which goes with every build: "Apache DataSketches Rust /
 Copyright 2025-2026 The Apache Software Foundation / This product includes software developed at The Apache Software

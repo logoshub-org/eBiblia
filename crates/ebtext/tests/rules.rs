@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The text's rules (`tap`, `copying`, `highlight`, `validation`, `json`, `style`, `detail` and the model's own): the cases
 //! of ScriptureViewer 0.6.0's tests of them (`Tests/ScriptureTextTests` and `Transpile/Tests`), ported, and every text of

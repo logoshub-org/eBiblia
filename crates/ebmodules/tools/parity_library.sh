@@ -1,6 +1,10 @@
 #!/bin/sh
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 Logos Hub Ltd
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
 # Each library folder read by ebmodules (src/bin/librarydump.rs) and by SWORD (tools/library_probe.cpp), compared:
 # the modules found, utility ones apart, and for each its type, description, Unicode flag, whether it is keyed by verse,

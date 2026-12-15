@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Greek accents, Hebrew vowel points and Hebrew cantillation taken out of a text, as ScriptureViewer's `TextTransforms`
 //! takes them out (a display option: they change which characters are in the text, so `present` applies them, one code

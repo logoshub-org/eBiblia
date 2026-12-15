@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Module versions compared as SWORD compares them (`docs/SWORD-FORMAT.md` §10, observed through SwordKit's install
 //! manager): numbers between dots, each its leading integer after any white space ("1a" is 1, "abc" 0, "1-2" 1); where

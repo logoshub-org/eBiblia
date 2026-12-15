@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 /// What a paragraph is, named after USFM 3's paragraph markers (USFM 3.0.11), so each platform's styler can be a table and any
 /// source format maps onto one vocabulary. An ordinary prose paragraph (`\p`) has no role (no span). A numbered marker's role

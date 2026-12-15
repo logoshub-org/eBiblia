@@ -27,7 +27,7 @@ Version 0.8.1 (the `ebiblia` crate's `Cargo.toml` holds the number). It reads SW
 - Correctness over speed; don't trade testing for dates. Don't adopt deprecated technology.
 - Clean-room: new code is written from `docs/SWORD-FORMAT.md`, published format descriptions and SWORD's output observed as a black box (running SWORD's tools and comparing is fine), never from SWORD's or rsword's source. Data (versification tables, book names) comes from generated tables with a note of where it came from.
 - Dependencies are permissive (MIT, BSD, Zlib, Apache-2.0), not the GPL family, and preferably pure Rust, so the phone builds need no C toolchain. Record each in the crate's `THIRD_PARTY_LICENSES.md`.
-- File headers: `// SPDX-License-Identifier: Apache-2.0` and `// Copyright (C) 2026 Logos Hub Ltd`. All of eBiblia is Apache-2.0, with a `LICENSE` per crate, in `Apple/`, `Android/` and at the root.
+- File headers: `// SPDX-License-Identifier: MPL-2.0`, `// Copyright (C) 2026 Logos Hub Ltd`, then MPL-2.0's Exhibit A notice ("This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. …"), with the comment marks the file's language uses. All of eBiblia is MPL-2.0, with a `LICENSE` per crate, in `Apple/`, `Android/` and at the root. Never attach MPL-2.0's Exhibit B: eBiblia is combined into GPL apps.
 - Module text that is not freely redistributable is never committed. Tests run offline from fixtures in `crates/*/tests/fixtures` (public-domain or our own text, made with SWORD's tools, SWORD's reading saved beside them).
 
 ## Names

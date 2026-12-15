@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // The text the reader shows: a chapter, a dictionary's entry, what a commentary says on a verse, as plain values. One string
 // and labelled ranges of it: spans carry meaning, never fonts or colours, and the platform's styler resolves them. Every

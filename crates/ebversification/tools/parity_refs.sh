@@ -1,6 +1,10 @@
 #!/bin/sh
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 Logos Hub Ltd
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
 # Every reference in the corpus's modules, read by ebversification as SWORD reads it (src/bin/refs.rs --sword) and by
 # SWORD (tools/ref_probe.cpp), in several versifications, compared. The references are the scripRef passages and texts

@@ -1,6 +1,10 @@
 #!/bin/sh
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 Logos Hub Ltd
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
 # each verse's words as ebtext gives them to the search (examples/text_parity.rs --verses: the
 # chapter parsed as the apps' reader parses it, presented with the words alone) against SWORD's stripped text for the

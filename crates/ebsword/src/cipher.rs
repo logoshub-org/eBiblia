@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Locked modules. A SWORD module whose conf has `CipherKey` is enciphered with the Sapphire II stream cipher (Michael Paul
 //! Johnson, 1995, placed in the public domain), keyed with the bytes of the key as the conf gives it. Written from the

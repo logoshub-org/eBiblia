@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! `books <locale> <versification>`: a system's books with their names and preferred abbreviations in a locale, as
 //! `tools/ref_probe.cpp --books` prints SWORD's: "book <OSIS id> <name>\t<abbreviation>".

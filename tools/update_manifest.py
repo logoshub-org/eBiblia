@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 Logos Hub Ltd
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
 # Writes a release's download URL and checksum for CEbiblia.xcframework.zip into Package.swift (the release workflow runs
 # this; run it by hand to test), as SwordKit's Tools/update_manifest.py does for its binaries.

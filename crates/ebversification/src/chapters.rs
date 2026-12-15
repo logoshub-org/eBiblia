@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! References as eBiblia writes them ("John 3", "3 John 1:2", "John 3:16-18"): what one names (`reference`), and the
 //! chapter before or after it in a work's books (`step`); and the chapters any reference names (`chapters_in`).

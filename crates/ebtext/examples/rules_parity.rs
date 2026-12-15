@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The text's rules over one module or USFM Bible, as `tests/corpus.rs` checks them against the corpus's `.rules.gz`:
 //! a line per text with each rule's hash (`tests/support/rules.rs`), or with `--full <book> <n> <variant>` that text's

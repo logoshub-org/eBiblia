@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! A web server's listing of a folder (Apache's index, as crosswire.org serves it, or nginx's), read for a module's files
 //! when its source has no package for it (`docs/SWORD-FORMAT.md` §10). Written from the servers' HTML.

@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // eBiblia's C interface (the `ebiblia` crate): the installed SWORD modules and USFM Bibles, reading them, the text's
 // rules, versifications and references, downloads through the app's own HTTP, the search, and the reader's records

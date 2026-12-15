@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The text model the parsers make, as ScriptureViewer's `ScriptureText` holds it (its `ScriptureTextModel.md`): one
 //! string and labelled ranges of it, with every offset in UTF-16 code units, so an offset here means what it means to the

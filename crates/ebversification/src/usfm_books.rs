@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The books USFM names by a three-letter code, in Paratext's order: what a USFM Bible's files hold is one of these. Not a
 //! versification: a USFM Bible's chapters and verses are those its files have, and the system it follows is the nearest of

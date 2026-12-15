@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! How each paragraph role and each raised run looks, in neutral units (em, multiples, roles), and the resolution of a
 //! chapter's paragraphs against those rules. What changes characters or offsets is the parsers' and the presentation's;

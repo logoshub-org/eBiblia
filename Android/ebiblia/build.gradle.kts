@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
@@ -75,7 +79,7 @@ afterEvaluate {
                     name.set("eBiblia for Android")
                     description.set("eBiblia's native library (SWORD modules, USFM Bibles, downloads, search) behind JNI, for Android: arm64-v8a and x86_64.")
                     licenses {
-                        license { name.set("Apache-2.0"); url.set("https://www.apache.org/licenses/LICENSE-2.0") }
+                        license { name.set("MPL-2.0"); url.set("https://www.mozilla.org/MPL/2.0/") }
                     }
                 }
             }

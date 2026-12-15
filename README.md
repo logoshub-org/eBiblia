@@ -67,4 +67,5 @@ CI runs all three on every push.
 
 ## License
 
-This project is licensed under the [Apache 2.0 License](LICENSE).
+This project is licensed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0). It may be combined into a larger work under
+the GNU GPL (MPL-2.0 sections 1.12 and 3.3); Exhibit B is never attached.

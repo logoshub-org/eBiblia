@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Where modules and Bibles are downloaded from. Nothing here names a server: the sources, and the lists in which more
 //! are looked for, come from a JSON file (`Configuration`), the app's own or the library's `sources.json`. The reader's

@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Enciphers an uncompressed module in place, entry by entry, as SWORD deciphers it (see `cipher`): for test fixtures
 //! only, since SWORD's importers leave an uncompressed module's text as it is even when given a key.

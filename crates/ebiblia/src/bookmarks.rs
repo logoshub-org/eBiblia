@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! A reader's bookmarks (`ebuserdata::bookmarks`): one file, opened and changed under a lock. An item's id is the app's (a UUID);
 //! its dates are the library's clock. A name that may not be used is an answer ("refused"), not a failure.

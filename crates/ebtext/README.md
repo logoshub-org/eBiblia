@@ -4,7 +4,7 @@ The parsers. A module's markup (OSIS, GBF, ThML, TEI, plain) and a USFM Bible's 
 `ParsedText`, presented for the reader's options and encoded for the Swift and Kotlin readers (`docs/ARCHITECTURE.md` §5). The search
 indexes the words of the same parse, so a search finds what the reader shows. It depends only on `ebversification`.
 
-A port of ScriptureViewer 0.3.3's parsers (Logos Hub's own, MPL-2.0; this port is Apache-2.0): the tokenizer, the
+A port of ScriptureViewer 0.3.3's parsers (Logos Hub's own, MPL-2.0, as is this port): the tokenizer, the
 builder, each format, the model, `TextTransforms` and the reader's options. Beside them, the text's rules, ported from
 ScriptureViewer 0.6.0's model (eBiblia's route for ScriptureViewer, in which its model is kept here once and the viewers
 draw it): where a tap lands, what a copy gives, which ranges a highlight paints, what validation finds, the JSON form,

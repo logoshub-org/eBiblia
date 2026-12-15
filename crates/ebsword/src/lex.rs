@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Modules keyed by a word or number: dictionaries, lexicons and devotionals (RawLD, RawLD4, zLD). The index lists the
 //! entries in key order; each index record points into a data file where the entry starts with its key and a line feed.

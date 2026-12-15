@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Reading: a chapter of a Bible or commentary in its own markup (`ebsword`, for ScriptureViewer), a dictionary's entry
 //! and keys, and a chapter's verses as plain text (`ebtext`), for the search's result rows (in place of SWORD's

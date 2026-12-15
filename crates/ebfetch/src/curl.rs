@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! `Fetch` through the system's `curl` program, for the command line and the weekly network tests: no HTTP or TLS in Rust, and the system's own certificate trust (the Mac's curl uses the
 //! keychain; Linux's, the distribution's roots). Behind the `curl` feature, which the apps' builds leave off: they give

@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // The study resolver: what a tap leads to (a lexicon's entry, a note's words, a reference's verses, a dictionary's entry, a
 // link to open), found by the library in the installed modules and Bibles (`eb_library_study`).

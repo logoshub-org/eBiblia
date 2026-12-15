@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // How each part of a text looks, in neutral units (em, multiples, roles by name): plain values with no fonts, colours or
 // platform types, which a host adjusts and the platform's styler realises. The classic sheet and the resolution of a text's

@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! References as readers and modules write them ("Jn 3:16", "1 Cor 13", "Rom 5, 8:1-4", "Gen.1.1-Gen.1.3") read into
 //! verses, as SWORD 1.9 reads them (its `parseVerseList` with ranges expanded, as SwordKit 0.2.0 called it), observed as a

@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The file and its rules, and the store over a real folder. The cases are those of PocketSword's own tests of its earlier
 //! Swift code (D108), which iOS ran as Swift and Android through Skip; `bookmarks-written-by-0.5.json` was written by both, byte for

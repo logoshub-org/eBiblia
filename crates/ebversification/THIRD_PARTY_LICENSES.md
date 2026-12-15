@@ -1,6 +1,6 @@
 # Third-party licences of ebversification
 
-ebversification is Logos Hub's (Apache-2.0). Wherever it is built in (eBiblia's native libraries for iOS and Android) it
+ebversification is Logos Hub's (MPL-2.0). Wherever it is built in (eBiblia's native libraries for iOS and Android) it
 links Rust's standard library (MIT, its Unicode tables under Unicode-3.0, The Rust Project Developers; see
 https://thanks.rust-lang.org) and one crate, unicode-segmentation 1.14.0 (offered under MIT or Apache-2.0, taken under MIT;
 Copyright (c) 2015 The Rust Project Developers; kwantam, Manish Goregaokar), with which a reference's book name is cut between

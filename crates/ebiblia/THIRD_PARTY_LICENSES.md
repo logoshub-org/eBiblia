@@ -1,10 +1,10 @@
 # Third-party licences of the `ebiblia` crate
 
-ebiblia is Logos Hub's (Apache-2.0): eBiblia's C interface, which the apps' native libraries are built from (the
-iOS XCFramework, the Android `.so` per ABI). It links eBiblia's own crates, all Logos Hub's: ebsword (Apache-2.0),
-ebmodules, ebversification, ebfetch, ebtext, ebsearch and ebuserdata (Apache-2.0), and through
+ebiblia is Logos Hub's (MPL-2.0): eBiblia's C interface, which the apps' native libraries are built from (the
+iOS XCFramework, the Android `.so` per ABI). It links eBiblia's own crates, all Logos Hub's: ebsword (MPL-2.0),
+ebmodules, ebversification, ebfetch, ebtext, ebsearch and ebuserdata (MPL-2.0), and through
 them the Rust crates below and Rust's standard library. Where a crate is offered under several licences, eBiblia takes
-the one named here; all are compatible with Apache-2.0. Versions are those in the workspace's
+the one named here; all are compatible with MPL-2.0. Versions are those in the workspace's
 `Cargo.lock`; the list is what `cargo tree -p ebiblia -e normal` links for `aarch64-apple-ios` and
 `aarch64-linux-android` (the other ABIs the same; on Android with the `jni` feature), without the procedural macros,
 which run while building and are not linked. jni-sys and linux-raw-sys are linked on Android only.

@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The reading progress: its rules, from the cases of PocketSword's own tests of its earlier Swift code (Shared/Reader's
 //! `EBDevotionalProgress`), its file, and the store over a real folder. `reading-progress-written-by-swift.json` and

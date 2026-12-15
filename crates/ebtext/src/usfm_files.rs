@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! How a USFM Bible's files are kept on the device. A Bible arrives as plain book files (`.usfm`, `.sfm`); eBiblia
 //! keeps each gzipped (`02-GEN….usfm.gz`, about a sixth of the size), with a summary (`ebiblia-books.txt`) of what

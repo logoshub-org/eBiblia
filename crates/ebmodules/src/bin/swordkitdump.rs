@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! `swordkitdump --queries <library folder>`: the queries for the workspace's `tools/swordkit_probe.cpp library`.
 //! `swordkitdump [--no-list] <library folder> <features file>`: what SwordKit 0.2.0's C layer gave for the library, as

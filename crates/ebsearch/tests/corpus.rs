@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Every chapter of the corpus's Bibles and commentaries (eBiblia-Corpus; ebsword's `tests/common`): what a search marks is
 //! what the index finds. The words marks are looked for among are the indexed words, verse by verse; and a word of the

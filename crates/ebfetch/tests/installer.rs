@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Refreshing, listing and installing from a repository made in a temporary folder from ebsword's fixture modules
 //! (public domain, or our own), served by `FolderFetch`: `KJVZip` as a package, the others file by file from listings

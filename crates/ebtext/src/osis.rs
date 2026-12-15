@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! OSIS as SWORD modules store it, made into text (ScriptureViewer's `OSISParser` and `OSISBuilder`): one element stack
 //! for the whole chapter, as containers span verse entries; the verse numbers written by the builder, as raw entries

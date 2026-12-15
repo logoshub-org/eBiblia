@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Language codes: one spelling for each language, and its name in English. A module's conf writes BCP 47 ("en", "grc",
 //! "zh-Hans"), eBible.org ISO 639-3 ("eng", "deu"); the names are for the codes a phone's system cannot name.

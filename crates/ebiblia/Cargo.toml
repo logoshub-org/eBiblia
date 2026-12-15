@@ -3,7 +3,7 @@ name = "ebiblia"
 version = "0.8.1"
 edition.workspace = true
 rust-version.workspace = true
-license = "Apache-2.0"
+license = "MPL-2.0"
 description = "eBiblia's one C interface for the apps: the library, reading, the text's rules, versifications, downloads through the platform's HTTP, the search, and bookmarks"
 publish = false
 

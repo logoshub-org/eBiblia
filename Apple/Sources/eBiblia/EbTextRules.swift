@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // The text's rules: where a tap lands, what a copy gives, where highlights paint, what is wrong with a text, the text as JSON
 // and back, a heading put above it, a detail pane's sections made one text. Each is a call of the library over the text's

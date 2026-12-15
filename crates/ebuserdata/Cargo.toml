@@ -3,7 +3,7 @@ name = "ebuserdata"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
-license = "Apache-2.0"
+license = "MPL-2.0"
 description = "eBiblia's reader's records: bookmarks, reading history and reading progress, their rules, and the JSON files they are kept in"
 publish = false
 

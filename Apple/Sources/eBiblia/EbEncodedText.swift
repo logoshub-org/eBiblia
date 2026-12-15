@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // Encoded text, version 2, read into the model: the bytes the library writes of a text (crates/ebtext/src/encoded.rs, and
 // docs/ARCHITECTURE.md §5, which set out the layout), read field for field. A text made in Swift is encoded by the library,

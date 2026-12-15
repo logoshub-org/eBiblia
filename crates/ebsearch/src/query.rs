@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! A search as the reader asks for it (`Search`): what they typed, and how it is taken (all the words, any of them, or
 //! one phrase; whole words or their beginnings; Strong's numbers). Read once (`parse`) into the terms the index is

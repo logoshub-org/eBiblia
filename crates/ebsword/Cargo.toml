@@ -3,7 +3,7 @@ name = "ebsword"
 version = "0.3.0"
 edition.workspace = true
 rust-version.workspace = true
-license = "Apache-2.0"
+license = "MPL-2.0"
 description = "eBiblia's reader of SWORD modules: Bibles and commentaries by chapter, dictionaries by key; byte for byte what SWORD gives"
 publish = false
 

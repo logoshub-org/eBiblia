@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The JNI glue for Android's Kotlin library (`Android/ebiblia`, `org.logoshub.ebiblia.EbNative`): a native method per C
 //! call, which takes Java strings, numbers and handles, calls the C function, and gives its JSON as a `byte[]` (UTF-8),

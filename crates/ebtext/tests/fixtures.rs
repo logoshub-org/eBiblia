@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The fixtures against ebtext's accepted reading of them, saved beside them (`<name>.dump`): every chapter or entry of
 //! each parsed, presented and dumped, byte for byte. `tools/make_fixtures.sh` remakes the fixtures and saves the reading

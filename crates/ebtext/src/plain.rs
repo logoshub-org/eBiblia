@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Modules with no `SourceType` hold plain text, made into text as ScriptureViewer's `PlainTextParser` makes it.
 //! Nothing in the text is interpreted; the work is deciding where the paragraphs are. Such text is hard-wrapped, so by

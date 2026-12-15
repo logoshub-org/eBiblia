@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // Texts parsed and presented for the reader: a chapter, a dictionary's entry, what a commentary says on a verse, a verse
 // quoted on its own, each an `EbScriptureText`. Also a USFM Bible's books, versification and features.

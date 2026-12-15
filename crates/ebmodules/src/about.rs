@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! A module's About page: its facts in the order the page shows them, as SwordKit 0.2.0's `aboutFields` gave them (Logos
 //! Hub's Swift, here for both apps). Titles and feature names are the apps' localisation keys; the host localises them,

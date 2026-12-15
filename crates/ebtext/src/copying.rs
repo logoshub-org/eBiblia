@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! What a reader gets when they copy: the words, not the machinery. The text on screen carries things that mean nothing
 //! on a clipboard: footnote and cross-reference letters, Strong's and morphology markers, and U+2060 word joiners that

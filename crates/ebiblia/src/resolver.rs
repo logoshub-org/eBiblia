@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The study resolver: what a tap in a text leads to (a Strong's number, a morphology code, a word, a note, a
 //! cross-reference, a reference, a dictionary's link, a web address), and what a commentary says on a verse, found in the

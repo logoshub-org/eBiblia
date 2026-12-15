@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The conf fixtures read as SWORD 1.9 read them (`tools/make_fixtures.sh` saved its reading in `tests/fixtures/expected`):
 //! which files are confs, sections, names, keys and values, continuation lines and SWORD's misread backslashes. Offline.

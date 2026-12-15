@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Versification systems as static tables (`canon.rs`, generated from SWORD's headers by `tools/gen_canon.py`).
 //! A verse's place in a testament's index is `chapter_entries[chapter - 1] + verse`, so a lookup is two array reads.

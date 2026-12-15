@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The search (`ebsearch`): an index per Bible or commentary, SWORD or USFM, built on the device on request and
 //! kept beside the work (`<module's data folder>/ebiblia-index/<name>`, `<Bible's folder>/ebiblia-index/<name>`), or,

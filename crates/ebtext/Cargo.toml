@@ -3,7 +3,7 @@ name = "ebtext"
 version = "0.3.0"
 edition.workspace = true
 rust-version.workspace = true
-license = "Apache-2.0"
+license = "MPL-2.0"
 description = "eBiblia's plain text of a module's markup: a port of ScriptureViewer's parsers' text-making parts (OSIS, GBF, ThML, TEI, plain), for the search"
 publish = false
 

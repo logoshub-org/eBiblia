@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Logos Hub Ltd
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The parsers: a module's markup and a USFM Bible's books made into the reader's
 //! text and the search's. A Rust port of ScriptureViewer's parsers (its `ScriptureTextMarkup`, `ScriptureTextBuilding`,
@@ -15,7 +19,7 @@
 //!
 //! Checked against its accepted reading of the fixtures and of every chapter and entry of the corpus's modules and USFM
 //! Bibles, established from ScriptureViewer 0.3.3 run unchanged (`docs/ARCHITECTURE.md` §8). ScriptureViewer is Logos
-//! Hub's own (MPL-2.0); this port is Apache-2.0.
+//! Hub's own (MPL-2.0), as is this port.
 
 pub mod builder;
 pub mod copying;

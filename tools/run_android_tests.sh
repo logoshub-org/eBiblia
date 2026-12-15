@@ -1,6 +1,10 @@
 #!/bin/sh
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 Logos Hub Ltd
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
 # Runs the Kotlin libraries' tests on a device or emulator, against the real libebiblia.so (built by tools/build_android.sh
 # when it is not there): ebsword's fixtures and ebtext's provider example are pushed to /data/local/tmp/ebiblia-test, and the

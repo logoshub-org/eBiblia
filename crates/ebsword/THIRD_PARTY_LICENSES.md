@@ -1,13 +1,13 @@
 # Third-party licences of ebsword
 
-ebsword is Logos Hub's (Apache-2.0). Wherever it is built in (eBiblia's native libraries for iOS and Android), it
+ebsword is Logos Hub's (MPL-2.0). Wherever it is built in (eBiblia's native libraries for iOS and Android), it
 statically links the Rust crates below and Rust's standard library. Where a crate is offered under several licences, eBiblia
-takes the one named here; all are compatible with Apache-2.0. Versions are those in the workspace's `Cargo.lock`.
+takes the one named here; all are compatible with MPL-2.0. Versions are those in the workspace's `Cargo.lock`.
 
 | Component | Version | Licence taken | Copyright |
 |---|---|---|---|
-| ebmodules | 0.3.0 | Apache-2.0 | Copyright (C) 2026 Logos Hub Ltd (eBiblia's own) |
-| ebversification | 0.3.0 | Apache-2.0 | Copyright (C) 2026 Logos Hub Ltd (eBiblia's own; its tables SWORD's data) |
+| ebmodules | 0.3.0 | MPL-2.0 | Copyright (C) 2026 Logos Hub Ltd (eBiblia's own) |
+| ebversification | 0.3.0 | MPL-2.0 | Copyright (C) 2026 Logos Hub Ltd (eBiblia's own; its tables SWORD's data) |
 | zip | 9.9.0 | MIT | Copyright (c) 2014 Mathijs van de Nes |
 | typed-path | 0.13.0 | MIT | Copyright (c) Chip Senkbeil |
 | getrandom | 0.4.3 | MIT | Copyright (c) 2018-2026 The rust-random Project Developers |
